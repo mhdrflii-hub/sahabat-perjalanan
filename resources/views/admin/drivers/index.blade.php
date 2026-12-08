@@ -1,0 +1,72 @@
+@extends('layouts.admin')
+
+@section('title', 'Sopir')
+
+@section('content')
+    <div class="admin-content">
+        <p class="eyebrow">TIM OPERASIONAL</p>
+        <h1>Manajemen sopir</h1>
+        <p class="admin-intro">Kelola kontak, status ketersediaan, dan riwayat penugasan sopir.</p>
+        @if (session('status'))<p class="success-message">{{ session('status') }}</p>@endif
+        @if ($errors->any())<div class="form-error">{{ $errors->first() }}</div>@endif
+
+        <section class="admin-detail-card">
+            <h2>Tambah sopir</h2>
+            <form method="post" action="{{ route('admin.drivers.store') }}" class="admin-form compact-form">
+                @csrf
+                <label>Nama<input name="name" value="{{ old('name') }}" required maxlength="255"></label>
+                <label>WhatsApp<input name="whatsapp" value="{{ old('whatsapp') }}" required maxlength="25"></label>
+                <label>Nomor SIM<input name="license_number" value="{{ old('license_number') }}" maxlength="100"></label>
+                <label>Status<select name="availability_status" required><option value="available">Tersedia</option><option value="unavailable" @selected(old('availability_status') === 'unavailable')>Tidak tersedia</option></select></label>
+                <label>Catatan admin<textarea name="admin_notes" maxlength="1000">{{ old('admin_notes') }}</textarea></label>
+                <button class="button button-gold" type="submit">Simpan sopir</button>
+            </form>
+        </section>
+
+        <form class="admin-filters" method="get" action="{{ route('admin.drivers.index') }}">
+            <input name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Cari nama atau WhatsApp" aria-label="Cari sopir">
+            <select name="status" aria-label="Filter ketersediaan"><option value="">Semua status</option><option value="available" @selected(($filters['status'] ?? '') === 'available')>Tersedia</option><option value="unavailable" @selected(($filters['status'] ?? '') === 'unavailable')>Tidak tersedia</option></select>
+            <button class="button button-dark" type="submit">Filter</button>
+        </form>
+
+        <div class="admin-table-wrap">
+            <table class="admin-table">
+                <thead><tr><th>Nama</th><th>WhatsApp</th><th>SIM</th><th>Status</th><th>Riwayat</th><th>Tindakan</th></tr></thead>
+                <tbody>
+                    @forelse ($drivers as $driver)
+                        <tr>
+                            <td>{{ $driver->name }}</td>
+                            <td>{{ $driver->whatsapp }}</td>
+                            <td>{{ $driver->license_number ?: 'Belum diisi' }}</td>
+                            <td>{{ $driver->availability_status === 'available' ? 'Tersedia' : 'Tidak tersedia' }}</td>
+                            <td><a class="text-link" href="{{ route('admin.drivers.show', $driver) }}">{{ number_format($driver->bookings_count, 0, ',', '.') }} penugasan</a></td>
+                            <td>
+                                <details class="driver-edit">
+                                    <summary class="text-link">Edit data</summary>
+                                    <form method="post" action="{{ route('admin.drivers.update', $driver) }}" class="admin-form driver-edit-form">
+                                        @csrf
+                                        @method('PUT')
+                                        <label>Nama<input name="name" value="{{ $driver->name }}" required maxlength="255"></label>
+                                        <label>WhatsApp<input name="whatsapp" value="{{ $driver->whatsapp }}" required maxlength="25"></label>
+                                        <label>Nomor SIM<input name="license_number" value="{{ $driver->license_number }}" maxlength="100"></label>
+                                        <label>Status<select name="availability_status" required><option value="available" @selected($driver->availability_status === 'available')>Tersedia</option><option value="unavailable" @selected($driver->availability_status === 'unavailable')>Tidak tersedia</option></select></label>
+                                        <label>Catatan admin<textarea name="admin_notes" maxlength="1000">{{ $driver->admin_notes }}</textarea></label>
+                                        <button class="button button-gold" type="submit">Simpan perubahan</button>
+                                    </form>
+                                </details>
+                                @if ($driver->bookings_count === 0)
+                                    <form method="post" action="{{ route('admin.drivers.destroy', $driver) }}" class="inline-form">@csrf @method('DELETE')<button class="text-link" type="submit">Hapus</button></form>
+                                @else
+                                    <span class="data-note">Data berisi riwayat</span>
+                                @endif
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="6">Belum ada data sopir.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+        {{ $drivers->links() }}
+    </div>
+@endsection

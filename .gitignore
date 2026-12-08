@@ -1,0 +1,51 @@
+
+# Environment dan rahasia
+.env
+.env.*
+!.env.example
+/auth.json
+
+# Dependencies
+/vendor/
+/node_modules/
+
+# Laravel
+/public/hot
+/public/storage
+/public/build
+/storage/*.key
+/storage/pail
+/storage/logs/*
+!/storage/logs/.gitignore
+/bootstrap/cache/*.php
+
+# PHPUnit
+.phpunit.result.cache
+/.phpunit.cache
+/phpunit.mysql.xml
+
+# Database error logs
+/mysql-error*.txt
+/mysql-first-error*.txt
+
+# IDE dan editor
+/.idea/
+/.nova/
+/.vscode/
+/.zed/
+/.codex/
+/.cursor/
+.phpactor.json
+_ide_helper.php
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Miscellaneous
+*.log
+Homestead.json
+Homestead.yaml
+# Konfigurasi lokal dan rahasia
+/.mcp.json
+/.claude/

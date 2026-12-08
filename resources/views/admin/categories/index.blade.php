@@ -1,0 +1,25 @@
+@extends('layouts.admin')
+
+@section('title', 'Kategori Mobil')
+
+@section('content')
+    <div class="admin-content"><p class="eyebrow">KATEGORI ARMADA</p><h1>Kategori mobil</h1>
+        @if (session('status'))<p class="success-message">{{ session('status') }}</p>@endif
+        @if ($errors->any())
+            <div class="form-error" role="alert">
+                <p>Periksa kembali data kategori:</p>
+                <ul>
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+        <section class="admin-detail-card"><h2>Tambah kategori</h2><form method="post" action="{{ route('admin.categories.store') }}" class="admin-filters">@csrf<input name="name" placeholder="Nama kategori" required maxlength="100"><button class="button button-gold" type="submit">Tambah</button></form></section>
+        <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Kategori</th><th>Slug</th><th>Jumlah kendaraan</th><th>Tindakan</th></tr></thead><tbody>
+            @foreach ($categories as $category)
+                <tr><td><form method="post" action="{{ route('admin.categories.update', $category) }}" class="inline-edit">@csrf @method('PUT')<input name="name" value="{{ $category->name }}" required maxlength="100"><button class="text-link" type="submit">Simpan</button></form></td><td>{{ $category->slug }}</td><td>{{ $category->cars_count }}</td><td><form method="post" action="{{ route('admin.categories.destroy', $category) }}">@csrf @method('DELETE')<button class="text-link" type="submit">Hapus</button></form></td></tr>
+            @endforeach
+        </tbody></table></div>
+    </div>
+@endsection

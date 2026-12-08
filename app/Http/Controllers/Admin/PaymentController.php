@@ -1,0 +1,70 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Enums\PaymentStatus;
+use App\Http\Controllers\Controller;
+use App\Models\Payment;
+use App\Services\PaymentService;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class PaymentController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $filters = $request->validate([
+            'status' => ['nullable', Rule::in(array_column(PaymentStatus::cases(), 'value'))],
+            'search' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        return view('admin.payments.index', [
+            'filters' => $filters,
+            'statuses' => PaymentStatus::cases(),
+            'payments' => Payment::query()
+                ->with(['booking.car', 'verifier'])
+                ->when($filters['status'] ?? null, fn ($query, string $status) => $query->where('status', $status))
+                ->when($filters['search'] ?? null, function ($query, string $search): void {
+                    $query->whereHas('booking', function ($bookingQuery) use ($search): void {
+                        $bookingQuery
+                            ->where('reference', 'like', '%'.$search.'%')
+                            ->orWhere('customer_name', 'like', '%'.$search.'%')
+                            ->orWhere('customer_whatsapp', 'like', '%'.$search.'%');
+                    });
+                })
+                ->latest('id')
+                ->paginate(20)
+                ->withQueryString(),
+        ]);
+    }
+
+    public function proof(Payment $payment, PaymentService $payments): StreamedResponse
+    {
+        return $payments->proofResponse($payment);
+    }
+
+    public function verify(Request $request, Payment $payment, PaymentService $payments): RedirectResponse
+    {
+        $payments->verify($payment, $request->user());
+
+        return redirect()
+            ->route('admin.payments.index')
+            ->with('status', 'Pembayaran berhasil diverifikasi dan booking dikonfirmasi.');
+    }
+
+    public function reject(Request $request, Payment $payment, PaymentService $payments): RedirectResponse
+    {
+        $data = $request->validate([
+            'admin_note' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $payments->reject($payment, $request->user(), $data['admin_note']);
+
+        return redirect()
+            ->route('admin.payments.index')
+            ->with('status', 'Pembayaran ditolak. Alasan dapat dilihat pelanggan.');
+    }
+}
