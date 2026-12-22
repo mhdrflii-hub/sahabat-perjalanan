@@ -2,7 +2,7 @@
     $snapshot = $booking->pricing_snapshot ?? [];
     $serviceLabels = [
         'self_drive' => 'Lepas kunci',
-        'with_driver' => 'Dengan sopir',
+        'with_driver' => 'Dengan Driver',
     ];
     $unitLabels = [
         'daily' => 'Harian',

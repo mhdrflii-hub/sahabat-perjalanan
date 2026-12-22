@@ -104,7 +104,7 @@ class PaymentControllerTest extends TestCase
         [$booking, $trackingToken] = $this->createAwaitingPaymentBooking();
         $this->travel(24)->hours();
 
-        $response = $this->from(route('bookings.tracking-form'))
+        $response = $this->from(route('contact'))
             ->post(route('payments.store', $booking->reference), [
                 'tracking_token' => $trackingToken,
                 'proof' => UploadedFile::fake()->image('transfer.png'),
@@ -293,7 +293,7 @@ class PaymentControllerTest extends TestCase
 
     public function test_payment_proof_required_errors_are_in_indonesian(): void
     {
-        $response = $this->from(route('bookings.tracking-form'))
+        $response = $this->from(route('contact'))
             ->post(route('payments.store', 'SP-TEST'), []);
 
         $response->assertRedirectBackWithErrors([

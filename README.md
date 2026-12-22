@@ -1,28 +1,56 @@
 # Sahabat Perjalanan
 
-A Laravel 13 application for Sahabat Perjalanan, a car-rental business in Depok.
+Website rental mobil Sahabat Perjalanan untuk operasional pelanggan dan admin.
 
-## Local setup
+## Teknologi
 
-1. Copy `.env.example` to `.env` if you do not already have a local `.env`.
-2. Set `DB_CONNECTION=mysql`, `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD` to the MySQL credentials configured in Laragon. The project does not assume that creating the database in a client connected Laravel to it.
-3. Generate an application key with `php artisan key:generate`.
-4. Install frontend packages with `npm install`, then build assets with `npm run build`.
-5. To create the application tables and load the official fleet prices, run `php artisan migrate --seed` only after confirming the database settings and backing up any existing database.
-6. To provision the admin account, set `ADMIN_NAME`, `ADMIN_EMAIL`, and a strong `ADMIN_PASSWORD` in the local `.env` before seeding. The seeder does not create an admin with hard-coded credentials.
-7. Run `php artisan storage:link` to publish public vehicle images. Payment proofs remain on a separate private disk.
-8. Start the application with `php artisan serve`.
+- Laravel 13, PHP 8.3, Blade, MySQL
+- Vite, JavaScript, CSS, Tailwind CSS 4
+- Web Push opsional melalui `minishlink/web-push` 11
+- Aplikasi produksi yang dipertahankan: `https://sahabat-perjalanan.wasmer.app/`
 
-The local `.env` is intentionally not changed by this project setup; configure and verify the actual MySQL credentials locally before running migrations.
+## Setup lokal
 
-## Business data
+1. Gunakan Laragon dengan PHP 8.3 dan MySQL yang sudah tersedia.
+2. Salin `.env.example` ke `.env` hanya untuk instalasi lokal baru. Jangan menimpa `.env` yang sudah ada.
+3. Isi koneksi MySQL lokal. Jangan mengganti `APP_KEY` atau kredensial environment yang sudah digunakan.
+4. Pada checkout bersih, jalankan `composer install` dan `npm ci`.
+5. Jalankan `php artisan key:generate` hanya untuk instalasi lokal baru yang belum memiliki `APP_KEY`.
+6. Untuk database kosong, jalankan `php artisan migrate --seed`. Untuk database berisi data, buat dan uji backup dahulu; jalankan migration hanya setelah tabel dan koneksi yang dituju dipastikan benar.
+7. Jalankan `php artisan storage:link` jika tautan file publik belum tersedia, kemudian `npm run build`.
+8. Jalankan `php artisan serve`.
 
-- Fleet prices are sourced from the client price list and stored in `pricings`.
-- Pricing fields left empty mean the rate is not available; chauffeur rates are not inferred from self-drive rates.
-- The admin can update rates at `/admin/login` after an admin account has been provisioned.
-- Daily, weekly, and monthly figures are displayed exactly as provided.
-- Booking duration is the calendar-day difference, with same-day pickup/return counting as one day. Available 30-day, 7-day, and 1-day tariffs are combined to find the lowest total for the duration. This 30-day monthly-package convention is an application rule and should be confirmed by the business before live bookings.
-- Booking requests are pending admin review, use an exclusive private tracking token, snapshot the rate at submission, and hold overlapping dates for the configured `BOOKING_HOLD_HOURS` (default 24 hours). Rejected, cancelled, completed, and expired bookings do not block availability.
-- Manual transfer proof uploads use a private disk and are reviewable only by admins. Bank account details are not invented; customers are directed to ask the official WhatsApp contact.
-- Run `php artisan schedule:work` during local development, or configure Laravel's scheduler to invoke `php artisan schedule:run` every minute in production, so expired booking holds are released automatically.
-- Rental terms, the operating address, and the official WhatsApp contact are shown on the customer pages.
+Jangan gunakan `migrate:fresh`, `migrate:refresh`, `db:wipe`, `DROP DATABASE`, atau `TRUNCATE` pada data yang sudah ada. Seeder admin tidak menanam kredensial bawaan; akun admin lama harus dipertahankan.
+
+## Fitur
+
+- Pengajuan booking tanpa akun pelanggan dan tanpa halaman pelacakan mandiri. Token internal yang diperlukan alur pembayaran tetap terpisah dari tampilan pelanggan.
+- Validasi ketersediaan dan snapshot harga di server; permintaan booking menahan tanggal sementara untuk pemeriksaan admin.
+- Dashboard admin dengan notifikasi database, polling, riwayat, kalender armada bulanan, dan jadwal perawatan.
+- Jumlah unit dapat diperbarui melalui form kendaraan. Nilai migration awal adalah `1` sebagai batas aman, bukan klaim jumlah armada aktual; admin harus mencocokkan data fisik.
+- FAQ dan persyaratan penyewaan dikelola melalui dashboard dan ditampilkan dari database pada halaman publik.
+- Progressive Web App admin dengan halaman offline generik. Halaman, data booking, dan data pelanggan tidak di-cache untuk akses offline.
+- Web Push admin opsional. Tanpa VAPID, fitur tetap nonaktif dan notifikasi database tetap berfungsi.
+- Sitemap publik, canonical, Open Graph, serta aturan robots untuk area admin, booking, dan endpoint ketersediaan.
+
+Harga armada dan nomor WhatsApp resmi tidak diganti. Harga Driver yang belum tersedia tidak dihitung dari tarif lepas kunci.
+
+## Web Push
+
+Isi `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, dan `VAPID_SUBJECT` pada environment hosting setelah membuat key pair. Jangan mengisi secret di `.env.example`, menyimpan private key ke Git, atau mengirimkannya melalui chat. Notifikasi push hanya berisi informasi umum.
+
+Push belum dinyatakan aktif untuk Wasmer sebelum konfigurasi VAPID, izin browser, dan koneksi HTTPS keluar dari hosting berhasil diuji.
+
+## Pemeriksaan lokal
+
+```powershell
+php artisan test --compact
+vendor/bin/pint --dirty --format agent
+npm run build
+composer validate
+composer audit
+```
+
+## Status deployment
+
+Perubahan lokal belum di-deploy ke Wasmer. Koneksi dan backup database produksi belum tervalidasi, dan konfigurasi/alat deployment Wasmer tidak tersedia pada workspace ini. Lihat `PANDUAN_DEPLOYMENT.md`; jangan jalankan migration produksi sebelum backup database dan file dapat dipulihkan.

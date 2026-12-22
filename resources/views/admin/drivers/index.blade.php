@@ -1,17 +1,17 @@
 @extends('layouts.admin')
 
-@section('title', 'Sopir')
+@section('title', 'Driver')
 
 @section('content')
     <div class="admin-content">
         <p class="eyebrow">TIM OPERASIONAL</p>
-        <h1>Manajemen sopir</h1>
-        <p class="admin-intro">Kelola kontak, status ketersediaan, dan riwayat penugasan sopir.</p>
+        <h1>Manajemen Driver</h1>
+        <p class="admin-intro">Kelola kontak, status ketersediaan, dan riwayat penugasan Driver.</p>
         @if (session('status'))<p class="success-message">{{ session('status') }}</p>@endif
         @if ($errors->any())<div class="form-error">{{ $errors->first() }}</div>@endif
 
         <section class="admin-detail-card">
-            <h2>Tambah sopir</h2>
+            <h2>Tambah Driver</h2>
             <form method="post" action="{{ route('admin.drivers.store') }}" class="admin-form compact-form">
                 @csrf
                 <label>Nama<input name="name" value="{{ old('name') }}" required maxlength="255"></label>
@@ -19,12 +19,12 @@
                 <label>Nomor SIM<input name="license_number" value="{{ old('license_number') }}" maxlength="100"></label>
                 <label>Status<select name="availability_status" required><option value="available">Tersedia</option><option value="unavailable" @selected(old('availability_status') === 'unavailable')>Tidak tersedia</option></select></label>
                 <label>Catatan admin<textarea name="admin_notes" maxlength="1000">{{ old('admin_notes') }}</textarea></label>
-                <button class="button button-gold" type="submit">Simpan sopir</button>
+                <button class="button button-gold" type="submit">Simpan Driver</button>
             </form>
         </section>
 
         <form class="admin-filters" method="get" action="{{ route('admin.drivers.index') }}">
-            <input name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Cari nama atau WhatsApp" aria-label="Cari sopir">
+            <input name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Cari nama atau WhatsApp" aria-label="Cari Driver">
             <select name="status" aria-label="Filter ketersediaan"><option value="">Semua status</option><option value="available" @selected(($filters['status'] ?? '') === 'available')>Tersedia</option><option value="unavailable" @selected(($filters['status'] ?? '') === 'unavailable')>Tidak tersedia</option></select>
             <button class="button button-dark" type="submit">Filter</button>
         </form>
@@ -62,7 +62,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="6">Belum ada data sopir.</td></tr>
+                        <tr><td colspan="6">Belum ada data Driver.</td></tr>
                     @endforelse
                 </tbody>
             </table>

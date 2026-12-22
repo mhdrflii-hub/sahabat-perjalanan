@@ -60,7 +60,7 @@ class BookingController extends Controller
 
         return redirect()
             ->route('admin.bookings.show', $booking)
-            ->with('status', 'Penugasan sopir berhasil diperbarui.');
+            ->with('status', 'Penugasan Driver berhasil diperbarui.');
     }
 
     public function updateStatus(

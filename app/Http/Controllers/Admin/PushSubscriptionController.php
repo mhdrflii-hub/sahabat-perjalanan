@@ -1,0 +1,107 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\PushSubscription;
+use App\Services\PushNotificationService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
+
+class PushSubscriptionController extends Controller
+{
+    private const ALLOWED_ENDPOINT_HOSTS = [
+        'fcm.googleapis.com',
+        'updates.push.services.mozilla.com',
+        'web.push.apple.com',
+        'notify.windows.com',
+    ];
+
+    public function store(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'endpoint' => [
+                'required',
+                'string',
+                'url',
+                'max:2048',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (! $this->isTrustedEndpoint($value)) {
+                        $fail('Endpoint notifikasi browser tidak didukung.');
+                    }
+                },
+            ],
+            'keys' => ['required', 'array'],
+            'keys.p256dh' => ['required', 'string', 'max:255', 'regex:/^[A-Za-z0-9_-]+={0,2}$/'],
+            'keys.auth' => ['required', 'string', 'max:255', 'regex:/^[A-Za-z0-9_-]+={0,2}$/'],
+            'contentEncoding' => ['nullable', Rule::in(['aes128gcm', 'aesgcm'])],
+            'device_name' => ['nullable', 'string', 'max:100'],
+        ]);
+        $endpointHash = hash('sha256', $validated['endpoint']);
+
+        $request->user()->pushSubscriptions()->updateOrCreate(
+            ['endpoint_hash' => $endpointHash],
+            [
+                'endpoint' => $validated['endpoint'],
+                'public_key' => $validated['keys']['p256dh'],
+                'auth_token' => $validated['keys']['auth'],
+                'content_encoding' => $validated['contentEncoding'] ?? 'aes128gcm',
+                'device_name' => $validated['device_name'] ?? 'Perangkat ini',
+            ],
+        );
+
+        return response()->json(['status' => 'subscribed'], 201);
+    }
+
+    public function destroy(Request $request, PushSubscription $subscription): JsonResponse
+    {
+        $ownedSubscription = $request->user()
+            ->pushSubscriptions()
+            ->whereKey($subscription->getKey())
+            ->firstOrFail();
+        $ownedSubscription->delete();
+
+        return response()->json(['status' => 'unsubscribed']);
+    }
+
+    public function sendTest(Request $request, PushNotificationService $push): JsonResponse
+    {
+        if (! $push->isConfigured()) {
+            return response()->json([
+                'message' => 'Notifikasi browser belum dikonfigurasi pada server.',
+            ], 503);
+        }
+
+        $delivered = $push->sendTestTo($request->user());
+        Log::info('Admin requested a Web Push test.', [
+            'admin_id' => $request->user()->getKey(),
+            'delivered_count' => $delivered,
+        ]);
+
+        return response()->json(['delivered_count' => $delivered]);
+    }
+
+    private function isTrustedEndpoint(mixed $endpoint): bool
+    {
+        if (! is_string($endpoint)) {
+            return false;
+        }
+
+        $parts = parse_url($endpoint);
+
+        if (! is_array($parts)) {
+            return false;
+        }
+
+        $host = strtolower(rtrim((string) ($parts['host'] ?? ''), '.'));
+
+        return ($parts['scheme'] ?? null) === 'https'
+            && isset($parts['host'])
+            && in_array($host, self::ALLOWED_ENDPOINT_HOSTS, true)
+            && (! isset($parts['port']) || $parts['port'] === 443)
+            && ! isset($parts['user'])
+            && ! isset($parts['pass']);
+    }
+}

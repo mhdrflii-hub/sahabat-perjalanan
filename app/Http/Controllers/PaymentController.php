@@ -29,6 +29,6 @@ class PaymentController extends Controller
 
         return redirect()
             ->route('bookings.created', $booking->reference)
-            ->with('tracking_token', $request->validated('tracking_token'));
+            ->with('booking_confirmation_reference', $booking->reference);
     }
 }

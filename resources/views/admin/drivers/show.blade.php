@@ -1,14 +1,14 @@
 @extends('layouts.admin')
 
-@section('title', 'Riwayat sopir')
+@section('title', 'Riwayat Driver')
 
 @section('content')
     <div class="admin-content">
         <p class="eyebrow">RIWAYAT PENUGASAN</p>
         <h1>{{ $driver->name }}</h1>
-        <p class="admin-intro">Data sopir dan penugasan yang tercatat pada booking.</p>
+        <p class="admin-intro">Data Driver dan penugasan yang tercatat pada booking.</p>
         <section class="admin-detail-card">
-            <h2>Informasi sopir</h2>
+            <h2>Informasi Driver</h2>
             <p>WhatsApp <strong>{{ $driver->whatsapp }}</strong></p>
             <p>Nomor SIM <strong>{{ $driver->license_number ?: 'Belum diisi' }}</strong></p>
             <p>Status <strong>{{ $driver->availability_status === 'available' ? 'Tersedia' : 'Tidak tersedia' }}</strong></p>
@@ -36,6 +36,6 @@
             </div>
         </section>
         {{ $bookings->links() }}
-        <a class="text-link" href="{{ route('admin.drivers.index') }}">← Kembali ke sopir</a>
+        <a class="text-link" href="{{ route('admin.drivers.index') }}">← Kembali ke Driver</a>
     </div>
 @endsection

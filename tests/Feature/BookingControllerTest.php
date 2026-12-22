@@ -17,7 +17,7 @@ class BookingControllerTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_guest_can_create_a_booking_with_a_private_tracking_token(): void
+    public function test_guest_can_create_a_booking_and_view_its_session_protected_confirmation(): void
     {
         $this->travelTo(now()->startOfDay());
         $this->seed(CarSeeder::class);
@@ -25,27 +25,25 @@ class BookingControllerTest extends TestCase
 
         $response = $this->post(route('bookings.store'), $this->bookingData($car));
         $booking = Booking::query()->firstOrFail();
-        $trackingToken = $response->getSession()->get('tracking_token');
 
         $response->assertRedirectToRoute('bookings.created', $booking->reference);
-        $response->assertSessionHas('tracking_token');
+        $response->assertSessionHas('booking_confirmation_reference', $booking->reference);
+        $response->assertSessionMissing('tracking_token');
         $this->assertDatabaseHas('bookings', [
             'reference' => $booking->reference,
             'status' => BookingStatus::PendingReview->value,
             'total_price' => 400000,
         ]);
-        $this->assertSame(hash('sha256', $trackingToken), $booking->tracking_token_hash);
-        $this->assertNotSame($trackingToken, $booking->tracking_token_hash);
-        $this->assertSame(64, strlen($trackingToken));
+        $this->assertSame('6281234567890', $booking->customer_whatsapp);
+        $this->assertMatchesRegularExpression('/^SP-\d{8}-\d{3,}$/', $booking->reference);
+        $this->assertSame(64, strlen($booking->tracking_token_hash));
 
         $this->get(route('bookings.created', $booking->reference))
             ->assertOk()
-            ->assertSee($trackingToken);
-
-        $this->post(route('bookings.track'), [
-            'reference' => $booking->reference,
-            'tracking_token' => $trackingToken,
-        ])->assertOk()->assertSee($booking->customer_name);
+            ->assertSee('Permintaan Booking Berhasil Dikirim!')
+            ->assertSee($booking->reference)
+            ->assertSee('Menunggu Konfirmasi Admin')
+            ->assertDontSee('Token pelacakan privat');
     }
 
     public function test_booking_form_redirects_to_vehicle_details_when_no_service_rate_is_available(): void
@@ -62,6 +60,76 @@ class BookingControllerTest extends TestCase
             ->assertDontSee('name="car_id"', false);
     }
 
+    public function test_booking_estimate_returns_current_server_pricing_and_breakdown(): void
+    {
+        $this->travelTo(now()->startOfDay());
+        $this->seed(CarSeeder::class);
+        $car = Car::query()->where('slug', 'avanza-grand-at')->firstOrFail();
+
+        $this->getJson(route('bookings.estimate', [
+            'car_id' => $car->id,
+            'service_type' => 'self_drive',
+            'pickup_date' => today()->toDateString(),
+            'return_date' => today()->addDays(2)->toDateString(),
+        ]))
+            ->assertOk()
+            ->assertJsonPath('car_name', 'Avanza Grand AT')
+            ->assertJsonPath('days', 2)
+            ->assertJsonPath('total', 800000)
+            ->assertJsonPath('items.0.unit', 'daily')
+            ->assertJsonPath('items.0.quantity', 2)
+            ->assertJsonPath('items.0.unit_price', 400000);
+    }
+
+    public function test_booking_form_offers_whatsapp_consultation_when_driver_rates_are_missing(): void
+    {
+        $this->seed(CarSeeder::class);
+        $car = Car::query()->where('slug', 'avanza-grand-at')->firstOrFail();
+
+        $this->get(route('bookings.create', $car))
+            ->assertOk()
+            ->assertSee('<meta name="robots" content="noindex,nofollow">', false)
+            ->assertSee('Tanyakan Tarif Dengan Driver')
+            ->assertSee('data-booking-estimate', false)
+            ->assertSee('data-estimate-url="'.route('bookings.estimate').'"', false);
+    }
+
+    public function test_booking_estimate_rejects_an_unavailable_driver_rate_with_an_indonesian_message(): void
+    {
+        $this->travelTo(now()->startOfDay());
+        $this->seed(CarSeeder::class);
+        $car = Car::query()->where('slug', 'avanza-grand-at')->firstOrFail();
+
+        $this->getJson(route('bookings.estimate', [
+            'car_id' => $car->id,
+            'service_type' => 'with_driver',
+            'pickup_date' => today()->toDateString(),
+            'return_date' => today()->toDateString(),
+        ]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors([
+                'service_type' => 'Tarif untuk layanan atau durasi ini belum tersedia. Silakan hubungi admin.',
+            ]);
+    }
+
+    public function test_booking_estimate_rejects_a_return_date_before_pickup(): void
+    {
+        $this->travelTo(now()->startOfDay());
+        $this->seed(CarSeeder::class);
+        $car = Car::query()->where('slug', 'avanza-grand-at')->firstOrFail();
+
+        $this->getJson(route('bookings.estimate', [
+            'car_id' => $car->id,
+            'service_type' => 'self_drive',
+            'pickup_date' => today()->addDays(2)->toDateString(),
+            'return_date' => today()->addDay()->toDateString(),
+        ]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors([
+                'return_date' => 'Tanggal pengembalian tidak boleh sebelum tanggal pengambilan.',
+            ]);
+    }
+
     public function test_booking_confirmation_displays_the_saved_pricing_snapshot(): void
     {
         $this->travelTo(now()->startOfDay());
@@ -71,14 +139,15 @@ class BookingControllerTest extends TestCase
         $booking = $result['booking'];
         $booking->forceFill(['total_price' => 999999])->save();
 
-        $this->withSession(['tracking_token' => $result['tracking_token']])
+        $this->withSession(['booking_confirmation_reference' => $booking->reference])
             ->get(route('bookings.created', $booking->reference))
             ->assertOk()
+            ->assertSee('<meta name="robots" content="noindex,nofollow">', false)
             ->assertSee('Estimasi total biaya')
             ->assertSee('Rp400.000')
             ->assertDontSee('Rp999.999')
-            ->assertSee('menahan tanggal sementara maksimal 24 jam')
-            ->assertSee('secara manual untuk konfirmasi lanjutan');
+            ->assertSee('Tanggal akan ditahan sementara maksimal 24 jam')
+            ->assertSee('Pengajuan booking belum merupakan konfirmasi sewa.');
     }
 
     public function test_weekly_and_monthly_only_rates_can_be_booked(): void
@@ -146,7 +215,7 @@ class BookingControllerTest extends TestCase
 
         $this->get(route('vehicles.show', $car))
             ->assertOk()
-            ->assertSee('DENGAN SOPIR')
+            ->assertSee('DENGAN DRIVER')
             ->assertSee('Rp3.500.000')
             ->assertSee('Rp9.000.000');
         $this->get(route('bookings.create', $car))
@@ -161,23 +230,14 @@ class BookingControllerTest extends TestCase
             'return_date' => today()->addDays(7)->toDateString(),
         ]));
         $booking = Booking::query()->firstOrFail();
-        $trackingToken = $response->getSession()->get('tracking_token');
 
         $response->assertRedirectToRoute('bookings.created', $booking->reference);
-        $this->withSession(['tracking_token' => $trackingToken])
+        $this->withSession(['booking_confirmation_reference' => $booking->reference])
             ->get(route('bookings.created', $booking->reference))
             ->assertOk()
-            ->assertSee('Estimasi total biaya · Dengan sopir')
+            ->assertSee('Estimasi total biaya · Dengan Driver')
             ->assertSee('Mingguan × 1 · Rp3.500.000 per paket')
             ->assertSee('Rp3.500.000');
-
-        $this->post(route('bookings.track'), [
-            'reference' => $booking->reference,
-            'tracking_token' => $trackingToken,
-        ])
-            ->assertOk()
-            ->assertSee('Estimasi total biaya · Dengan sopir')
-            ->assertSee('Mingguan × 1 · Rp3.500.000 per paket');
     }
 
     public function test_return_date_cannot_precede_pickup_date_and_shows_an_indonesian_message(): void
@@ -215,15 +275,10 @@ class BookingControllerTest extends TestCase
         $this->assertDatabaseCount('bookings', 0);
     }
 
-    public function test_tracking_form_required_errors_are_in_indonesian(): void
+    public function test_public_booking_tracking_routes_are_not_found(): void
     {
-        $response = $this->from(route('bookings.tracking-form'))
-            ->post(route('bookings.track'), []);
-
-        $response->assertRedirectBackWithErrors([
-            'reference' => 'Kode booking wajib diisi.',
-            'tracking_token' => 'Token pelacakan privat wajib diisi.',
-        ]);
+        $this->get('/lacak-booking')->assertNotFound();
+        $this->post('/lacak-booking', [])->assertNotFound();
     }
 
     public function test_overlapping_active_booking_is_rejected_without_creating_another_record(): void
@@ -261,19 +316,33 @@ class BookingControllerTest extends TestCase
         $this->assertDatabaseCount('bookings', 2);
     }
 
-    public function test_tracking_token_is_required_to_view_guest_booking_details(): void
+    public function test_booking_confirmation_requires_a_matching_session_reference(): void
     {
         $this->travelTo(now()->startOfDay());
         $this->seed(CarSeeder::class);
         $car = Car::query()->where('slug', 'avanza-grand-at')->firstOrFail();
         $booking = app(BookingService::class)->create($this->bookingData($car))['booking'];
 
-        $this->post(route('bookings.track'), [
-            'reference' => $booking->reference,
-            'tracking_token' => str_repeat('x', 64),
-        ])->assertNotFound();
-
         $this->get(route('bookings.created', $booking->reference))->assertNotFound();
+    }
+
+    public function test_booking_references_increment_by_jakarta_creation_date(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-22 23:59:00', 'Asia/Jakarta'));
+        $this->seed(CarSeeder::class);
+        $cars = Car::query()
+            ->whereIn('slug', ['avanza-grand-at', 'pajero-new-at', 'fortuner-gr-at'])
+            ->orderBy('id')
+            ->get();
+
+        $firstBooking = app(BookingService::class)->create($this->bookingData($cars[0]))['booking'];
+        $secondBooking = app(BookingService::class)->create($this->bookingData($cars[1]))['booking'];
+        $this->travel(2)->minutes();
+        $nextDayBooking = app(BookingService::class)->create($this->bookingData($cars[2]))['booking'];
+
+        $this->assertSame('SP-20261222-001', $firstBooking->reference);
+        $this->assertSame('SP-20261222-002', $secondBooking->reference);
+        $this->assertSame('SP-20261223-001', $nextDayBooking->reference);
     }
 
     public function test_booking_requires_customer_to_accept_self_drive_requirements(): void
@@ -300,7 +369,7 @@ class BookingControllerTest extends TestCase
 
         $this->from(route('bookings.create', $car))
             ->post(route('bookings.store'), $this->bookingData($car, [
-                'customer_whatsapp' => '---()',
+                'customer_whatsapp' => '02123456789',
             ]))
             ->assertRedirectBackWithErrors([
                 'customer_whatsapp' => 'Masukkan nomor WhatsApp yang valid.',

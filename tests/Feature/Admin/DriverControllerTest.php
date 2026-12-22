@@ -21,7 +21,7 @@ class DriverControllerTest extends TestCase
         $this->travelTo(now()->startOfDay());
         $this->seed(CarSeeder::class);
         $driver = Driver::query()->create([
-            'name' => 'Sopir Lama',
+            'name' => 'Budi Lama',
             'whatsapp' => '081234567890',
             'availability_status' => 'available',
         ]);
@@ -45,7 +45,7 @@ class DriverControllerTest extends TestCase
 
         $this->actingAs($admin)
             ->put(route('admin.drivers.update', $driver), [
-                'name' => 'Sopir Baru',
+                'name' => 'Budi Baru',
                 'whatsapp' => '081298765432',
                 'license_number' => 'SIM-A-TERKONFIRMASI',
                 'availability_status' => 'available',
@@ -55,7 +55,7 @@ class DriverControllerTest extends TestCase
 
         $this->assertDatabaseHas('drivers', [
             'id' => $driver->id,
-            'name' => 'Sopir Baru',
+            'name' => 'Budi Baru',
             'whatsapp' => '081298765432',
             'license_number' => 'SIM-A-TERKONFIRMASI',
         ]);
@@ -64,7 +64,7 @@ class DriverControllerTest extends TestCase
             ->assertOk()
             ->assertViewHas('bookings', fn ($bookings): bool => $bookings->total() === 1)
             ->assertSee($booking->reference)
-            ->assertSee('Sopir Baru');
+            ->assertSee('Budi Baru');
     }
 
     public function test_driver_with_booking_history_cannot_be_deleted(): void
@@ -72,7 +72,7 @@ class DriverControllerTest extends TestCase
         $this->travelTo(now()->startOfDay());
         $this->seed(CarSeeder::class);
         $driver = Driver::query()->create([
-            'name' => 'Sopir Berjadwal',
+            'name' => 'Budi Berjadwal',
             'whatsapp' => '081234567890',
             'availability_status' => 'available',
         ]);
@@ -98,7 +98,7 @@ class DriverControllerTest extends TestCase
             ->from(route('admin.drivers.show', $driver))
             ->delete(route('admin.drivers.destroy', $driver))
             ->assertRedirectBackWithErrors([
-                'driver' => 'Sopir memiliki riwayat penugasan. Ubah status menjadi tidak tersedia agar riwayat tetap tersimpan.',
+                'driver' => 'Driver memiliki riwayat penugasan. Ubah status menjadi tidak tersedia agar riwayat tetap tersimpan.',
             ]);
 
         $this->assertDatabaseHas('drivers', ['id' => $driver->id]);
@@ -108,7 +108,7 @@ class DriverControllerTest extends TestCase
     public function test_admin_cannot_save_driver_whatsapp_without_a_valid_digit_number(): void
     {
         $driver = Driver::query()->create([
-            'name' => 'Sopir Uji',
+            'name' => 'Budi Uji',
             'whatsapp' => '081234567890',
             'availability_status' => 'available',
         ]);

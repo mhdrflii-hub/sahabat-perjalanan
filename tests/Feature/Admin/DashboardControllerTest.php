@@ -51,6 +51,7 @@ class DashboardControllerTest extends TestCase
         $response = $this->actingAs($admin)->get(route('admin.dashboard'));
 
         $response->assertOk()
+            ->assertSee('<meta name="robots" content="noindex,nofollow">', false)
             ->assertViewHas('vehicleTypeCount', 16)
             ->assertViewHas('activeVehicleTypeCount', 16)
             ->assertViewHas('ongoingBookingCount', 1)
@@ -62,6 +63,8 @@ class DashboardControllerTest extends TestCase
             ->assertViewHas('bookingHasData', true)
             ->assertViewHas('revenueSeries', fn ($series): bool => $series->last()['value'] === 400000)
             ->assertViewHas('bookingSeries', fn ($series): bool => $series->last()['value'] === 1)
+            ->assertSee('manifest.webmanifest')
+            ->assertSee('Pasang Aplikasi')
             ->assertSee('Jenis kendaraan terdaftar')
             ->assertSee('Angka armada mewakili jenis kendaraan di katalog, bukan jumlah unit fisik.')
             ->assertSee('admin-dashboard-booking-table', false)

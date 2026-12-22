@@ -14,13 +14,13 @@
             <section class="admin-detail-card">
                 <h2>Rincian sewa</h2>
                 <p>Kendaraan <strong>{{ $booking->car->name }}</strong></p>
-                <p>Layanan <strong>{{ $booking->service_type === 'self_drive' ? 'Lepas kunci' : 'Dengan sopir' }}</strong></p>
+                <p>Layanan <strong>{{ $booking->service_type === 'self_drive' ? 'Lepas kunci' : 'Dengan Driver' }}</strong></p>
                 <p>Tanggal <strong>{{ $booking->pickup_date->format('d/m/Y') }} – {{ $booking->return_date->format('d/m/Y') }}</strong></p>
                 <p>Pengambilan <strong>{{ $booking->pickup_location }}</strong></p>
                 <p>Pengembalian <strong>{{ $booking->return_location }}</strong></p>
                 <p>Total snapshot <strong>Rp{{ number_format($booking->total_price, 0, ',', '.') }}</strong></p>
                 <p>Status booking <strong>{{ $booking->status->label() }}</strong></p>
-                @if ($booking->driver)<p>Sopir <strong>{{ $booking->driver->name }}</strong></p>@endif
+                @if ($booking->driver)<p>Driver <strong>{{ $booking->driver->name }}</strong></p>@endif
                 @if ($booking->expires_at)<p>Batas hold <strong>{{ $booking->expires_at->format('d/m/Y H:i') }}</strong></p>@endif
             </section>
             <section class="admin-detail-card">
@@ -59,11 +59,11 @@
 
         @if ($booking->service_type === 'with_driver' && in_array($booking->status->value, ['confirmed', 'ongoing'], true))
             <section class="admin-detail-card admin-action-card">
-                <h2>Penugasan sopir</h2>
+                <h2>Penugasan Driver</h2>
                 <form method="post" action="{{ route('admin.bookings.driver', $booking) }}" class="admin-filters">
                     @csrf
                     @method('PUT')
-                    <label for="booking-driver">Sopir tersedia</label>
+                    <label for="booking-driver">Driver tersedia</label>
                     <select id="booking-driver" name="driver_id">
                         <option value="">Belum ditetapkan</option>
                         @foreach ($drivers as $driver)
@@ -73,7 +73,7 @@
                             <option value="{{ $booking->driver->id }}" selected>{{ $booking->driver->name }} · tidak tersedia</option>
                         @endif
                     </select>
-                    <button class="button button-gold" type="submit">Simpan sopir</button>
+                    <button class="button button-gold" type="submit">Simpan Driver</button>
                 </form>
             </section>
         @endif

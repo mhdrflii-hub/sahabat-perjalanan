@@ -5,10 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\Car;
 use App\Models\Category;
 use App\Models\Pricing;
+use App\Services\AvailabilityService;
 use App\Services\PricingService;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class VehicleController extends Controller
 {
@@ -98,5 +102,36 @@ class VehicleController extends Controller
         $availableBookingServices = $pricing->availableServiceTypes($car->pricing);
 
         return view('vehicles.show', compact('car', 'availableBookingServices'));
+    }
+
+    public function availability(
+        Request $request,
+        Car $car,
+        AvailabilityService $availability,
+    ): JsonResponse {
+        abort_unless($car->is_active, 404);
+
+        $validated = $request->validate([
+            'start_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'end_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:start_date'],
+        ]);
+        $startDate = Carbon::parse($validated['start_date']);
+        $endDate = Carbon::parse($validated['end_date']);
+
+        if ($startDate->diffInDays($endDate) > 90) {
+            throw ValidationException::withMessages([
+                'end_date' => 'Rentang ketersediaan maksimal 90 hari.',
+            ]);
+        }
+
+        $dates = $availability->availabilityForRange($car, $startDate, $endDate);
+
+        return response()->json([
+            'car' => ['slug' => $car->slug],
+            'availability' => collect($dates)->map(fn (array $day, string $date): array => [
+                'date' => $date,
+                'available' => $day['available_units'] > 0,
+            ])->values(),
+        ])->header('Cache-Control', 'no-store');
     }
 }

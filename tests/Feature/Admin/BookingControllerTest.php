@@ -251,7 +251,7 @@ class BookingControllerTest extends TestCase
             ->assertSee('Perbarui status booking')
             ->assertSee('Snapshot harga saat booking')
             ->assertSee('Riwayat pembayaran')
-            ->assertDontSee('Penugasan sopir');
+            ->assertDontSee('Penugasan Driver');
     }
 
     public function test_admin_cannot_assign_one_driver_to_overlapping_bookings(): void
@@ -277,7 +277,7 @@ class BookingControllerTest extends TestCase
             return $booking;
         });
         $driver = Driver::query()->create([
-            'name' => 'Sopir Uji',
+            'name' => 'Driver Uji',
             'whatsapp' => '081234567890',
             'availability_status' => 'available',
         ]);

@@ -7,6 +7,25 @@ use Illuminate\Validation\Rule;
 
 class StoreBookingRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        $whatsapp = (string) $this->input('customer_whatsapp', '');
+
+        if (preg_match('/^\+?[0-9\s()-]+$/', $whatsapp) !== 1) {
+            return;
+        }
+
+        $normalizedWhatsapp = preg_replace('/\D+/', '', $whatsapp);
+
+        if (str_starts_with($normalizedWhatsapp, '0')) {
+            $normalizedWhatsapp = '62'.substr($normalizedWhatsapp, 1);
+        } elseif (str_starts_with($normalizedWhatsapp, '8')) {
+            $normalizedWhatsapp = '62'.$normalizedWhatsapp;
+        }
+
+        $this->merge(['customer_whatsapp' => $normalizedWhatsapp]);
+    }
+
     public function authorize(): bool
     {
         return true;
@@ -25,7 +44,7 @@ class StoreBookingRequest extends FormRequest
             'pickup_location' => ['required', 'string', 'max:255'],
             'return_location' => ['required', 'string', 'max:255'],
             'customer_name' => ['required', 'string', 'max:255'],
-            'customer_whatsapp' => ['required', 'string', 'max:25', 'regex:/^(?=(?:\D*\d){9,15}\D*$)\+?[0-9\s()-]+$/'],
+            'customer_whatsapp' => ['required', 'string', 'max:15', 'regex:/^628\d{8,11}$/'],
             'customer_email' => ['nullable', 'email', 'max:255'],
             'customer_notes' => ['nullable', 'string', 'max:2000'],
             'requirements_confirmed' => ['exclude_unless:service_type,self_drive', 'required', 'accepted'],

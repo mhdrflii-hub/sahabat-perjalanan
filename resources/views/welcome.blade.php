@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Rental Mobil Depok')
-@section('description', 'Temukan rental mobil lepas kunci dan dengan sopir di Depok. Pilih armada dan harga resmi Sahabat Perjalanan untuk sewa harian, mingguan, atau bulanan.')
+@section('description', 'Temukan rental mobil lepas kunci dan dengan Driver di Depok. Pilih armada dan harga resmi Sahabat Perjalanan untuk sewa harian, mingguan, atau bulanan.')
 
 @section('content')
     <div class="home-page">
@@ -25,7 +25,7 @@
                 <div class="home-hero-copy">
                     <p class="home-hero-eyebrow"><span aria-hidden="true"></span> RENTAL MOBIL <b>•</b> DEPOK</p>
                     <h1 id="home-title">Perjalanan Lebih Seru.<span class="hero-highlight text-champagne-gold">Mulai dari Sini.</span></h1>
-                    <p class="home-hero-lead">Dari city ride sampai perjalanan jauh, temukan mobil yang pas untuk setiap rencana. Lepas kunci atau dengan sopir, semua lebih mudah bersama Sahabat Perjalanan.</p>
+                    <p class="home-hero-lead">Dari city ride sampai perjalanan jauh, temukan mobil yang pas untuk setiap rencana. Lepas kunci atau dengan Driver, semua lebih mudah bersama Sahabat Perjalanan.</p>
                     <div class="hero-actions">
                         <a class="button button-gold hero-primary-cta" href="{{ route('vehicles.index') }}">
                             <svg class="icon" aria-hidden="true"><use href="#icon-car"></use></svg>
@@ -59,7 +59,7 @@
                     </li>
                     <li>
                         <svg class="icon benefit-icon" aria-hidden="true"><use href="#icon-user"></use></svg>
-                        <span><strong>Lepas Kunci / Dengan Sopir</strong><small>Sesuaikan dengan kenyamanan Anda.</small></span>
+                        <span><strong>Lepas Kunci / Dengan Driver</strong><small>Sesuaikan dengan kenyamanan Anda.</small></span>
                     </li>
                     <li>
                         <svg class="icon benefit-icon" aria-hidden="true"><use href="#icon-calendar"></use></svg>
@@ -104,11 +104,11 @@
                                     @elseif (in_array('self_drive', $availableBookingServices[$car->id] ?? [], true) && $car->pricing?->monthly_price !== null)
                                         <p><strong>Rp{{ number_format($car->pricing->monthly_price, 0, ',', '.') }}</strong><span> / bulan</span></p>
                                     @elseif (in_array('with_driver', $availableBookingServices[$car->id] ?? [], true) && $car->pricing?->driver_daily_price !== null)
-                                        <p><strong>Rp{{ number_format($car->pricing->driver_daily_price, 0, ',', '.') }}</strong><span> / hari · dengan sopir</span></p>
+                                        <p><strong>Rp{{ number_format($car->pricing->driver_daily_price, 0, ',', '.') }}</strong><span> / hari · dengan Driver</span></p>
                                     @elseif (in_array('with_driver', $availableBookingServices[$car->id] ?? [], true) && $car->pricing?->driver_weekly_price !== null)
-                                        <p><strong>Rp{{ number_format($car->pricing->driver_weekly_price, 0, ',', '.') }}</strong><span> / minggu · dengan sopir</span></p>
+                                        <p><strong>Rp{{ number_format($car->pricing->driver_weekly_price, 0, ',', '.') }}</strong><span> / minggu · dengan Driver</span></p>
                                     @elseif (in_array('with_driver', $availableBookingServices[$car->id] ?? [], true) && $car->pricing?->driver_monthly_price !== null)
-                                        <p><strong>Rp{{ number_format($car->pricing->driver_monthly_price, 0, ',', '.') }}</strong><span> / bulan · dengan sopir</span></p>
+                                        <p><strong>Rp{{ number_format($car->pricing->driver_monthly_price, 0, ',', '.') }}</strong><span> / bulan · dengan Driver</span></p>
                                     @else
                                         <p class="showcase-quote">Hubungi Admin</p>
                                     @endif
@@ -134,13 +134,13 @@
                         <span><strong>Lepas Kunci</strong><small>Atur perjalanan sesuka hati, dengan kebebasan berkendara.</small></span>
                         <svg class="icon icon-small featured-service-arrow" aria-hidden="true"><use href="#icon-arrow"></use></svg>
                     </a>
-                    <a class="featured-service-link" href="{{ $businessWhatsappUrl }}?text={{ rawurlencode('Halo Sahabat Perjalanan, saya ingin bertanya tentang layanan rental dengan sopir.') }}" target="_blank" rel="noopener">
+                    <a class="featured-service-link" href="{{ $businessWhatsappUrl }}?text={{ rawurlencode('Halo Sahabat Perjalanan, saya ingin bertanya tentang layanan rental dengan Driver.') }}" target="_blank" rel="noopener">
                         <svg class="icon featured-service-icon" aria-hidden="true"><use href="#icon-steering"></use></svg>
-                        <span><strong>Dengan Sopir</strong><small>Lebih santai di perjalanan, tanpa perlu memikirkan kemudi.</small></span>
+                        <span><strong>Dengan Driver</strong><small>Lebih santai di perjalanan, tanpa perlu memikirkan kemudi.</small></span>
                         <svg class="icon icon-small featured-service-arrow" aria-hidden="true"><use href="#icon-arrow"></use></svg>
                     </a>
                 </aside>
-                <p class="data-note featured-data-note">Tarif yang ditampilkan adalah harga resmi lepas kunci. Ilustrasi AI bukan foto fisik armada. Hubungi admin untuk tarif dengan sopir.</p>
+                <p class="data-note featured-data-note">Tarif yang ditampilkan adalah harga resmi lepas kunci. Ilustrasi AI bukan foto fisik armada. Hubungi admin untuk tarif dengan Driver.</p>
             </div>
         </section>
 
@@ -163,7 +163,7 @@
                     </article>
                     <article class="bento-card bento-card-driver">
                         <span class="bento-icon"><svg class="icon" aria-hidden="true"><use href="#icon-steering"></use></svg></span>
-                        <p class="bento-label">LEPAS KUNCI / DENGAN SOPIR</p>
+                        <p class="bento-label">LEPAS KUNCI / DENGAN DRIVER</p>
                         <h3>Pilih cara bepergianmu.</h3>
                         <p>Sesuaikan layanan dengan kenyamanan perjalanan Anda.</p>
                     </article>
@@ -204,13 +204,13 @@
                         </div>
                     </article>
                     <article class="service-experience-card service-experience-driver">
-                        <img src="{{ asset(config('vehicle-images.vehicles.alphard-g')) }}" alt="Toyota Alphard G putih untuk layanan dengan sopir" width="1448" height="1086" loading="lazy" decoding="async">
+                        <img src="{{ asset(config('vehicle-images.vehicles.alphard-g')) }}" alt="Toyota Alphard G putih untuk layanan dengan Driver" width="1448" height="1086" loading="lazy" decoding="async">
                         <div class="service-experience-shade" aria-hidden="true"></div>
                         <div class="service-experience-content">
                             <p class="eyebrow">SIT BACK &amp; ENJOY</p>
-                            <h3>Dengan Sopir</h3>
+                            <h3>Dengan Driver</h3>
                             <p>Lebih santai di perjalanan tanpa perlu memikirkan kemudi. Hubungi admin untuk informasi tarif.</p>
-                            <a class="button button-outline" href="{{ $businessWhatsappUrl }}?text={{ rawurlencode('Halo Sahabat Perjalanan, saya ingin berkonsultasi tentang rental mobil dengan sopir.') }}" target="_blank" rel="noopener">Konsultasi via WhatsApp <svg class="icon icon-small button-arrow" aria-hidden="true"><use href="#icon-arrow"></use></svg></a>
+                            <a class="button button-outline" href="{{ $businessWhatsappUrl }}?text={{ rawurlencode('Halo Sahabat Perjalanan, saya ingin berkonsultasi tentang rental mobil dengan Driver.') }}" target="_blank" rel="noopener">Konsultasi via WhatsApp <svg class="icon icon-small button-arrow" aria-hidden="true"><use href="#icon-arrow"></use></svg></a>
                         </div>
                     </article>
                 </div>
@@ -265,29 +265,31 @@
                     <a class="text-link" href="{{ route('terms') }}">Lihat Syarat &amp; Ketentuan Lengkap <svg class="icon icon-small" aria-hidden="true"><use href="#icon-arrow"></use></svg></a>
                 </div>
                 <div class="home-requirements-accordion">
-                    <details class="requirement-item">
-                        <summary><span class="requirement-number">01</span><span>Dokumen penyewa</span><svg class="icon requirement-chevron" aria-hidden="true"><use href="#icon-chevron"></use></svg></summary>
-                        <div class="requirement-answer"><p>Siapkan foto asli KTP, SIM A, dan Kartu Keluarga.</p></div>
-                    </details>
-                    <details class="requirement-item">
-                        <summary><span class="requirement-number">02</span><span>Deposit atau jaminan</span><svg class="icon requirement-chevron" aria-hidden="true"><use href="#icon-chevron"></use></svg></summary>
-                        <div class="requirement-answer"><p>Deposit jaminan sewa dalam/luar kota Rp2.000.000 atau alternatif jaminan motor, STNK, kunci, dan KTP.</p></div>
-                    </details>
-                    <details class="requirement-item">
-                        <summary><span class="requirement-number">03</span><span>Kesesuaian alamat</span><svg class="icon requirement-chevron" aria-hidden="true"><use href="#icon-chevron"></use></svg></summary>
-                        <div class="requirement-answer"><p>Alamat pada KTP harus sesuai dengan alamat rumah.</p></div>
-                    </details>
-                    <details class="requirement-item">
-                        <summary><span class="requirement-number">04</span><span>Kondisi kendaraan</span><svg class="icon requirement-chevron" aria-hidden="true"><use href="#icon-chevron"></use></svg></summary>
-                        <div class="requirement-answer"><p>Kendaraan dikembalikan dalam kondisi yang sama seperti saat pengambilan.</p></div>
-                    </details>
-                    <details class="requirement-item">
-                        <summary><span class="requirement-number">05</span><span>Durasi dan tarif sewa</span><svg class="icon requirement-chevron" aria-hidden="true"><use href="#icon-chevron"></use></svg></summary>
-                        <div class="requirement-answer"><p>Durasi sewa tersedia harian, mingguan, dan bulanan. Tarif dengan sopir dapat ditanyakan langsung kepada admin.</p></div>
-                    </details>
+                    @foreach ($rentalRequirements->flatten(1) as $index => $requirement)
+                        <details class="requirement-item">
+                            <summary><span class="requirement-number">{{ str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT) }}</span><span>{{ $requirement->title }}</span><svg class="icon requirement-chevron" aria-hidden="true"><use href="#icon-chevron"></use></svg></summary>
+                            <div class="requirement-answer"><p>{{ $requirement->content }}</p></div>
+                        </details>
+                    @endforeach
                 </div>
             </div>
         </section>
+
+        @if ($faqs->isNotEmpty())
+            <section class="home-requirements section" id="faq" aria-labelledby="faq-title" data-reveal>
+                <div class="container home-requirements-layout">
+                    <div class="requirements-intro"><p class="eyebrow">BANTUAN</p><h2 id="faq-title">Pertanyaan yang Sering Ditanyakan</h2><p>Informasi umum mengenai proses penyewaan Sahabat Perjalanan.</p></div>
+                    <div class="home-requirements-accordion">
+                        @foreach ($faqs as $index => $faq)
+                            <details class="requirement-item">
+                                <summary><span class="requirement-number">{{ str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT) }}</span><span>{{ $faq->question }}</span><svg class="icon requirement-chevron" aria-hidden="true"><use href="#icon-chevron"></use></svg></summary>
+                                <div class="requirement-answer"><p>{{ $faq->answer }}</p></div>
+                            </details>
+                        @endforeach
+                    </div>
+                </div>
+            </section>
+        @endif
 
         <section class="home-final-cta" aria-labelledby="final-cta-title" data-reveal>
             <div class="container final-cta-inner">

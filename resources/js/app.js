@@ -27,6 +27,297 @@ if (pickupDateInput && returnDateInput) {
     updateReturnDateRange();
 }
 
+const bookingEstimateForm = document.querySelector('[data-booking-estimate]');
+
+if (bookingEstimateForm) {
+    const serviceTypeInput = bookingEstimateForm.querySelector('#service_type');
+    const carIdInput = bookingEstimateForm.querySelector('[name="car_id"]');
+    const estimateMessage = document.querySelector('[data-estimate-message]');
+    const estimateDetails = document.querySelector('[data-estimate-details]');
+    const estimateError = document.querySelector('[data-estimate-error]');
+    const whatsappLink = document.querySelector('[data-estimate-whatsapp]');
+    const pickupEstimateInput = bookingEstimateForm.querySelector('#pickup_date');
+    const returnEstimateInput = bookingEstimateForm.querySelector('#return_date');
+    let estimateTimeout;
+    let estimateRequest;
+
+    const formatCurrency = (amount) => new Intl.NumberFormat('id-ID', {
+        style: 'currency',
+        currency: 'IDR',
+        maximumFractionDigits: 0,
+    }).format(amount);
+
+    const formatDate = (date) => new Intl.DateTimeFormat('id-ID', {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'Asia/Jakarta',
+    }).format(new Date(`${date}T12:00:00+07:00`));
+
+    const updateWhatsappLink = (carName, serviceType) => {
+        const serviceLabel = serviceType === 'with_driver' ? 'Dengan Driver' : 'Lepas kunci';
+        const whatsappUrl = new URL(bookingEstimateForm.dataset.whatsappUrl, window.location.origin);
+        const message = `Halo Sahabat Perjalanan, saya ingin menanyakan tarif layanan ${serviceLabel} untuk ${carName}.`;
+
+        whatsappUrl.searchParams.set('text', message);
+        whatsappLink.href = whatsappUrl.toString();
+    };
+
+    const clearEstimate = (message) => {
+        estimateMessage.textContent = message;
+        estimateDetails.hidden = true;
+        estimateError.hidden = true;
+        whatsappLink.hidden = true;
+    };
+
+    const renderEstimate = (estimate) => {
+        const serviceLabel = estimate.service_type === 'with_driver' ? 'Dengan Driver' : 'Lepas kunci';
+        const labels = { daily: 'Harian', weekly: 'Mingguan', monthly: 'Bulanan' };
+
+        document.querySelector('[data-estimate-car]').textContent = estimate.car_name;
+        document.querySelector('[data-estimate-service]').textContent = serviceLabel;
+        document.querySelector('[data-estimate-pickup]').textContent = formatDate(estimate.pickup_date);
+        document.querySelector('[data-estimate-return]').textContent = formatDate(estimate.return_date);
+        document.querySelector('[data-estimate-duration]').textContent = `${estimate.days} hari`;
+        document.querySelector('[data-estimate-subtotal]').textContent = formatCurrency(estimate.total);
+        document.querySelector('[data-estimate-total]').textContent = formatCurrency(estimate.total);
+        document.querySelector('[data-estimate-tariffs]').replaceChildren(...estimate.items.map((item) => {
+            const row = document.createElement('p');
+            const label = document.createElement('span');
+            const amount = document.createElement('strong');
+
+            label.textContent = `${labels[item.unit] || 'Tarif'} (${item.days} hari) × ${item.quantity}`;
+            amount.textContent = `${formatCurrency(item.unit_price)} / paket · ${formatCurrency(item.unit_price * item.quantity)}`;
+            row.append(label, amount);
+
+            return row;
+        }));
+        updateWhatsappLink(estimate.car_name, estimate.service_type);
+        estimateMessage.textContent = 'Estimasi biaya sewa berdasarkan jadwal dan tarif yang tersedia.';
+        estimateError.hidden = true;
+        estimateDetails.hidden = false;
+        whatsappLink.hidden = true;
+    };
+
+    const updateEstimate = async () => {
+        window.clearTimeout(estimateTimeout);
+        estimateRequest?.abort();
+
+        if (!pickupEstimateInput.value || !returnEstimateInput.value) {
+            clearEstimate('Pilih tanggal pengambilan dan pengembalian untuk melihat estimasi biaya sewa.');
+
+            return;
+        }
+
+        estimateTimeout = window.setTimeout(async () => {
+            estimateRequest = new AbortController();
+            const query = new URLSearchParams({
+                car_id: carIdInput.value,
+                service_type: serviceTypeInput.value,
+                pickup_date: pickupEstimateInput.value,
+                return_date: returnEstimateInput.value,
+            });
+
+            estimateMessage.textContent = 'Menghitung estimasi biaya...';
+            estimateDetails.hidden = true;
+            estimateError.hidden = true;
+            whatsappLink.hidden = true;
+
+            try {
+                const response = await fetch(`${bookingEstimateForm.dataset.estimateUrl}?${query}`, {
+                    headers: { Accept: 'application/json' },
+                    credentials: 'same-origin',
+                    signal: estimateRequest.signal,
+                });
+                const result = await response.json().catch(() => null);
+
+                if (!result) {
+                    throw new Error('Estimasi belum dapat dihitung. Silakan coba kembali atau hubungi Admin.');
+                }
+
+                if (!response.ok) {
+                    const validationMessage = Object.values(result.errors || {})[0]?.[0];
+                    const error = new Error(validationMessage || result.message || 'Estimasi belum dapat dihitung. Periksa kembali jadwal Anda.');
+                    error.showWhatsApp = Boolean(result.errors?.service_type);
+
+                    if (error.showWhatsApp) {
+                        updateWhatsappLink(bookingEstimateForm.dataset.carName, serviceTypeInput.value);
+                    }
+
+                    throw error;
+                }
+
+                renderEstimate(result);
+            } catch (error) {
+                if (error.name === 'AbortError') {
+                    return;
+                }
+
+                estimateMessage.textContent = '';
+                estimateError.textContent = error.name === 'TypeError'
+                    ? 'Koneksi terputus. Periksa jaringan Anda lalu coba kembali.'
+                    : error.message;
+                estimateError.hidden = false;
+                estimateDetails.hidden = true;
+                whatsappLink.hidden = !error.showWhatsApp;
+                console.error('Estimasi booking tidak dapat dimuat.', error);
+            }
+        }, 250);
+    };
+
+    [serviceTypeInput, pickupEstimateInput, returnEstimateInput].forEach((input) => {
+        input.addEventListener('change', updateEstimate);
+    });
+}
+
+const pwaInstallButton = document.querySelector('[data-pwa-install]');
+const pwaHelpDialog = document.querySelector('[data-pwa-dialog]');
+
+if (pwaInstallButton && 'serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/admin-service-worker.js', {
+        scope: '/admin',
+        updateViaCache: 'none',
+    }).catch((error) => {
+        console.error('Service worker admin tidak dapat didaftarkan.', error);
+    });
+
+    let installPrompt;
+
+    window.addEventListener('beforeinstallprompt', (event) => {
+        event.preventDefault();
+        installPrompt = event;
+    });
+
+    pwaInstallButton.addEventListener('click', async () => {
+        if (!installPrompt) {
+            pwaHelpDialog?.showModal();
+
+            return;
+        }
+
+        installPrompt.prompt();
+        await installPrompt.userChoice;
+        installPrompt = null;
+    });
+
+    window.addEventListener('appinstalled', () => {
+        pwaInstallButton.textContent = 'Aplikasi terpasang';
+        pwaInstallButton.disabled = true;
+    });
+
+    pwaHelpDialog?.querySelector('[data-pwa-close]')?.addEventListener('click', () => {
+        pwaHelpDialog.close();
+    });
+}
+
+const pushSettings = document.querySelector('[data-push-settings]');
+
+if (pushSettings) {
+    const pushStatus = pushSettings.querySelector('[data-push-status]');
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+    const encodeApplicationServerKey = (key) => {
+        const paddedKey = key + '='.repeat((4 - key.length % 4) % 4);
+        const decoded = window.atob(paddedKey.replace(/-/g, '+').replace(/_/g, '/'));
+
+        return Uint8Array.from(decoded, (character) => character.charCodeAt(0));
+    };
+    const requestJson = async (url, method, body = null) => {
+        const response = await fetch(url, {
+            method,
+            credentials: 'same-origin',
+            headers: {
+                Accept: 'application/json',
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+            },
+            body: body === null ? undefined : JSON.stringify(body),
+        });
+        const result = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            const validationError = Object.values(result.errors || {})[0]?.[0];
+            throw new Error(validationError || result.message || 'Permintaan notifikasi tidak berhasil.');
+        }
+
+        return result;
+    };
+    const showPushError = (error) => {
+        pushStatus.textContent = error.message || 'Notifikasi browser tidak dapat diproses.';
+        console.error('Pengaturan Web Push gagal.', error);
+    };
+
+    pushSettings.querySelector('[data-push-enable]')?.addEventListener('click', async (event) => {
+        const button = event.currentTarget;
+        button.disabled = true;
+
+        try {
+            if (!window.isSecureContext || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+                throw new Error('Browser atau koneksi ini belum mendukung notifikasi push.');
+            }
+
+            const permission = Notification.permission === 'granted'
+                ? 'granted'
+                : await Notification.requestPermission();
+
+            if (permission !== 'granted') {
+                throw new Error('Izin notifikasi browser belum diberikan.');
+            }
+
+            const registration = await navigator.serviceWorker.ready;
+            const subscription = await registration.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: encodeApplicationServerKey(pushSettings.dataset.publicKey),
+            });
+            const subscriptionData = subscription.toJSON();
+
+            await requestJson(pushSettings.dataset.subscribeUrl, 'POST', {
+                endpoint: subscriptionData.endpoint,
+                keys: subscriptionData.keys,
+                contentEncoding: 'aes128gcm',
+                device_name: 'Browser pada perangkat ini',
+            });
+
+            pushStatus.textContent = 'Notifikasi berhasil diaktifkan pada perangkat ini.';
+            window.location.reload();
+        } catch (error) {
+            showPushError(error);
+        } finally {
+            button.disabled = false;
+        }
+    });
+
+    pushSettings.querySelector('[data-push-test]')?.addEventListener('click', async (event) => {
+        const button = event.currentTarget;
+        button.disabled = true;
+
+        try {
+            const result = await requestJson(pushSettings.dataset.testUrl, 'POST');
+            pushStatus.textContent = result.delivered_count > 0
+                ? 'Notifikasi uji telah dikirim.'
+                : 'Belum ada perangkat yang dapat menerima notifikasi uji.';
+        } catch (error) {
+            showPushError(error);
+        } finally {
+            button.disabled = false;
+        }
+    });
+
+    pushSettings.querySelectorAll('[data-push-remove]').forEach((button) => {
+        button.addEventListener('click', async () => {
+            button.disabled = true;
+
+            try {
+                await requestJson(button.dataset.deleteUrl, 'DELETE');
+                button.closest('li')?.remove();
+                pushStatus.textContent = 'Perangkat dihapus dari daftar notifikasi.';
+            } catch (error) {
+                showPushError(error);
+                button.disabled = false;
+            }
+        });
+    });
+}
+
 const bookingService = document.querySelector('#service_type');
 const selfDriveRequirements = document.querySelector('#self-drive-requirements');
 const requirementConfirmation = selfDriveRequirements?.querySelector('input[name="requirements_confirmed"]');
@@ -204,5 +495,198 @@ if (revealTargets.length > 0 && 'IntersectionObserver' in window && !window.matc
     revealTargets.forEach((target) => {
         target.classList.add('reveal-pending');
         revealObserver.observe(target);
+    });
+}
+
+const adminNotificationPanel = document.querySelector('[data-admin-notifications]');
+
+if (adminNotificationPanel) {
+    const notificationList = adminNotificationPanel.querySelector('[data-notification-list]');
+    const unreadBadge = adminNotificationPanel.querySelector('[data-unread-badge]');
+    const soundToggle = adminNotificationPanel.querySelector('[data-notification-sound-toggle]');
+    const testSoundButton = adminNotificationPanel.querySelector('[data-notification-test-sound]');
+    const toast = document.querySelector('[data-notification-toast]');
+    const toastMessage = toast?.querySelector('[data-notification-toast-message]');
+    const toastLink = toast?.querySelector('[data-notification-toast-link]');
+    const seenStorageKey = `sp-admin-seen-notifications:${adminNotificationPanel.dataset.userId}`;
+    let audioContext = null;
+    let seenIds = new Set();
+
+    try {
+        const savedIds = JSON.parse(window.localStorage.getItem(seenStorageKey) || 'null');
+        seenIds = new Set(Array.isArray(savedIds)
+            ? savedIds
+            : Array.from(notificationList.querySelectorAll('[data-notification-id]'), (item) => item.dataset.notificationId));
+
+        if (savedIds === null) {
+            window.localStorage.setItem(seenStorageKey, JSON.stringify(Array.from(seenIds)));
+        }
+
+        soundToggle.checked = window.localStorage.getItem('sp-admin-notification-sound') === 'enabled';
+    } catch (error) {
+        console.error('Preferensi notifikasi admin tidak dapat dibaca.', error);
+    }
+
+    const saveSeenIds = () => {
+        seenIds = new Set(Array.from(seenIds).slice(-50));
+
+        try {
+            window.localStorage.setItem(seenStorageKey, JSON.stringify(Array.from(seenIds)));
+        } catch (error) {
+            console.error('Status notifikasi admin tidak dapat disimpan.', error);
+        }
+    };
+
+    const playNotificationSound = () => {
+        if (!audioContext || audioContext.state !== 'running') {
+            return;
+        }
+
+        const oscillator = audioContext.createOscillator();
+        const volume = audioContext.createGain();
+        const startTime = audioContext.currentTime;
+
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(740, startTime);
+        oscillator.frequency.setValueAtTime(980, startTime + 0.12);
+        volume.gain.setValueAtTime(0.0001, startTime);
+        volume.gain.exponentialRampToValueAtTime(0.16, startTime + 0.02);
+        volume.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.34);
+        oscillator.connect(volume);
+        volume.connect(audioContext.destination);
+        oscillator.start(startTime);
+        oscillator.stop(startTime + 0.35);
+    };
+
+    const enableNotificationSound = async () => {
+        if (!window.AudioContext) {
+            throw new Error('Browser ini tidak mendukung suara notifikasi.');
+        }
+
+        audioContext ??= new window.AudioContext();
+        await audioContext.resume();
+        playNotificationSound();
+    };
+
+    soundToggle.addEventListener('change', async () => {
+        try {
+            if (soundToggle.checked) {
+                await enableNotificationSound();
+                window.localStorage.setItem('sp-admin-notification-sound', 'enabled');
+            } else {
+                window.localStorage.setItem('sp-admin-notification-sound', 'disabled');
+            }
+        } catch (error) {
+            soundToggle.checked = false;
+            console.error('Suara notifikasi admin tidak dapat diaktifkan.', error);
+        }
+    });
+
+    testSoundButton.addEventListener('click', async () => {
+        try {
+            await enableNotificationSound();
+        } catch (error) {
+            console.error('Tes suara notifikasi gagal.', error);
+        }
+    });
+
+    toast?.querySelector('[data-notification-toast-close]')?.addEventListener('click', () => {
+        toast.hidden = true;
+    });
+
+    const renderNotification = (notification) => {
+        const item = document.createElement('a');
+        const title = document.createElement('strong');
+        const message = document.createElement('span');
+        const time = document.createElement('small');
+        const customer = notification.data.customer_name || 'Customer';
+        const car = notification.data.car_name || 'kendaraan';
+
+        item.className = `admin-notification-item${notification.read_at ? '' : ' is-unread'}`;
+        item.dataset.notificationId = notification.id;
+        item.href = notification.url;
+        title.textContent = notification.type === 'booking.created' ? 'Booking Baru Masuk!' : 'Pemberitahuan';
+        message.textContent = notification.type === 'booking.created'
+            ? `${customer} mengajukan booking ${car}.`
+            : 'Ada pembaruan operasional.';
+        time.textContent = notification.created_at;
+        item.append(title, message, time);
+
+        return item;
+    };
+
+    const updateNotificationList = (notifications) => {
+        notificationList.replaceChildren();
+
+        if (notifications.length === 0) {
+            const emptyMessage = document.createElement('p');
+            emptyMessage.className = 'admin-notification-empty';
+            emptyMessage.textContent = 'Belum ada notifikasi baru.';
+            notificationList.append(emptyMessage);
+
+            return;
+        }
+
+        notifications.forEach((notification) => {
+            notificationList.append(renderNotification(notification));
+        });
+    };
+
+    const showBookingToast = (notification) => {
+        if (!toast || !toastMessage || !toastLink) {
+            return;
+        }
+
+        toastMessage.textContent = `${notification.data.customer_name || 'Customer'} mengajukan booking ${notification.data.car_name || 'kendaraan'}. ${notification.data.pickup_date || ''}–${notification.data.return_date || ''}`;
+        toastLink.href = notification.url;
+        toast.hidden = false;
+
+        if (soundToggle.checked) {
+            playNotificationSound();
+        }
+    };
+
+    const pollNotifications = async () => {
+        if (document.hidden) {
+            return;
+        }
+
+        try {
+            const response = await fetch(adminNotificationPanel.dataset.pollUrl, {
+                headers: { Accept: 'application/json' },
+                credentials: 'same-origin',
+            });
+
+            if (!response.ok) {
+                throw new Error(`Notifikasi admin gagal dimuat (${response.status}).`);
+            }
+
+            const payload = await response.json();
+            unreadBadge.textContent = payload.unread_count;
+            unreadBadge.hidden = payload.unread_count === 0;
+            updateNotificationList(payload.notifications);
+
+            payload.notifications.forEach((notification) => {
+                if (seenIds.has(notification.id)) {
+                    return;
+                }
+
+                seenIds.add(notification.id);
+                saveSeenIds();
+
+                if (notification.type === 'booking.created') {
+                    showBookingToast(notification);
+                }
+            });
+        } catch (error) {
+            console.error('Pemeriksaan notifikasi admin gagal.', error);
+        }
+    };
+
+    window.setInterval(pollNotifications, 20000);
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+            pollNotifications();
+        }
     });
 }

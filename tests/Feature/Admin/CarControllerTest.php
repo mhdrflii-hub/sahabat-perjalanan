@@ -55,6 +55,7 @@ class CarControllerTest extends TestCase
             'transmission' => 'Automatic',
             'passenger_capacity' => '5',
             'luggage_capacity' => '2',
+            'unit_count' => '3',
             'description' => 'Deskripsi yang dikonfirmasi admin.',
             'features' => "AC\nBluetooth",
             'is_active' => '1',
@@ -71,6 +72,7 @@ class CarControllerTest extends TestCase
             'category_id' => $category->id,
             'transmission' => 'Automatic',
             'passenger_capacity' => 5,
+            'unit_count' => 3,
             'description' => 'Deskripsi yang dikonfirmasi admin.',
         ]);
         $this->assertSame(1, $car->images()->count());
@@ -105,6 +107,7 @@ class CarControllerTest extends TestCase
             'category_id' => $category->id,
             'transmission' => 'Automatic',
             'passenger_capacity' => '7',
+            'unit_count' => '2',
             'description' => 'Deskripsi terbaru yang telah dikonfirmasi.',
             'is_active' => '1',
         ]);
@@ -115,6 +118,7 @@ class CarControllerTest extends TestCase
             'category_id' => $category->id,
             'transmission' => 'Automatic',
             'passenger_capacity' => 7,
+            'unit_count' => 2,
             'description' => 'Deskripsi terbaru yang telah dikonfirmasi.',
         ]);
         $activity = ActivityLog::query()

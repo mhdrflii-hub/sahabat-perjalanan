@@ -5,7 +5,7 @@
             'Mingguan' => $pricing?->weekly_price,
             'Bulanan' => $pricing?->monthly_price,
         ],
-        'DENGAN SOPIR' => [
+        'DENGAN DRIVER' => [
             'Harian' => $pricing?->driver_daily_price,
             'Mingguan' => $pricing?->driver_weekly_price,
             'Bulanan' => $pricing?->driver_monthly_price,

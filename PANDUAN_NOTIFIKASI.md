@@ -1,0 +1,31 @@
+# Panduan Notifikasi Admin
+
+## Notifikasi dalam dashboard
+
+- Pengajuan booking membuat notifikasi database untuk admin.
+- Dashboard memeriksa pembaruan secara berkala dan menampilkan toast/riwayat.
+- Suara bersifat pilihan per browser dan memerlukan interaksi pengguna untuk mengaktifkan audio.
+- Jika Web Push tidak tersedia, notifikasi database tetap menjadi sumber riwayat.
+
+## Mengaktifkan Web Push
+
+1. Buat VAPID key pair menggunakan library Web Push yang terpasang dan simpan private key melalui secret/environment Wasmer.
+2. Isi `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, dan `VAPID_SUBJECT` pada environment server. `VAPID_SUBJECT` harus berupa kontak yang sah dengan skema `mailto:` atau URL HTTPS yang dikelola bisnis.
+3. Jangan menaruh private key di `.env.example`, source control, log, issue, atau chat. Jangan mengganti `APP_KEY`.
+4. Deploy konfigurasi ke HTTPS dan pastikan hosting dapat membuat koneksi HTTPS keluar ke push services browser.
+5. Login sebagai admin, buka **Notifikasi**, pilih **Aktifkan di perangkat ini**, dan berikan izin di browser.
+6. Gunakan **Kirim notifikasi uji** untuk memeriksa perangkat. Hapus perangkat yang tidak lagi dipakai dari daftar.
+
+Fitur membaca nilai konfigurasi melalui `config/webpush.php`. Setelah mengubah environment pada hosting yang memakai config cache, rebuild/refresh cache sesuai prosedur Wasmer.
+
+## Data dan kegagalan
+
+- Endpoint dan key subscription dienkripsi di database; hash endpoint digunakan untuk mencegah duplikasi per admin.
+- Pendaftaran hanya menerima HTTPS endpoint dari host push service yang diizinkan.
+- Isi push bersifat generik dan tidak menyertakan nama, nomor WhatsApp, tanggal, atau catatan pelanggan.
+- Subscription yang ditolak sebagai kedaluwarsa dihapus. Kegagalan pengiriman dicatat tanpa menulis endpoint atau secret ke log.
+- Push best-effort; ia tidak boleh membatalkan booking. Email/push tidak dianggap aktif di Wasmer sebelum konfigurasi dan jaringan keluar diuji.
+
+## Pembuatan key
+
+Gunakan `Minishlink\WebPush\VAPID::createVapidKeys()` pada terminal lokal yang aman atau prosedur secret manager hosting. Simpan public key dan private key secara terpisah sesuai nama environment variable. Jangan menyalin hasil key ke dokumentasi ini.

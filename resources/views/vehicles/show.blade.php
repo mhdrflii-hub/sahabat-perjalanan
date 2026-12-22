@@ -69,7 +69,7 @@
                 <div class="detail-copy">
                     <p class="eyebrow">TARIF BERDASARKAN LAYANAN</p>
                     <h1>{{ $car->name }}</h1>
-                    <p>Tarif ditampilkan terpisah untuk layanan lepas kunci dan dengan sopir. Durasi yang dapat dipesan mengikuti tarif yang tersedia.</p>
+                    <p>Tarif ditampilkan terpisah untuk layanan lepas kunci dan dengan Driver. Durasi yang dapat dipesan mengikuti tarif yang tersedia.</p>
                     @if ($car->description)
                         <p>{{ $car->description }}</p>
                     @else
@@ -104,9 +104,9 @@
             <div class="container requirements-card">
                 <div><p class="eyebrow">PERSYARATAN LEPAS KUNCI</p><h2>Siapkan persyaratan berikut</h2></div>
                 <ol>
-                    <li>Foto asli KTP, SIM A, dan Kartu Keluarga.</li>
-                    <li>Deposit jaminan sewa dalam/luar kota Rp2.000.000 atau dengan motor, STNK, kunci, dan KTP.</li>
-                    <li>Alamat pada KTP sesuai dengan alamat rumah.</li>
+                    @foreach ($rentalRequirements->get('self_drive', collect()) as $requirement)
+                        <li><strong>{{ $requirement->title }}:</strong> {{ $requirement->content }}</li>
+                    @endforeach
                 </ol>
                 <p>Persyaratan ini perlu dipenuhi sebelum konfirmasi booking. Untuk informasi lebih lanjut, hubungi admin di <a href="{{ $businessWhatsappUrl }}" target="_blank" rel="noopener">{{ $businessSettings['whatsapp'] ?? config('business.whatsapp') }}</a>.</p>
             </div>

@@ -56,12 +56,12 @@ class DriverController extends Controller
         $data = $this->validated($request);
         DB::transaction(function () use ($data, $activity): void {
             $driver = Driver::query()->create($data);
-            $activity->record('driver.created', 'Data sopir '.$driver->name.' ditambahkan.', $driver, [
+            $activity->record('driver.created', 'Data Driver '.$driver->name.' ditambahkan.', $driver, [
                 'after' => $driver->fresh()->only(array_keys($data)),
             ]);
         });
 
-        return back()->with('status', 'Data sopir berhasil ditambahkan.');
+        return back()->with('status', 'Data Driver berhasil ditambahkan.');
     }
 
     public function update(Request $request, Driver $driver, ActivityLogger $activity): RedirectResponse
@@ -71,13 +71,13 @@ class DriverController extends Controller
             $lockedDriver = Driver::query()->whereKey($driver->id)->lockForUpdate()->firstOrFail();
             $before = $lockedDriver->only(array_keys($data));
             $lockedDriver->update($data);
-            $activity->record('driver.updated', 'Data sopir '.$lockedDriver->name.' diperbarui.', $lockedDriver, [
+            $activity->record('driver.updated', 'Data Driver '.$lockedDriver->name.' diperbarui.', $lockedDriver, [
                 'before' => $before,
                 'after' => $lockedDriver->fresh()->only(array_keys($data)),
             ]);
         });
 
-        return back()->with('status', 'Data sopir berhasil diperbarui.');
+        return back()->with('status', 'Data Driver berhasil diperbarui.');
     }
 
     public function destroy(Driver $driver, ActivityLogger $activity): RedirectResponse
@@ -87,20 +87,20 @@ class DriverController extends Controller
 
             if ($lockedDriver->bookings()->exists()) {
                 throw ValidationException::withMessages([
-                    'driver' => 'Sopir memiliki riwayat penugasan. Ubah status menjadi tidak tersedia agar riwayat tetap tersimpan.',
+                    'driver' => 'Driver memiliki riwayat penugasan. Ubah status menjadi tidak tersedia agar riwayat tetap tersimpan.',
                 ]);
             }
 
             $before = $lockedDriver->only(['name', 'whatsapp', 'license_number', 'availability_status', 'admin_notes']);
             $name = $lockedDriver->name;
             $lockedDriver->delete();
-            $activity->record('driver.deleted', 'Data sopir '.$name.' dihapus.', $lockedDriver, [
+            $activity->record('driver.deleted', 'Data Driver '.$name.' dihapus.', $lockedDriver, [
                 'before' => $before,
                 'after' => [],
             ]);
         });
 
-        return back()->with('status', 'Data sopir dihapus.');
+        return back()->with('status', 'Data Driver dihapus.');
     }
 
     /**

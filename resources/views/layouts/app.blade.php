@@ -6,6 +6,15 @@
     <meta name="theme-color" content="#08172b">
     <title>@yield('title', 'Sahabat Perjalanan') | Sahabat Perjalanan</title>
     <meta name="description" content="@yield('description', 'Rental mobil Sahabat Perjalanan, Depok. Teman Perjalanan untuk Setiap Tujuan.')">
+    <meta name="robots" content="@yield('robots', 'index,follow')">
+    <link rel="canonical" href="{{ url()->current() }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Sahabat Perjalanan">
+    <meta property="og:title" content="@yield('title', 'Sahabat Perjalanan') | Sahabat Perjalanan">
+    <meta property="og:description" content="@yield('description', 'Rental mobil Sahabat Perjalanan, Depok. Teman Perjalanan untuk Setiap Tujuan.')">
+    <meta property="og:url" content="{{ url()->current() }}">
+    <meta property="og:image" content="{{ asset('images/sahabat-perjalanan.png') }}">
+    <meta name="twitter:card" content="summary">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="public-site">
@@ -19,11 +28,11 @@
             </a>
 
             <nav class="main-nav" aria-label="Navigasi utama">
-                <a href="{{ route('vehicles.index') }}">Armada</a>
-                <a href="{{ route('services') }}">Layanan</a>
-                <a href="{{ route('about') }}">Tentang Kami</a>
-                <a href="{{ route('terms') }}">Syarat &amp; Ketentuan</a>
-                <a href="{{ route('bookings.tracking-form') }}">Lacak Booking</a>
+                <a href="{{ route('vehicles.index') }}" @if (request()->routeIs('vehicles.*')) aria-current="page" @endif>Armada</a>
+                <a href="{{ route('services') }}" @if (request()->routeIs('services')) aria-current="page" @endif>Layanan</a>
+                <a href="{{ route('about') }}" @if (request()->routeIs('about')) aria-current="page" @endif>Tentang Kami</a>
+                <a href="{{ route('terms') }}" @if (request()->routeIs('terms')) aria-current="page" @endif>Syarat &amp; Ketentuan</a>
+                <a href="{{ route('contact') }}" @if (request()->routeIs('contact')) aria-current="page" @endif>Kontak</a>
             </nav>
 
             <div class="nav-actions">
@@ -49,7 +58,6 @@
                         <a href="{{ route('services') }}">Layanan</a>
                         <a href="{{ route('about') }}">Tentang Kami</a>
                         <a href="{{ route('terms') }}">Syarat &amp; Ketentuan</a>
-                        <a href="{{ route('bookings.tracking-form') }}">Lacak Booking</a>
                         <a href="{{ route('contact') }}">Kontak</a>
                     </nav>
                     <a class="button button-gold mobile-menu-booking" href="{{ route('vehicles.index') }}">
@@ -77,7 +85,9 @@
                     <span><strong>SAHABAT</strong><small>PERJALANAN</small></span>
                 </a>
                 <p>Teman Perjalanan untuk Setiap Tujuan.</p>
-                <p class="footer-location"><svg class="icon icon-small" aria-hidden="true"><use href="#icon-location"></use></svg> Depok, Jawa Barat</p>
+                @if (($businessSettings['business_address'] ?? config('business.address')) !== '')
+                    <p class="footer-location"><svg class="icon icon-small" aria-hidden="true"><use href="#icon-location"></use></svg> {{ $businessSettings['business_address'] ?? config('business.address') }}</p>
+                @endif
             </div>
             <div>
                 <h2>Jelajahi</h2>
@@ -85,16 +95,25 @@
                 <p><a href="{{ route('services') }}">Layanan</a></p>
                 <p><a href="{{ route('about') }}">Tentang Kami</a></p>
                 <p><a href="{{ route('terms') }}">Syarat &amp; Ketentuan</a></p>
-                <p><a href="{{ route('bookings.tracking-form') }}">Lacak Booking</a></p>
                 <p><a href="{{ route('contact') }}">Kontak</a></p>
+                <p><a href="{{ route('privacy') }}">Kebijakan Privasi</a></p>
             </div>
             <div>
                 <h2>Hubungi Kami</h2>
                 <p><a href="{{ $businessWhatsappUrl ?? 'https://wa.me/6289680620385' }}" target="_blank" rel="noopener">WhatsApp {{ $businessSettings['whatsapp'] ?? config('business.whatsapp') }}</a></p>
-                <p>{{ $businessSettings['business_address'] ?? config('business.address') }}</p>
+                @if (! empty($businessSettings['business_email']))
+                    <p><a href="mailto:{{ $businessSettings['business_email'] }}">{{ $businessSettings['business_email'] }}</a></p>
+                @endif
+                @if (! empty($businessSettings['business_hours']))
+                    <p>Jam operasional: {{ $businessSettings['business_hours'] }}</p>
+                @endif
             </div>
         </div>
-        <div class="container footer-bottom">© {{ date('Y') }} Sahabat Perjalanan</div>
+        <div class="container footer-bottom">© {{ now()->year }} Sahabat Perjalanan</div>
     </footer>
+    <a class="floating-whatsapp" href="{{ $businessWhatsappUrl ?? 'https://wa.me/6289680620385' }}?text={{ rawurlencode('Halo Sahabat Perjalanan, saya ingin bertanya tentang rental mobil.') }}" target="_blank" rel="noopener" aria-label="Chat Admin melalui WhatsApp">
+        <svg class="icon" aria-hidden="true"><use href="#icon-whatsapp"></use></svg>
+        <span>Chat Admin</span>
+    </a>
 </body>
 </html>

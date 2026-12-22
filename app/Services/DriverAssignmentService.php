@@ -20,7 +20,7 @@ class DriverAssignmentService
             if ($lockedBooking->service_type !== 'with_driver'
                 || ! in_array($lockedBooking->status, [BookingStatus::Confirmed, BookingStatus::Ongoing], true)) {
                 throw ValidationException::withMessages([
-                    'driver_id' => 'Sopir hanya dapat ditetapkan pada booking dengan sopir yang sudah dikonfirmasi.',
+                    'driver_id' => 'Driver hanya dapat ditetapkan pada booking dengan layanan Driver yang sudah dikonfirmasi.',
                 ]);
             }
 
@@ -29,7 +29,7 @@ class DriverAssignmentService
                 $driver = Driver::query()->whereKey($driverId)->lockForUpdate()->firstOrFail();
                 if ($driver->availability_status !== 'available') {
                     throw ValidationException::withMessages([
-                        'driver_id' => 'Sopir tidak tersedia untuk penugasan.',
+                        'driver_id' => 'Driver tidak tersedia untuk penugasan.',
                     ]);
                 }
 
@@ -47,7 +47,7 @@ class DriverAssignmentService
 
                 if ($conflictExists) {
                     throw ValidationException::withMessages([
-                        'driver_id' => 'Sopir sudah memiliki penugasan pada tanggal tersebut.',
+                        'driver_id' => 'Driver sudah memiliki penugasan pada tanggal tersebut.',
                     ]);
                 }
             }
@@ -58,8 +58,8 @@ class DriverAssignmentService
             $this->activity->record(
                 'booking.driver_assigned',
                 $driver === null
-                    ? 'Penugasan sopir untuk booking '.$lockedBooking->reference.' dihapus.'
-                    : 'Sopir '.$driver->name.' ditetapkan pada booking '.$lockedBooking->reference.'.',
+                    ? 'Penugasan Driver untuk booking '.$lockedBooking->reference.' dihapus.'
+                    : 'Driver '.$driver->name.' ditetapkan pada booking '.$lockedBooking->reference.'.',
                 $lockedBooking,
                 [
                     'before' => ['driver_id' => $previousDriverId],

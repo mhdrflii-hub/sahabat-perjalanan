@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'luggage_capacity',
     'description',
     'features',
+    'unit_count',
 ])]
 class Car extends Model
 {
@@ -32,6 +33,7 @@ class Car extends Model
             'year' => 'integer',
             'passenger_capacity' => 'integer',
             'luggage_capacity' => 'integer',
+            'unit_count' => 'integer',
         ];
     }
 
@@ -53,5 +55,10 @@ class Car extends Model
     public function images(): HasMany
     {
         return $this->hasMany(CarImage::class)->orderBy('sort_order');
+    }
+
+    public function maintenancePeriods(): HasMany
+    {
+        return $this->hasMany(CarMaintenancePeriod::class);
     }
 }

@@ -24,6 +24,7 @@ class StoreCarRequest extends FormRequest
             'transmission' => ['nullable', 'string', 'max:30'],
             'passenger_capacity' => ['nullable', 'integer', 'min:1', 'max:50'],
             'luggage_capacity' => ['nullable', 'integer', 'min:0', 'max:50'],
+            'unit_count' => ['sometimes', 'required', 'integer', 'min:1', 'max:100'],
             'description' => ['nullable', 'string', 'max:5000'],
             'features' => ['nullable', 'string', 'max:3000'],
             'is_active' => ['sometimes', 'boolean'],

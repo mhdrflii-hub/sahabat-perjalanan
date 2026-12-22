@@ -5,16 +5,20 @@ namespace App\Services;
 use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\Car;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class BookingService
 {
     public function __construct(
         private readonly AvailabilityService $availability,
         private readonly PricingService $pricing,
+        private readonly BookingReferenceGenerator $references,
+        private readonly BookingNotificationService $notifications,
     ) {}
 
     /**
@@ -34,7 +38,7 @@ class BookingService
      */
     public function create(array $data): array
     {
-        return DB::transaction(function () use ($data): array {
+        $result = DB::transaction(function () use ($data): array {
             $car = Car::query()
                 ->whereKey($data['car_id'])
                 ->where('is_active', true)
@@ -74,7 +78,7 @@ class BookingService
             $trackingToken = Str::random(64);
 
             $booking = Booking::query()->create([
-                'reference' => 'SP-'.Str::upper(Str::random(10)),
+                'reference' => $this->references->next(),
                 'car_id' => $car->id,
                 'service_type' => $data['service_type'],
                 'pickup_date' => $pickupDate,
@@ -103,5 +107,16 @@ class BookingService
                 'tracking_token' => $trackingToken,
             ];
         }, attempts: 3);
+
+        try {
+            $this->notifications->notifyAdmins($result['booking']);
+        } catch (Throwable $exception) {
+            Log::error('Booking notification could not be persisted.', [
+                'booking_id' => $result['booking']->getKey(),
+                'exception_class' => $exception::class,
+            ]);
+        }
+
+        return $result;
     }
 }

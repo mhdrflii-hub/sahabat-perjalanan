@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Booking '.$car->name)
+@section('robots', 'noindex,nofollow')
 
 @section('content')
     @php
@@ -12,7 +13,7 @@
     @endphp
     <section class="page-hero"><div class="container"><p class="eyebrow">AJUKAN BOOKING</p><h1>{{ $car->name }}</h1><p>Isi data perjalanan dan penyewa. Pengajuan menahan tanggal sementara maksimal 24 jam, tetapi belum mengonfirmasi kendaraan. Admin akan memeriksa ketersediaan dan menghubungi Anda melalui WhatsApp secara manual.</p></div></section>
     <section class="section"><div class="container booking-layout">
-        <form class="booking-form" method="post" action="{{ route('bookings.store') }}">
+        <form class="booking-form" method="post" action="{{ route('bookings.store') }}" data-booking-estimate data-estimate-url="{{ route('bookings.estimate') }}" data-whatsapp-url="{{ $businessWhatsappUrl }}" data-car-name="{{ $car->name }}">
             @csrf
             <input type="hidden" name="car_id" value="{{ $car->id }}">
             @if ($errors->any())<div class="form-error"><p>Periksa kembali informasi berikut:</p><ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
@@ -20,7 +21,7 @@
                 <label for="service_type">Jenis layanan</label>
                 <select id="service_type" name="service_type" required>
                     <option value="self_drive" @selected($selectedServiceType === 'self_drive') @disabled(! in_array('self_drive', $availableBookingServices, true))>Lepas kunci{{ in_array('self_drive', $availableBookingServices, true) ? '' : ' — tarif belum tersedia' }}</option>
-                    <option value="with_driver" @selected($selectedServiceType === 'with_driver') @disabled(! in_array('with_driver', $availableBookingServices, true))>Dengan sopir{{ in_array('with_driver', $availableBookingServices, true) ? '' : ' — tarif belum tersedia' }}</option>
+                    <option value="with_driver" @selected($selectedServiceType === 'with_driver') @disabled(! in_array('with_driver', $availableBookingServices, true))>Dengan Driver{{ in_array('with_driver', $availableBookingServices, true) ? '' : ' — tarif belum tersedia' }}</option>
                 </select>
                 <div class="form-row"><div><label for="pickup_date">Tanggal pengambilan</label><input id="pickup_date" name="pickup_date" type="date" min="{{ now()->toDateString() }}" value="{{ old('pickup_date') }}" required></div>
                 <div><label for="return_date">Tanggal pengembalian</label><input id="return_date" name="return_date" type="date" min="{{ old('pickup_date', now()->toDateString()) }}" max="{{ today()->addDays(365)->toDateString() }}" value="{{ old('return_date') }}" required></div></div>
@@ -35,14 +36,42 @@
             </div>
             <div class="requirements-card booking-requirements" id="self-drive-requirements">
                 <p class="eyebrow">PERSYARATAN LEPAS KUNCI</p>
-                <ul><li>Foto asli KTP, SIM A, dan Kartu Keluarga.</li><li>Deposit jaminan sewa dalam/luar kota Rp2.000.000 atau dengan Motor, STNK, Kunci &amp; KTP.</li><li>Alamat KTP sesuai dengan alamat rumah.</li></ul>
+                <ul>
+                    @forelse ($rentalRequirements->get('self_drive', collect()) as $requirement)
+                        <li><strong>{{ $requirement->title }}:</strong> {{ $requirement->content }}</li>
+                    @empty
+                        <li>Konfirmasikan persyaratan lepas kunci langsung kepada Admin sebelum mengajukan booking.</li>
+                    @endforelse
+                </ul>
                 <label class="checkbox-label"><input type="checkbox" name="requirements_confirmed" value="1" @checked(old('requirements_confirmed'))><span>Saya telah membaca dan dapat memenuhi persyaratan lepas kunci.</span></label>
             </div>
-            <p class="data-note">Tanggal dihitung sebagai hari kalender: tanggal yang sama = 1 hari; selisih tanggal = jumlah hari sewa. Paket mingguan dihitung 7 hari dan bulanan 30 hari. Total final ditentukan server dari tarif database.</p>
+            <p class="data-note">Tanggal dihitung sebagai hari kalender: tanggal yang sama = 1 hari; selisih tanggal = jumlah hari sewa. Paket mingguan dihitung 7 hari dan bulanan 30 hari.</p>
             <button type="submit" class="button button-gold">Kirim untuk ditinjau admin</button>
         </form>
         <aside class="booking-aside"><p class="eyebrow">INFORMASI HARGA</p><h2>{{ $car->name }}</h2>
             @include('vehicles.partials.pricing-options', ['pricing' => $car->pricing])
+            @if (! in_array('with_driver', $availableBookingServices, true))
+                <a class="button button-outline-dark" href="{{ $businessWhatsappUrl.'?text='.rawurlencode('Halo Sahabat Perjalanan, saya ingin menanyakan tarif layanan Dengan Driver untuk '.$car->name.'.') }}" target="_blank" rel="noopener">Tanyakan Tarif Dengan Driver</a>
+            @endif
+            <section class="booking-price-estimate" data-price-estimate aria-live="polite">
+                <h3>Ringkasan estimasi</h3>
+                <p data-estimate-message>Pilih tanggal pengambilan dan pengembalian untuk melihat estimasi biaya sewa.</p>
+                <div data-estimate-details hidden>
+                    <dl class="estimate-detail-list">
+                        <div><dt>Kendaraan</dt><dd data-estimate-car></dd></div>
+                        <div><dt>Layanan</dt><dd data-estimate-service></dd></div>
+                        <div><dt>Pengambilan</dt><dd data-estimate-pickup></dd></div>
+                        <div><dt>Pengembalian</dt><dd data-estimate-return></dd></div>
+                        <div><dt>Durasi</dt><dd data-estimate-duration></dd></div>
+                    </dl>
+                    <div class="estimate-tariffs" data-estimate-tariffs></div>
+                    <p class="estimate-subtotal"><span>Subtotal sewa</span><strong data-estimate-subtotal></strong></p>
+                    <p class="estimate-total"><span>Total estimasi biaya sewa</span><strong data-estimate-total></strong></p>
+                    <p class="estimate-note">Deposit atau biaya tambahan, jika berlaku, akan dikonfirmasi Admin dan tidak termasuk estimasi sewa ini.</p>
+                </div>
+                <p class="estimate-error" data-estimate-error role="alert" hidden></p>
+                <a class="button button-outline-dark" data-estimate-whatsapp href="{{ $businessWhatsappUrl }}" target="_blank" rel="noopener" hidden>Hubungi Admin</a>
+            </section>
             <div class="notice"><strong>Perlu diketahui</strong><p>Pengajuan menahan tanggal sementara maksimal 24 jam, tetapi kendaraan belum dikonfirmasi. Admin akan mengecek ketersediaan dan menghubungi Anda melalui WhatsApp secara manual.</p></div>
             <a class="text-link" href="{{ route('terms') }}">Baca syarat &amp; ketentuan →</a>
         </aside>

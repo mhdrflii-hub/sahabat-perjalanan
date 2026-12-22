@@ -8,8 +8,11 @@ use App\Models\Car;
 use App\Services\BookingService;
 use App\Services\PricingService;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 
 class BookingController extends Controller
 {
@@ -27,6 +30,65 @@ class BookingController extends Controller
         return view('bookings.create', compact('car', 'availableBookingServices'));
     }
 
+    public function estimate(Request $request, PricingService $pricing): JsonResponse
+    {
+        $data = $request->validate([
+            'car_id' => ['required', 'integer', 'exists:cars,id'],
+            'service_type' => ['required', 'in:self_drive,with_driver'],
+            'pickup_date' => ['required', 'date', 'after_or_equal:today'],
+            'return_date' => ['required', 'date', 'after_or_equal:pickup_date'],
+        ], [
+            'car_id.required' => 'Kendaraan wajib dipilih.',
+            'car_id.integer' => 'Pilihan kendaraan tidak valid.',
+            'car_id.exists' => 'Kendaraan yang dipilih tidak tersedia.',
+            'service_type.required' => 'Jenis layanan wajib dipilih.',
+            'service_type.in' => 'Jenis layanan yang dipilih tidak valid.',
+            'pickup_date.required' => 'Tanggal pengambilan wajib diisi.',
+            'pickup_date.date' => 'Tanggal pengambilan tidak valid.',
+            'pickup_date.after_or_equal' => 'Tanggal pengambilan tidak boleh sebelum hari ini.',
+            'return_date.required' => 'Tanggal pengembalian wajib diisi.',
+            'return_date.date' => 'Tanggal pengembalian tidak valid.',
+            'return_date.after_or_equal' => 'Tanggal pengembalian tidak boleh sebelum tanggal pengambilan.',
+        ]);
+
+        $car = Car::query()
+            ->where('is_active', true)
+            ->with('pricing')
+            ->find((int) $data['car_id']);
+
+        if ($car === null) {
+            throw ValidationException::withMessages([
+                'car_id' => 'Kendaraan yang dipilih tidak tersedia.',
+            ]);
+        }
+
+        if ($car->pricing === null) {
+            throw ValidationException::withMessages([
+                'service_type' => 'Tarif kendaraan belum tersedia. Silakan hubungi Admin.',
+            ]);
+        }
+
+        $pickupDate = Carbon::parse($data['pickup_date'])->startOfDay();
+        $returnDate = Carbon::parse($data['return_date'])->startOfDay();
+        $days = max(1, (int) $pickupDate->diffInDays($returnDate));
+
+        if ($days > 365) {
+            throw ValidationException::withMessages([
+                'return_date' => 'Durasi sewa tidak boleh melebihi 365 hari.',
+            ]);
+        }
+
+        $calculation = $pricing->calculate($car->pricing, $days, $data['service_type']);
+
+        return response()->json([
+            'car_name' => $car->name,
+            'service_type' => $data['service_type'],
+            'pickup_date' => $pickupDate->toDateString(),
+            'return_date' => $returnDate->toDateString(),
+            ...$calculation,
+        ]);
+    }
+
     public function store(StoreBookingRequest $request, BookingService $bookings): RedirectResponse
     {
         $result = $bookings->create($request->validated());
@@ -34,48 +96,15 @@ class BookingController extends Controller
 
         return redirect()
             ->route('bookings.created', $booking->reference)
-            ->with('tracking_token', $result['tracking_token']);
+            ->with('booking_confirmation_reference', $booking->reference);
     }
 
     public function created(string $reference): View
     {
         $booking = Booking::query()->with('car')->where('reference', $reference)->firstOrFail();
-        $trackingToken = session('tracking_token');
 
-        abort_unless(
-            is_string($trackingToken) && $booking->hasValidTrackingToken($trackingToken),
-            404,
-        );
+        abort_unless(session('booking_confirmation_reference') === $booking->reference, 404);
 
-        return view('bookings.created', compact('booking', 'trackingToken'));
-    }
-
-    public function trackingForm(): View
-    {
-        return view('bookings.tracking-form');
-    }
-
-    public function track(Request $request): View
-    {
-        $data = $request->validate([
-            'reference' => ['required', 'string', 'max:20'],
-            'tracking_token' => ['required', 'string', 'size:64'],
-        ], [
-            'reference.required' => 'Kode booking wajib diisi.',
-            'reference.string' => 'Kode booking harus berupa teks.',
-            'reference.max' => 'Kode booking maksimal 20 karakter.',
-            'tracking_token.required' => 'Token pelacakan privat wajib diisi.',
-            'tracking_token.string' => 'Token pelacakan privat tidak valid.',
-            'tracking_token.size' => 'Token pelacakan privat harus terdiri dari 64 karakter.',
-        ]);
-
-        $booking = Booking::query()
-            ->with(['car', 'payments'])
-            ->where('reference', $data['reference'])
-            ->first();
-
-        abort_unless($booking !== null && $booking->hasValidTrackingToken($data['tracking_token']), 404);
-
-        return view('bookings.tracking', compact('booking'));
+        return view('bookings.created', compact('booking'));
     }
 }

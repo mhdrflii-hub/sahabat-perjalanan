@@ -12,6 +12,6 @@
                 <tr><td>{{ $pricing->car->name }}</td><td>{{ $pricing->daily_price === null ? 'Belum tersedia' : 'Rp'.number_format($pricing->daily_price, 0, ',', '.') }}</td><td>{{ $pricing->weekly_price === null ? 'Belum tersedia' : 'Rp'.number_format($pricing->weekly_price, 0, ',', '.') }}</td><td>{{ $pricing->monthly_price === null ? 'Belum tersedia' : 'Rp'.number_format($pricing->monthly_price, 0, ',', '.') }}</td><td><a class="text-link" href="{{ route('admin.pricing.edit', $pricing) }}">Ubah</a></td></tr>
             @endforeach
         </tbody></table></div>
-        <p class="data-note">Tarif sopir belum tercantum dalam daftar resmi; isi hanya setelah dikonfirmasi pihak bisnis.</p>
+        <p class="data-note">Tarif Driver belum tercantum dalam daftar resmi; isi hanya setelah dikonfirmasi pihak bisnis.</p>
     </div></section>
 @endsection

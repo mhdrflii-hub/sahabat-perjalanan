@@ -1,15 +1,36 @@
 @extends('layouts.app')
 
-@section('title', 'Booking Diterima')
+@section('title', 'Permintaan Booking Berhasil')
+@section('robots', 'noindex,nofollow')
 
 @section('content')
-    <section class="page-hero"><div class="container"><p class="eyebrow">PERMINTAAN TERCATAT</p><h1>Terima kasih, {{ $booking->customer_name }}.</h1><p>Pengajuan Anda menahan tanggal sementara maksimal 24 jam. Kendaraan belum dikonfirmasi dan masih menunggu pemeriksaan admin.</p></div></section>
+    @php
+        $serviceLabel = $booking->service_type === 'with_driver' ? 'Dengan Driver' : 'Lepas kunci';
+        $durationDays = $booking->pricing_snapshot['duration_days'] ?? 1;
+        $whatsappMessage = "Halo Sahabat Perjalanan, saya telah mengajukan booking dengan detail berikut:\n\n"
+            ."Nomor Booking: {$booking->reference}\n"
+            ."Kendaraan: {$booking->car->name}\n"
+            ."Layanan: {$serviceLabel}\n"
+            ."Tanggal Pengambilan: {$booking->pickup_date->format('d/m/Y')}\n"
+            ."Tanggal Pengembalian: {$booking->return_date->format('d/m/Y')}\n\n"
+            ."Mohon konfirmasi ketersediaan kendaraan. Terima kasih.";
+    @endphp
+    <section class="page-hero"><div class="container"><p class="eyebrow">PERMINTAAN TERCATAT</p><h1>Permintaan Booking Berhasil Dikirim!</h1><p>Terima kasih telah memilih Sahabat Perjalanan. Permintaan booking Anda telah kami terima. Admin kami akan segera menghubungi Anda melalui WhatsApp untuk mengonfirmasi ketersediaan kendaraan dan melanjutkan proses pemesanan.</p></div></section>
     <section class="section"><div class="container confirmation-card">
-        <p>Kode booking</p><strong class="booking-reference">{{ $booking->reference }}</strong>
+        <p>Nomor booking</p><strong class="booking-reference">{{ $booking->reference }}</strong>
+        <div class="confirmation-details">
+            <p>Kendaraan <strong>{{ $booking->car->name }}</strong></p>
+            <p>Jenis layanan <strong>{{ $serviceLabel }}</strong></p>
+            <p>Tanggal pengambilan <strong>{{ $booking->pickup_date->format('d/m/Y') }}</strong></p>
+            <p>Tanggal pengembalian <strong>{{ $booking->return_date->format('d/m/Y') }}</strong></p>
+            <p>Durasi sewa <strong>{{ $durationDays }} hari</strong></p>
+            <p>Status <strong>Menunggu Konfirmasi Admin</strong></p>
+        </div>
         @include('bookings.partials.pricing-summary', ['booking' => $booking])
-        <p>Simpan kode booking dan token akses privat ini. Token hanya ditampilkan pada sesi ini dan diperlukan untuk melihat data booking.</p>
-        <label for="tracking-token">Token pelacakan privat</label><input id="tracking-token" class="token-field" type="text" value="{{ $trackingToken }}" readonly>
-        <form method="post" action="{{ route('bookings.track') }}" class="tracking-inline">@csrf<input type="hidden" name="reference" value="{{ $booking->reference }}"><input type="hidden" name="tracking_token" value="{{ $trackingToken }}"><button class="button button-gold" type="submit">Lihat status booking</button></form>
-        <p>Admin akan memeriksa ketersediaan dan menghubungi WhatsApp {{ $booking->customer_whatsapp }} secara manual untuk konfirmasi lanjutan.</p>
+        <p>Pengajuan booking belum merupakan konfirmasi sewa. Tanggal akan ditahan sementara maksimal 24 jam sesuai ketentuan yang berlaku.</p>
+        <div class="confirmation-actions">
+            <a class="button button-gold" href="{{ $businessWhatsappUrl }}?text={{ rawurlencode($whatsappMessage) }}" target="_blank" rel="noopener">Hubungi Admin via WhatsApp</a>
+            <a class="button button-outline-dark" href="{{ route('home') }}">Kembali ke Beranda</a>
+        </div>
     </div></section>
 @endsection
