@@ -6,7 +6,7 @@ use App\Models\Faq;
 use App\Models\RentalRequirement;
 use App\Models\Setting;
 use Illuminate\Support\Facades\View;
-use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Facades\URL;use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -23,7 +23,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        View::composer([
+        if ($this->app->environment('production')) { URL::forceScheme('https'); } View::composer([
             'layouts.app',
             'welcome',
             'vehicles.*',
