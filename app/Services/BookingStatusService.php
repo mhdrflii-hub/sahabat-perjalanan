@@ -35,7 +35,7 @@ class BookingStatusService
                 ]);
             }
 
-            if ($currentStatus === BookingStatus::PendingReview && $newStatus === BookingStatus::AwaitingPayment) {
+            if ($currentStatus === BookingStatus::PendingReview && $newStatus === BookingStatus::Confirmed) {
                 $car = $lockedBooking->car()->lockForUpdate()->firstOrFail();
                 $pickupDate = Carbon::parse($lockedBooking->pickup_date)->startOfDay();
                 $returnDate = Carbon::parse($lockedBooking->return_date)->startOfDay();
@@ -46,7 +46,8 @@ class BookingStatusService
                     ]);
                 }
 
-                $lockedBooking->expires_at = now()->addHours((int) config('booking.hold_hours', 24));
+                // Bayar di tempat saat serah terima: booking terkonfirmasi tidak lagi dibatasi masa hold pembayaran.
+                $lockedBooking->expires_at = null;
             }
 
             $lockedBooking->status = $newStatus;
@@ -159,7 +160,7 @@ class BookingStatusService
     {
         return match ($current) {
             BookingStatus::PendingReview => in_array($next, [
-                BookingStatus::AwaitingPayment,
+                BookingStatus::Confirmed,
                 BookingStatus::Rejected,
                 BookingStatus::Cancelled,
             ], true),
