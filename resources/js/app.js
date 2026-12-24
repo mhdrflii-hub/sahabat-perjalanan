@@ -509,7 +509,6 @@ if (adminNotificationPanel) {
     const toastMessage = toast?.querySelector('[data-notification-toast-message]');
     const toastLink = toast?.querySelector('[data-notification-toast-link]');
     const seenStorageKey = `sp-admin-seen-notifications:${adminNotificationPanel.dataset.userId}`;
-    let audioContext = null;
     let seenIds = new Set();
 
     try {
@@ -538,33 +537,11 @@ if (adminNotificationPanel) {
     };
 
     const playNotificationSound = () => {
-        if (!audioContext || audioContext.state !== 'running') {
-            return;
-        }
-
-        const oscillator = audioContext.createOscillator();
-        const volume = audioContext.createGain();
-        const startTime = audioContext.currentTime;
-
-        oscillator.type = 'sine';
-        oscillator.frequency.setValueAtTime(740, startTime);
-        oscillator.frequency.setValueAtTime(980, startTime + 0.12);
-        volume.gain.setValueAtTime(0.0001, startTime);
-        volume.gain.exponentialRampToValueAtTime(0.16, startTime + 0.02);
-        volume.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.34);
-        oscillator.connect(volume);
-        volume.connect(audioContext.destination);
-        oscillator.start(startTime);
-        oscillator.stop(startTime + 0.35);
+        const audio = new Audio('/sounds/order-baru.mp3');
+        audio.play().catch(() => {});
     };
 
     const enableNotificationSound = async () => {
-        if (!window.AudioContext) {
-            throw new Error('Browser ini tidak mendukung suara notifikasi.');
-        }
-
-        audioContext ??= new window.AudioContext();
-        await audioContext.resume();
         playNotificationSound();
     };
 
