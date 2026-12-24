@@ -31,7 +31,7 @@ class NotificationController extends Controller
     public function poll(Request $request): JsonResponse
     {
         $user = $request->user();
-        $notifications = $user->notifications()->latest()->limit(10)->get();
+        $notifications = $user->unreadNotifications()->latest()->limit(10)->get();
 
         return response()->json([
             'unread_count' => $user->unreadNotifications()->count(),
