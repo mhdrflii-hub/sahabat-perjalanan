@@ -45,7 +45,7 @@
                 </ul>
             @endif
         </section>
-        <form method="post" action="{{ route('admin.notifications.read-all') }}" class="admin-filters">
+        <div class="admin-notification-controls"><label><input type="checkbox" data-notification-sound-toggle> Suara notifikasi</label><button type="button" data-notification-test-sound>Uji suara</button></div>         <form method="post" action="{{ route('admin.notifications.read-all') }}" class="admin-filters">
             @csrf
             <button class="button button-dark" type="submit">Tandai semua sudah dibaca</button>
         </form>
