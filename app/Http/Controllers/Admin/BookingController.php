@@ -3,14 +3,17 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\BookingStatus;
+use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Driver;
+use App\Models\Payment;
 use App\Services\BookingStatusService;
 use App\Services\DriverAssignmentService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class BookingController extends Controller
@@ -48,6 +51,47 @@ class BookingController extends Controller
             'statuses' => $statuses->availableTransitions($booking),
             'drivers' => Driver::query()->where('availability_status', 'available')->orderBy('name')->get(),
         ]);
+    }
+
+    public function paymentReceived(Request $request, Booking $booking): RedirectResponse
+    {
+        $recorded = DB::transaction(function () use ($request, $booking): bool {
+            $lockedBooking = Booking::query()->lockForUpdate()->findOrFail($booking->id);
+
+            if (! in_array($lockedBooking->status, [BookingStatus::Confirmed, BookingStatus::Ongoing], true)) {
+                return false;
+            }
+
+            $alreadyVerified = Payment::query()
+                ->where('booking_id', $lockedBooking->id)
+                ->where('status', PaymentStatus::Verified->value)
+                ->lockForUpdate()
+                ->exists();
+
+            if ($alreadyVerified) {
+                return false;
+            }
+
+            Payment::create([
+                'booking_id' => $lockedBooking->id,
+                'amount' => $lockedBooking->total_price,
+                'proof_path' => null,
+                'status' => PaymentStatus::Verified,
+                'admin_note' => 'Pembayaran diterima di tempat saat serah terima.',
+                'verified_by' => $request->user()->id,
+                'verified_at' => now(),
+            ]);
+
+            return true;
+        });
+
+        if (! $recorded) {
+            return back()->withErrors([
+                'payment' => 'Pembayaran tidak dapat dicatat: booking harus berstatus Terkonfirmasi/Berlangsung dan belum memiliki pembayaran terverifikasi.',
+            ]);
+        }
+
+        return back()->with('status', 'Pembayaran diterima di tempat berhasil dicatat.');
     }
 
     public function assignDriver(Request $request, Booking $booking, DriverAssignmentService $drivers): RedirectResponse
