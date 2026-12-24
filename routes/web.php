@@ -89,6 +89,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/pelanggan/{booking:reference}', [AdminCustomerController::class, 'show'])->name('customers.show');
     Route::get('/booking/{booking}', [AdminBookingController::class, 'show'])->name('bookings.show');
     Route::put('/booking/{booking}/status', [AdminBookingController::class, 'updateStatus'])->name('bookings.status');
+        Route::put('/booking/{booking}/pembayaran-diterima', [AdminBookingController::class, 'paymentReceived'])->name('bookings.payment-received');
     Route::put('/booking/{booking}/sopir', [AdminBookingController::class, 'assignDriver'])->name('bookings.driver');
     Route::get('/pembayaran', [AdminPaymentController::class, 'index'])->name('payments.index');
     Route::get('/pembayaran/{payment}/bukti', [AdminPaymentController::class, 'proof'])->name('payments.proof');
