@@ -36,24 +36,71 @@
             </section>
         </div>
 
-        @if ($statuses !== [])
+        @php
+            $verifiedPayment = $booking->payments->first(fn ($payment) => $payment->status === \App\Enums\PaymentStatus::Verified);
+        @endphp
+
+        @if (in_array($booking->status, [\App\Enums\BookingStatus::PendingReview, \App\Enums\BookingStatus::Confirmed, \App\Enums\BookingStatus::Ongoing], true))
             <section class="admin-detail-card admin-action-card">
                 <h2>Perbarui status booking</h2>
-                <form method="post" action="{{ route('admin.bookings.status', $booking) }}" class="admin-filters">
-                    @csrf
-                    @method('PUT')
-                    <label for="booking-status">Status baru</label>
-                    <select id="booking-status" name="status" required>
-                        @foreach ($statuses as $status)
-                            @if ($status !== $booking->status)
-                                <option value="{{ $status->value }}" @selected(old('status') === $status->value)>{{ $status->label() }}</option>
-                            @endif
-                        @endforeach
-                    </select>
-                    <input name="admin_note" value="{{ old('admin_note') }}" maxlength="1000" placeholder="Catatan (wajib saat menolak)" aria-label="Catatan admin">
-                    <button class="button button-gold" type="submit">Simpan status</button>
-                </form>
-                <p class="data-note">Konfirmasi pembayaran hanya dilakukan melalui menu verifikasi pembayaran setelah bukti diperiksa.</p>
+                @if ($booking->status === \App\Enums\BookingStatus::PendingReview)
+                    <form method="post" action="{{ route('admin.bookings.status', $booking) }}" class="admin-filters">
+                        @csrf
+                        @method('PUT')
+                        <input type="hidden" name="status" value="confirmed">
+                        <button class="button button-gold" type="submit">Terima Order</button>
+                    </form>
+                    <form method="post" action="{{ route('admin.bookings.status', $booking) }}" class="admin-filters">
+                        @csrf
+                        @method('PUT')
+                        <input type="hidden" name="status" value="rejected">
+                        <input name="admin_note" value="{{ old('admin_note') }}" maxlength="1000" placeholder="Alasan penolakan (wajib)" aria-label="Alasan penolakan" required>
+                        <button class="button" type="submit">Tolak</button>
+                    </form>
+                    <form method="post" action="{{ route('admin.bookings.status', $booking) }}" class="admin-filters">
+                        @csrf
+                        @method('PUT')
+                        <input type="hidden" name="status" value="cancelled">
+                        <button class="button" type="submit">Batalkan</button>
+                    </form>
+                @elseif ($booking->status === \App\Enums\BookingStatus::Confirmed)
+                    <form method="post" action="{{ route('admin.bookings.status', $booking) }}" class="admin-filters">
+                        @csrf
+                        @method('PUT')
+                        <input type="hidden" name="status" value="ongoing">
+                        <button class="button button-gold" type="submit">Mulai Sewa</button>
+                    </form>
+                    <form method="post" action="{{ route('admin.bookings.status', $booking) }}" class="admin-filters">
+                        @csrf
+                        @method('PUT')
+                        <input type="hidden" name="status" value="cancelled">
+                        <button class="button" type="submit">Batalkan</button>
+                    </form>
+                @elseif ($booking->status === \App\Enums\BookingStatus::Ongoing)
+                    <form method="post" action="{{ route('admin.bookings.status', $booking) }}" class="admin-filters">
+                        @csrf
+                        @method('PUT')
+                        <input type="hidden" name="status" value="completed">
+                        <button class="button button-gold" type="submit">Selesaikan Sewa</button>
+                    </form>
+                @endif
+                <p class="data-note">Pembayaran dilakukan pelanggan di tempat saat serah terima mobil, sebelum mobil dipakai.</p>
+            </section>
+        @endif
+
+        @if ($verifiedPayment || in_array($booking->status, [\App\Enums\BookingStatus::Confirmed, \App\Enums\BookingStatus::Ongoing], true))
+            <section class="admin-detail-card admin-action-card">
+                <h2>Pembayaran di tempat</h2>
+                @if ($verifiedPayment)
+                    <p class="success-message">Pembayaran sudah diterima: Rp{{ number_format($verifiedPayment->amount, 0, ',', '.') }} · {{ $verifiedPayment->status->label() }}@if ($verifiedPayment->verified_at) · {{ $verifiedPayment->verified_at->format('d/m/Y H:i') }}@endif</p>
+                @else
+                    <form method="post" action="{{ route('admin.bookings.payment-received', $booking) }}" class="admin-filters">
+                        @csrf
+                        @method('PUT')
+                        <button class="button button-gold" type="submit">Pembayaran Diterima di Tempat</button>
+                    </form>
+                    <p class="data-note">Catat setelah pembayaran diterima saat serah terima mobil.</p>
+                @endif
             </section>
         @endif
 
@@ -89,13 +136,14 @@
         <section class="admin-detail-card">
             <h2>Riwayat pembayaran</h2>
             @forelse ($booking->payments as $payment)
-                <p>{{ $payment->created_at->format('d/m/Y H:i') }} · Transfer manual <strong>Rp{{ number_format($payment->amount, 0, ',', '.') }} · {{ $payment->status->label() }}</strong></p>
-                <p><a class="text-link" href="{{ route('admin.payments.proof', $payment) }}" target="_blank" rel="noopener">Buka bukti pembayaran</a>
+                <p>{{ $payment->created_at->format('d/m/Y H:i') }} · {{ $payment->proof_path ? 'Transfer manual' : 'Pembayaran di tempat' }} <strong>Rp{{ number_format($payment->amount, 0, ',', '.') }} · {{ $payment->status->label() }}</strong></p>
+                @if ($payment->proof_path)<p><a class="text-link" href="{{ route('admin.payments.proof', $payment) }}" target="_blank" rel="noopener">Buka bukti pembayaran</a></p>@endif
+                <p>
                     @if ($payment->verifier)<strong>Ditinjau {{ $payment->verifier->name }} · {{ $payment->verified_at?->format('d/m/Y H:i') }}</strong>@endif
                 </p>
                 @if ($payment->admin_note)<p>Catatan pembayaran <strong>{{ $payment->admin_note }}</strong></p>@endif
             @empty
-                <p>Belum ada bukti pembayaran.</p>
+                <p>Belum ada pembayaran tercatat.</p>
             @endforelse
         </section>
         <a class="text-link" href="{{ route('admin.bookings.index') }}">← Kembali ke booking</a>
