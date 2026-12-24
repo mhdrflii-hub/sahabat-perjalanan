@@ -24,8 +24,8 @@
             <p class="eyebrow">LOKASI KAMI</p>
             <h2>Temukan Sahabat Perjalanan di Google Maps</h2>
             <p>{{ $businessAddress }}</p>
-            <iframe title="Peta lokasi Sahabat Perjalanan" src="https://www.google.com/maps?q={{ urlencode($businessAddress) }}&output=embed" width="100%" height="420" style="border:0" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
-            <p><a class="button button-gold" href="https://www.google.com/maps/search/?api=1&query={{ urlencode($businessAddress) }}" target="_blank" rel="noopener">Buka di Google Maps</a></p>
+            <iframe title="Peta lokasi Sahabat Perjalanan" src="https://www.google.com/maps?q=-6.4008057,106.763478&output=embed" width="100%" height="420" style="border:0" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+            <p><a class="button button-gold" href="https://maps.app.goo.gl/LGLt2Dksgif5daYF8" target="_blank" rel="noopener">Buka di Google Maps</a></p>
         </div></section>
         @endif
 @endsection
