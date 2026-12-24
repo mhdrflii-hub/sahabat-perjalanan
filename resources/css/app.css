@@ -1357,3 +1357,18 @@ h1, h2 { font-family: 'Plus Jakarta Sans', Inter, sans-serif; letter-spacing: -.
     .calendar-maintenance-form { padding: 15px; }
     .admin-push-devices li { align-items: flex-start; }
 }
+
+
+/* Dashboard admin di HP: lonceng langsung ke riwayat, kartu ringkasan ringkas. */
+.admin-notification-mobile-link { display: none; }
+@media (max-width: 768px) {
+    .admin-notifications { display: none; }
+    .admin-notification-mobile-link { position: relative; display: grid; width: 42px; height: 42px; place-items: center; border: 1px solid #dfe4e8; border-radius: 50%; color: #26394a; background: #fff; text-decoration: none; }
+    .admin-notification-mobile-link svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .dashboard-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 16px 0; }
+    .dashboard-cards article { min-height: 0; padding: 12px; border-radius: 10px; }
+    .dashboard-cards article:nth-child(4) { order: -1; }
+    .dashboard-cards span { font-size: 11px; line-height: 1.35; }
+    .dashboard-cards strong { margin-top: 6px; font-size: 20px; line-height: 1.15; overflow-wrap: anywhere; }
+    .dashboard-cards .metric-icon { top: 10px; right: 10px; width: 26px; height: 26px; font-size: 9px; }
+}
