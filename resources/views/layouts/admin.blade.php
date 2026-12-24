@@ -54,7 +54,7 @@
                 </div>
                 <div class="admin-topbar-actions">
                     <button class="button button-outline-dark admin-pwa-install" type="button" data-pwa-install>Pasang Aplikasi</button>
-                    <details class="admin-notifications" data-admin-notifications data-poll-url="{{ route('admin.notifications.poll') }}" data-user-id="{{ auth()->id() }}">
+                    <a class="admin-notification-mobile-link" href="{{ route('admin.notifications.index') }}" aria-label="Lihat riwayat notifikasi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21a2 2 0 0 0 4 0"/></svg><span class="admin-notification-badge" data-unread-badge @if($unreadAdminNotificationCount === 0) hidden @endif>{{ $unreadAdminNotificationCount > 99 ? '99+' : $unreadAdminNotificationCount }}</span></a>             <details class="admin-notifications" data-admin-notifications data-poll-url="{{ route('admin.notifications.poll') }}" data-user-id="{{ auth()->id() }}">
                         <summary aria-label="Notifikasi booking">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>
                             <span class="admin-notification-badge" data-unread-badge @if ($unreadAdminNotificationCount === 0) hidden @endif>{{ $unreadAdminNotificationCount }}</span>
