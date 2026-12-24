@@ -502,9 +502,9 @@ const adminNotificationPanel = document.querySelector('[data-admin-notifications
 
 if (adminNotificationPanel) {
     const notificationList = adminNotificationPanel.querySelector('[data-notification-list]');
-    const unreadBadge = adminNotificationPanel.querySelector('[data-unread-badge]');
+    const unreadBadges = document.querySelectorAll('[data-unread-badge]');
     const soundToggle = adminNotificationPanel.querySelector('[data-notification-sound-toggle]');
-    const testSoundButton = adminNotificationPanel.querySelector('[data-notification-test-sound]');
+    const testSoundButton = adminNotificationPanel.querySelector('[data-notification-test-sound]'); document.querySelectorAll('[data-notification-sound-toggle], [data-notification-test-sound]').forEach((control) => { if (!adminNotificationPanel.contains(control)) { control.addEventListener(control.type === 'checkbox' ? 'change' : 'click', () => { const panelControl = control.type === 'checkbox' ? soundToggle : testSoundButton; if (control.type === 'checkbox') { panelControl.checked = control.checked; } panelControl.dispatchEvent(new Event(control.type === 'checkbox' ? 'change' : 'click')); }); } });
     const toast = document.querySelector('[data-notification-toast]');
     const toastMessage = toast?.querySelector('[data-notification-toast-message]');
     const toastLink = toast?.querySelector('[data-notification-toast-link]');
@@ -521,7 +521,7 @@ if (adminNotificationPanel) {
             window.localStorage.setItem(seenStorageKey, JSON.stringify(Array.from(seenIds)));
         }
 
-        soundToggle.checked = window.localStorage.getItem('sp-admin-notification-sound') === 'enabled';
+        soundToggle.checked = window.localStorage.getItem('sp-admin-notification-sound') === 'enabled'; document.querySelectorAll('[data-notification-sound-toggle]').forEach((toggle) => { toggle.checked = soundToggle.checked; });
     } catch (error) {
         console.error('Preferensi notifikasi admin tidak dapat dibaca.', error);
     }
@@ -639,8 +639,8 @@ if (adminNotificationPanel) {
             }
 
             const payload = await response.json();
-            unreadBadge.textContent = payload.unread_count;
-            unreadBadge.hidden = payload.unread_count === 0;
+            unreadBadges.forEach((badge) => { badge.textContent = payload.unread_count > 99 ? '99+' : payload.unread_count; badge.hidden = payload.unread_count === 0; });
+            
             updateNotificationList(payload.notifications);
 
             payload.notifications.forEach((notification) => {
