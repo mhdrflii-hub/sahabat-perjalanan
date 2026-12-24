@@ -53,7 +53,7 @@ class AppServiceProvider extends ServiceProvider
         View::composer('layouts.admin', function ($view): void {
             $user = auth()->user();
 
-            $view->with('adminNotifications', $user?->notifications()->latest()->limit(8)->get() ?? collect())
+            $view->with('adminNotifications', $user?->unreadNotifications()->latest()->limit(8)->get() ?? collect())
                 ->with('unreadAdminNotificationCount', $user?->unreadNotifications()->count() ?? 0);
         });
 
