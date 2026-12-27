@@ -119,7 +119,7 @@ Route::get('/booking', [AdminBookingController::class, 'index'])->name('bookings
         ->name('notifications.push-test');
     Route::get('/pengaturan', [SettingsController::class, 'index'])->name('settings.index');
     Route::put('/pengaturan', [SettingsController::class, 'update'])->name('settings.update');
-    Route::get('/aktivitas', [ActivityLogController::class, 'index'])->name('activity-logs.index');
+    Route::get('/aktivitas', [ActivityLogController::class, 'index'])->name('activity-logs.index'); Route::redirect('/driver', '/admin/sopir'); Route::redirect('/aktivitas-admin', '/admin/aktivitas');
     Route::get('/harga', [PricingController::class, 'index'])->name('pricing.index');
     Route::post('/harga/mobil/{car}', [PricingController::class, 'store'])->name('pricing.store');
     Route::get('/harga/{pricing}/edit', [PricingController::class, 'edit'])->name('pricing.edit');
