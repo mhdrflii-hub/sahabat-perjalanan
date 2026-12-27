@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Car;
 use App\Models\Pricing;
 use App\Services\ActivityLogger;
 use Illuminate\Contracts\View\View;
@@ -50,5 +51,12 @@ class PricingController extends Controller
         return redirect()
             ->route('admin.pricing.index')
             ->with('status', 'Harga berhasil diperbarui.');
+    }
+    public function store(Car $car): RedirectResponse
+    {
+        $pricing = Pricing::firstOrCreate(['car_id' => $car->id]);
+
+        return redirect()->route('admin.pricing.edit', $pricing)
+            ->with('status', 'Silakan isi tarif '.$car->name.'. Kolom yang belum diketahui client boleh dikosongkan.');
     }
 }
