@@ -231,7 +231,7 @@ class PaymentService
     {
         if (empty($payment->proof_path)) { return response('Bukti pembayaran belum tersedia untuk pembayaran ini.', 404)->header('Content-Type', 'text/plain; charset=UTF-8'); } $proofDisk = null; foreach (['private', 'local', 'public'] as $disk) { try { if (Storage::disk($disk)->exists($payment->proof_path)) { $proofDisk = $disk; break; } } catch (Throwable) { } } if ($proofDisk === null) { return response('File bukti pembayaran tidak ditemukan di server. Silakan minta pelanggan mengunggah ulang bukti pembayaran.', 404)->header('Content-Type', 'text/plain; charset=UTF-8'); }
 
-        return Storage::disk($proofDisk)->response($payment->proof_path);
+        try { return Storage::disk($proofDisk)->response($payment->proof_path); } catch (Throwable) { return response('File bukti pembayaran tidak ditemukan di server.', 404)->header('Content-Type', 'text/plain; charset=UTF-8'); }
     }
 
     private function holdHasExpired(Booking $booking): bool
