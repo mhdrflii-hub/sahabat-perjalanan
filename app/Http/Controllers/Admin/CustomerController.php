@@ -122,4 +122,20 @@ class CustomerController extends Controller
         Booking::query()->whereIn('customer_whatsapp', $customer->whatsappVariants())
             ->whereNull('customer_id')->update(['customer_id' => $customer->id]);
     }
+    public function destroy(Customer $customer): RedirectResponse
+    {
+        $documents = $customer->documents()->get();
+
+        Booking::query()->where('customer_id', $customer->id)->update(['customer_id' => null]);
+
+        foreach ($documents as $document) {
+            Storage::disk('private')->delete($document->path);
+            $document->delete();
+        }
+
+        $customer->delete();
+
+        return redirect()->route('admin.customers.index')
+            ->with('status', 'Pelanggan berhasil dihapus. Booking terkait tetap tersimpan tanpa tautan pelanggan.');
+    }
 }
