@@ -21,7 +21,10 @@ class SitemapController extends Controller
                     route('privacy'),
                 ],
                 'cars' => Car::query()
+                    // Semua mobil aktif harus masuk sitemap, tanpa filter kategori/tarif.
                     ->where('is_active', true)
+                    ->whereNotNull('slug')
+                    ->where('slug', '!=', '')
                     ->select(['slug', 'updated_at'])
                     ->orderBy('slug')
                     ->get(),
