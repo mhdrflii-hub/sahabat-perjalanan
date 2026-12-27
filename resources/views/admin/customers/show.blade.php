@@ -10,7 +10,7 @@
 <dt>Alamat</dt><dd>{{ $customer->address ?? '-' }}</dd>
 <dt>Catatan admin</dt><dd>{{ $customer->admin_notes ?? '-' }}</dd>
 </dl>
-<p><a href="{{ route('admin.customers.edit', $customer) }}">Edit Data Pelanggan</a></p>
+<p><a href="{{ route('admin.customers.edit', $customer) }}">Edit Data Pelanggan</a></p><form method="POST" action="{{ route('admin.customers.destroy', $customer) }}" onsubmit="return confirm('Hapus pelanggan ini? Dokumen privatnya ikut dihapus permanen. Booking terkait tetap tersimpan tanpa tautan pelanggan.')">@csrf @method('DELETE')<button type="submit">Hapus Pelanggan</button></form>
 <h2>Dokumen Pelanggan</h2>
 <p>Dokumen disimpan privat dan hanya dapat dibuka admin yang login.</p>
 <form method="POST" action="{{ route('admin.customers.documents.store', $customer) }}" enctype="multipart/form-data" style="display:flex;gap:.5rem;flex-wrap:wrap;margin:1rem 0">
