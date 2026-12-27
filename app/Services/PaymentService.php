@@ -227,11 +227,11 @@ class PaymentService
         return $rejectedPayment;
     }
 
-    public function proofResponse(Payment $payment): StreamedResponse
+    public function proofResponse(Payment $payment): StreamedResponse|\Illuminate\Http\Response
     {
-        abort_unless(Storage::disk('private')->exists($payment->proof_path), 404);
+        if (empty($payment->proof_path)) { return response('Bukti pembayaran belum tersedia untuk pembayaran ini.', 404)->header('Content-Type', 'text/plain; charset=UTF-8'); } $proofDisk = null; foreach (['private', 'local', 'public'] as $disk) { try { if (Storage::disk($disk)->exists($payment->proof_path)) { $proofDisk = $disk; break; } } catch (Throwable) { } } if ($proofDisk === null) { return response('File bukti pembayaran tidak ditemukan di server. Silakan minta pelanggan mengunggah ulang bukti pembayaran.', 404)->header('Content-Type', 'text/plain; charset=UTF-8'); }
 
-        return Storage::disk('private')->response($payment->proof_path);
+        return Storage::disk($proofDisk)->response($payment->proof_path);
     }
 
     private function holdHasExpired(Booking $booking): bool
