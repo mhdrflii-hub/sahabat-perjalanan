@@ -90,7 +90,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::put('/sopir/{driver}', [AdminDriverController::class, 'update'])->name('drivers.update');
     Route::delete('/sopir/{driver}', [AdminDriverController::class, 'destroy'])->name('drivers.destroy');
 Route::get('/booking', [AdminBookingController::class, 'index'])->name('bookings.index');
-        Route::resource('pelanggan', AdminCustomerController::class)->parameters(['pelanggan' => 'customer'])->names('customers')->except(['destroy']);
+        Route::resource('pelanggan', AdminCustomerController::class)->parameters(['pelanggan' => 'customer'])->names('customers');
         Route::post('pelanggan/{customer}/dokumen', [AdminCustomerController::class, 'storeDocument'])->name('customers.documents.store');
         Route::get('pelanggan/{customer}/dokumen/{document}', [AdminCustomerController::class, 'showDocument'])->name('customers.documents.show');
         Route::delete('pelanggan/{customer}/dokumen/{document}', [AdminCustomerController::class, 'destroyDocument'])->name('customers.documents.destroy');
