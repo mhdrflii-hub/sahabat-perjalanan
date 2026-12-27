@@ -58,6 +58,11 @@ class Booking extends Model
         ];
     }
 
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
+    }
+
     public function car(): BelongsTo
     {
         return $this->belongsTo(Car::class);

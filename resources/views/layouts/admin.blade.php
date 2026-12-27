@@ -29,7 +29,7 @@
                 <a class="{{ request()->routeIs('admin.calendar.*') ? 'is-active' : '' }}" href="{{ route('admin.calendar.index') }}"><span class="admin-nav-icon">03</span>Kalender armada</a>
                 <a class="{{ request()->routeIs('admin.categories.*') ? 'is-active' : '' }}" href="{{ route('admin.categories.index') }}"><span class="admin-nav-icon">04</span>Kategori armada</a>
                 <a class="{{ request()->routeIs('admin.bookings.*') ? 'is-active' : '' }}" href="{{ route('admin.bookings.index') }}"><span class="admin-nav-icon">05</span>Booking</a>
-                <a class="{{ request()->routeIs('admin.customers.*') ? 'is-active' : '' }}" href="{{ route('admin.customers.index') }}"><span class="admin-nav-icon">06</span>Pelanggan</a>
+                <a class="{{ request()->routeIs('admin.customers.*') ? 'is-active' : '' }}" href="{{ route('admin.customers.index') }}"><span class="admin-nav-icon">06</span>Data Pelanggan</a>
                 <a class="{{ request()->routeIs('admin.payments.*') ? 'is-active' : '' }}" href="{{ route('admin.payments.index') }}"><span class="admin-nav-icon">07</span>Pembayaran</a>
                 <a class="{{ request()->routeIs('admin.drivers.*') ? 'is-active' : '' }}" href="{{ route('admin.drivers.index') }}"><span class="admin-nav-icon">08</span>Driver</a>
                 <a class="{{ request()->routeIs('admin.reports.*') ? 'is-active' : '' }}" href="{{ route('admin.reports.index') }}"><span class="admin-nav-icon">09</span>Laporan</a>

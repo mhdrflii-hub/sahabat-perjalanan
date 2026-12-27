@@ -88,8 +88,10 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::put('/sopir/{driver}', [AdminDriverController::class, 'update'])->name('drivers.update');
     Route::delete('/sopir/{driver}', [AdminDriverController::class, 'destroy'])->name('drivers.destroy');
 Route::get('/booking', [AdminBookingController::class, 'index'])->name('bookings.index');
-    Route::get('/pelanggan', [AdminCustomerController::class, 'index'])->name('customers.index');
-    Route::get('/pelanggan/{booking:reference}', [AdminCustomerController::class, 'show'])->name('customers.show');
+        Route::resource('pelanggan', AdminCustomerController::class)->parameters(['pelanggan' => 'customer'])->names('customers')->except(['destroy']);
+        Route::post('pelanggan/{customer}/dokumen', [AdminCustomerController::class, 'storeDocument'])->name('customers.documents.store');
+        Route::get('pelanggan/{customer}/dokumen/{document}', [AdminCustomerController::class, 'showDocument'])->name('customers.documents.show');
+        Route::delete('pelanggan/{customer}/dokumen/{document}', [AdminCustomerController::class, 'destroyDocument'])->name('customers.documents.destroy');
     Route::get('/booking/{booking}', [AdminBookingController::class, 'show'])->name('bookings.show');
     Route::put('/booking/{booking}/status', [AdminBookingController::class, 'updateStatus'])->name('bookings.status');
         Route::put('/booking/{booking}/pembayaran-diterima', [AdminBookingController::class, 'paymentReceived'])->name('bookings.payment-received');

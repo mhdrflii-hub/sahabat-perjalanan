@@ -148,4 +148,6 @@
         </section>
         <a class="text-link" href="{{ route('admin.bookings.index') }}">← Kembali ke booking</a>
     </div>
+@php $matchedCustomer = $booking->customer ?? \App\Models\Customer::query()->whereIn('whatsapp', [$booking->customer_whatsapp, \App\Models\Customer::normalizeWhatsapp($booking->customer_whatsapp)])->first(); @endphp
+@if ($matchedCustomer)<p><a href="{{ route('admin.customers.show', $matchedCustomer) }}">Lihat Data Pelanggan</a></p>@endif
 @endsection

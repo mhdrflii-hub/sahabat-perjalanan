@@ -4,54 +4,122 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
-use Illuminate\Contracts\View\View;
+use App\Models\Customer;
+use App\Models\CustomerDocument;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CustomerController extends Controller
 {
     public function index(Request $request): View
     {
-        $filters = $request->validate([
-            'search' => ['nullable', 'string', 'max:100'],
-        ]);
-        $latestBookingIds = Booking::query()
-            ->selectRaw('MAX(id)')
-            ->groupBy('customer_whatsapp');
+        $search = trim((string) $request->query('q', ''));
+        $customers = Customer::query()
+            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', "%{$search}%")->orWhere('whatsapp', 'like', "%{$search}%")))
+            ->withCount(['documents', 'bookings'])
+            ->latest()->paginate(20)->withQueryString();
+        $savedWhatsapp = Customer::query()->pluck('whatsapp')->map(fn ($w) => Customer::normalizeWhatsapp($w))->all();
+        $derivedCustomers = Booking::query()
+            ->selectRaw('customer_name, customer_whatsapp, COUNT(*) as bookings_count, MAX(created_at) as last_booking_at')
+            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('customer_name', 'like', "%{$search}%")->orWhere('customer_whatsapp', 'like', "%{$search}%")))
+            ->groupBy('customer_name', 'customer_whatsapp')
+            ->orderByDesc('last_booking_at')->limit(100)->get()
+            ->reject(fn ($b) => in_array(Customer::normalizeWhatsapp($b->customer_whatsapp), $savedWhatsapp, true))
+            ->take(20);
+        return view('admin.customers.index', compact('customers', 'derivedCustomers', 'search'));
+    }
 
-        return view('admin.customers.index', [
-            'filters' => $filters,
-            'customers' => Booking::query()
-                ->with('car')
-                ->whereIn('id', $latestBookingIds)
-                ->addSelect([
-                    'customer_booking_count' => Booking::query()
-                        ->from('bookings as customer_history')
-                        ->selectRaw('COUNT(*)')
-                        ->whereColumn('customer_history.customer_whatsapp', 'bookings.customer_whatsapp'),
-                ])
-                ->when($filters['search'] ?? null, function ($query, string $search): void {
-                    $query->where(function ($customerQuery) use ($search): void {
-                        $customerQuery
-                            ->where('customer_name', 'like', '%'.$search.'%')
-                            ->orWhere('customer_whatsapp', 'like', '%'.$search.'%')
-                            ->orWhere('customer_email', 'like', '%'.$search.'%');
-                    });
-                })
-                ->latest('id')
-                ->paginate(20)
-                ->withQueryString(),
+    public function create(Request $request): View
+    {
+        return view('admin.customers.create', ['customer' => new Customer([
+            'name' => $request->query('name'), 'whatsapp' => $request->query('whatsapp'),
+        ])]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $customer = Customer::create($this->validated($request));
+        $this->linkBookings($customer);
+        return redirect()->route('admin.customers.show', $customer)->with('status', 'Data pelanggan berhasil ditambahkan.');
+    }
+
+    public function show(Customer $customer): View
+    {
+        $customer->load('documents');
+        $bookings = Booking::query()->with('car')
+            ->where(fn ($q) => $q->where('customer_id', $customer->id)->orWhereIn('customer_whatsapp', $customer->whatsappVariants()))
+            ->latest()->paginate(20);
+        return view('admin.customers.show', compact('customer', 'bookings'));
+    }
+
+    public function edit(Customer $customer): View
+    {
+        return view('admin.customers.edit', compact('customer'));
+    }
+
+    public function update(Request $request, Customer $customer): RedirectResponse
+    {
+        $customer->update($this->validated($request, $customer));
+        $this->linkBookings($customer);
+        return redirect()->route('admin.customers.show', $customer)->with('status', 'Data pelanggan berhasil diperbarui.');
+    }
+
+    public function storeDocument(Request $request, Customer $customer): RedirectResponse
+    {
+        $validated = $request->validate([
+            'document_type' => ['required', Rule::in(['KTP', 'KK', 'SIM', 'Lainnya'])],
+            'documents' => ['required', 'array', 'min:1', 'max:10'],
+            'documents.*' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:10240'],
+        ]);
+        foreach ($request->file('documents') as $file) {
+            $path = $file->store("customer-documents/{$customer->id}", 'private');
+            $customer->documents()->create([
+                'document_type' => $validated['document_type'],
+                'original_name' => $file->getClientOriginalName(),
+                'path' => $path,
+                'mime_type' => $file->getClientMimeType(),
+                'size' => $file->getSize(),
+            ]);
+        }
+        return back()->with('status', 'Dokumen pelanggan berhasil diunggah.');
+    }
+
+    public function showDocument(Customer $customer, CustomerDocument $document): StreamedResponse
+    {
+        abort_unless($document->customer_id === $customer->id, 404);
+        abort_unless(Storage::disk('private')->exists($document->path), 404);
+        return Storage::disk('private')->response($document->path, $document->original_name, [
+            'Content-Type' => $document->mime_type ?: 'application/octet-stream',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 
-    public function show(Booking $booking): View
+    public function destroyDocument(Customer $customer, CustomerDocument $document): RedirectResponse
     {
-        return view('admin.customers.show', [
-            'customer' => $booking,
-            'bookings' => Booking::query()
-                ->with(['car', 'driver', 'payments'])
-                ->where('customer_whatsapp', $booking->customer_whatsapp)
-                ->latest('id')
-                ->paginate(20),
+        abort_unless($document->customer_id === $customer->id, 404);
+        Storage::disk('private')->delete($document->path);
+        $document->delete();
+        return back()->with('status', 'Dokumen pelanggan berhasil dihapus.');
+    }
+
+    private function validated(Request $request, ?Customer $customer = null): array
+    {
+        return $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'whatsapp' => ['required', 'string', 'max:30'],
+            'email' => ['nullable', 'email', 'max:255'],
+            'address' => ['nullable', 'string', 'max:1000'],
+            'admin_notes' => ['nullable', 'string', 'max:2000'],
         ]);
+    }
+
+    private function linkBookings(Customer $customer): void
+    {
+        Booking::query()->whereIn('customer_whatsapp', $customer->whatsappVariants())
+            ->whereNull('customer_id')->update(['customer_id' => $customer->id]);
     }
 }

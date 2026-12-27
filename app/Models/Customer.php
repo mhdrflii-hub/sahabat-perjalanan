@@ -1,0 +1,41 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Customer extends Model
+{
+    protected $fillable = ['name', 'whatsapp', 'email', 'address', 'admin_notes'];
+
+    public function documents(): HasMany
+    {
+        return $this->hasMany(CustomerDocument::class)->latest();
+    }
+
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(Booking::class)->latest();
+    }
+
+    public static function normalizeWhatsapp(?string $phone): string
+    {
+        $digits = preg_replace('/\D+/', '', (string) $phone);
+        if (str_starts_with($digits, '0')) {
+            return '62'.substr($digits, 1);
+        }
+        if (str_starts_with($digits, '8')) {
+            return '62'.$digits;
+        }
+        return $digits;
+    }
+
+    /** @return array<int, string> */
+    public function whatsappVariants(): array
+    {
+        $normalized = self::normalizeWhatsapp($this->whatsapp);
+        $local = str_starts_with($normalized, '62') ? '0'.substr($normalized, 2) : $normalized;
+        return array_values(array_unique([$this->whatsapp, $normalized, '+'.$normalized, $local]));
+    }
+}
