@@ -119,6 +119,7 @@ Route::get('/booking', [AdminBookingController::class, 'index'])->name('bookings
     Route::put('/pengaturan', [SettingsController::class, 'update'])->name('settings.update');
     Route::get('/aktivitas', [ActivityLogController::class, 'index'])->name('activity-logs.index');
     Route::get('/harga', [PricingController::class, 'index'])->name('pricing.index');
+    Route::post('/harga/mobil/{car}', [PricingController::class, 'store'])->name('pricing.store');
     Route::get('/harga/{pricing}/edit', [PricingController::class, 'edit'])->name('pricing.edit');
     Route::put('/harga/{pricing}', [PricingController::class, 'update'])->name('pricing.update');
 });
