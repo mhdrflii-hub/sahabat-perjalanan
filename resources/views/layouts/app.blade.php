@@ -112,7 +112,7 @@
                 @endif
             </div>
         </div>
-        <div class="container footer-bottom">© {{ now()->year }} Sahabat Perjalanan</div>
+        <div class="container footer-bottom"><span>© {{ now()->year }} Sahabat Perjalanan</span> <nav aria-label="Tautan footer"><a href="{{ route('contact') }}">Kontak</a> · <a href="{{ route('privacy') }}">Kebijakan Privasi</a></nav></div>
     </footer>
     <a class="floating-whatsapp" href="{{ $businessWhatsappUrl ?? 'https://wa.me/6289680620385' }}?text={{ rawurlencode('Halo Sahabat Perjalanan, saya ingin bertanya tentang rental mobil.') }}" target="_blank" rel="noopener" aria-label="Chat Admin melalui WhatsApp">
         <svg class="icon" aria-hidden="true"><use href="#icon-whatsapp"></use></svg>
