@@ -59,7 +59,7 @@
                         <a href="{{ route('services') }}">Layanan</a>
                         <a href="{{ route('about') }}">Tentang Kami</a>
                         <a href="{{ route('terms') }}">Syarat &amp; Ketentuan</a>
-                        \1
+                        
                 <a href="{{ route('booking.track') }}">Lacak Booking</a>
                     </nav>
                     <a class="button button-gold mobile-menu-booking" href="{{ route('vehicles.index') }}">
@@ -97,9 +97,9 @@
                 <p><a href="{{ route('services') }}">Layanan</a></p>
                 <p><a href="{{ route('about') }}">Tentang Kami</a></p>
                 <p><a href="{{ route('terms') }}">Syarat &amp; Ketentuan</a></p>
-                <p>\1
+                <p>
                 <a href="{{ route('booking.track') }}">Lacak Booking</a></p>
-                \1
+                
             </div>
             <div>
                 <h2>Hubungi Kami</h2>
