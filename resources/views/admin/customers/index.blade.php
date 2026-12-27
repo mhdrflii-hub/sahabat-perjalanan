@@ -14,7 +14,7 @@
 <thead><tr><th style="text-align:left">Nama</th><th style="text-align:left">WhatsApp</th><th style="text-align:left">Email</th><th>Booking</th><th>Dokumen</th><th></th></tr></thead>
 <tbody>
 @forelse($customers as $customer)
-<tr><td>{{ $customer->name }}</td><td>{{ $customer->whatsapp }}</td><td>{{ $customer->email ?? '-' }}</td><td>{{ $customer->bookings_count }}</td><td>{{ $customer->documents_count }}</td><td><a href="{{ route('admin.customers.show', $customer) }}">Detail</a> · <a href="{{ route('admin.customers.edit', $customer) }}">Edit</a></td></tr>
+<tr><td>{{ $customer->name }}</td><td>{{ $customer->whatsapp }}</td><td>{{ $customer->email ?? '-' }}</td><td>{{ $customer->bookings_count }}</td><td>{{ $customer->documents_count }}</td><td><a href="{{ route('admin.customers.show', $customer) }}">Detail</a> · <a href="{{ route('admin.customers.edit', $customer) }}">Edit</a> <form method="POST" action="{{ route('admin.customers.destroy', $customer) }}" style="display:inline" onsubmit="return confirm('Hapus pelanggan ini? Dokumen privatnya ikut dihapus permanen. Booking terkait tetap tersimpan tanpa tautan pelanggan.')">@csrf @method('DELETE')<button type="submit">Hapus</button></form></td></tr>
 @empty
 <tr><td colspan="6">Belum ada data pelanggan manual.</td></tr>
 @endforelse
