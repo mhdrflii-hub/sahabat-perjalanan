@@ -19,7 +19,7 @@
                 @if ($pushConfigured)
                     <p>Aktifkan pemberitahuan booking di perangkat ini. Notifikasi hanya berisi informasi umum dan tidak menyertakan data pelanggan.</p>
                 @else
-                    <p>Belum aktif: kunci VAPID belum dikonfigurasi pada server.</p>
+                    <p>Belum aktif: kunci VAPID belum dikonfigurasi pada server.</p><p>Untuk mengaktifkan, isi variabel <code>VAPID_PUBLIC_KEY</code>, <code>VAPID_PRIVATE_KEY</code>, dan <code>VAPID_SUBJECT</code> (format <code>mailto:email@domain</code> atau URL situs) pada environment hosting/Railway, lalu redeploy. Pasangan kunci dapat dibuat dengan perintah <code>php artisan webpush:vapid</code> di server/lokal; salin nilainya hanya ke environment hosting, jangan commit kunci privat ke repo. Setelah redeploy, muat ulang halaman ini lalu klik Aktifkan di perangkat ini.</p>
                 @endif
                 <p class="admin-push-status" data-push-status role="status" aria-live="polite"></p>
             </div>
