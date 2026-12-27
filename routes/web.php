@@ -27,6 +27,8 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [VehicleController::class, 'home'])->name('home');
 Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
 Route::get('/armada', [VehicleController::class, 'index'])->name('vehicles.index');
+// GET /booking tanpa mobil dipilih: arahkan ramah ke armada, bukan 405.
+Route::get('/booking', fn () => redirect()->route('vehicles.index'))->name('booking.index');
 Route::get('/armada/{car:slug}', [VehicleController::class, 'show'])->name('vehicles.show');
 Route::get('/ketersediaan/{car:slug}', [VehicleController::class, 'availability'])
     ->middleware('throttle:30,1')
