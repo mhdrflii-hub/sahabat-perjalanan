@@ -33,6 +33,7 @@
                 <a href="{{ route('about') }}" @if (request()->routeIs('about')) aria-current="page" @endif>Tentang Kami</a>
                 <a href="{{ route('terms') }}" @if (request()->routeIs('terms')) aria-current="page" @endif>Syarat &amp; Ketentuan</a>
                 <a href="{{ route('contact') }}" @if (request()->routeIs('contact')) aria-current="page" @endif>Kontak</a>
+            <a href="{{ route('booking.track') }}" @if (request()->routeIs('booking.track*')) aria-current="page" @endif>Lacak Booking</a>
             </nav>
 
             <div class="nav-actions">
@@ -58,7 +59,8 @@
                         <a href="{{ route('services') }}">Layanan</a>
                         <a href="{{ route('about') }}">Tentang Kami</a>
                         <a href="{{ route('terms') }}">Syarat &amp; Ketentuan</a>
-                        <a href="{{ route('contact') }}">Kontak</a>
+                        \1
+                <a href="{{ route('booking.track') }}">Lacak Booking</a>
                     </nav>
                     <a class="button button-gold mobile-menu-booking" href="{{ route('vehicles.index') }}">
                         Mulai Booking
@@ -95,8 +97,9 @@
                 <p><a href="{{ route('services') }}">Layanan</a></p>
                 <p><a href="{{ route('about') }}">Tentang Kami</a></p>
                 <p><a href="{{ route('terms') }}">Syarat &amp; Ketentuan</a></p>
-                <p><a href="{{ route('contact') }}">Kontak</a></p>
-                <p><a href="{{ route('privacy') }}">Kebijakan Privasi</a></p>
+                <p>\1
+                <a href="{{ route('booking.track') }}">Lacak Booking</a></p>
+                \1
             </div>
             <div>
                 <h2>Hubungi Kami</h2>

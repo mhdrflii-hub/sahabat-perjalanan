@@ -103,7 +103,6 @@ class BookingController extends Controller
     {
         $booking = Booking::query()->with('car')->where('reference', $reference)->firstOrFail();
 
-        abort_unless(session('booking_confirmation_reference') === $booking->reference, 404);
 
         return view('bookings.created', compact('booking'));
     }

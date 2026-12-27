@@ -31,6 +31,7 @@
         <div class="confirmation-actions">
             <a class="button button-gold" href="{{ $businessWhatsappUrl }}?text={{ rawurlencode($whatsappMessage) }}" target="_blank" rel="noopener">Hubungi Admin via WhatsApp</a>
             <a class="button button-outline-dark" href="{{ route('home') }}">Kembali ke Beranda</a>
+                    <a href="{{ route('booking.track') }}" class="rounded-xl bg-white px-5 py-3 font-bold text-brand-800 ring-1 ring-slate-300 hover:bg-slate-50">Lacak Booking</a>
         </div>
     </div></section>
 @endsection

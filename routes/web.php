@@ -18,6 +18,7 @@ use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\RequirementController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\BookingController;
+use App\Http\Controllers\BookingTrackingController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\VehicleController;
@@ -45,6 +46,8 @@ Route::post('/booking/{reference}/pembayaran', [PaymentController::class, 'store
     ->middleware('throttle:5,1')
     ->name('payments.store');
 
+Route::get('/lacak-booking', [BookingTrackingController::class, 'show'])->name('booking.track');
+Route::post('/lacak-booking', [BookingTrackingController::class, 'lookup'])->middleware('throttle:10,1')->name('booking.track.lookup');
 Route::middleware('guest')->group(function () {
     Route::get('/admin/login', [LoginController::class, 'create'])->name('admin.login');
     Route::post('/admin/login', [LoginController::class, 'store'])->middleware('throttle:5,1');
@@ -84,7 +87,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::post('/sopir', [AdminDriverController::class, 'store'])->name('drivers.store');
     Route::put('/sopir/{driver}', [AdminDriverController::class, 'update'])->name('drivers.update');
     Route::delete('/sopir/{driver}', [AdminDriverController::class, 'destroy'])->name('drivers.destroy');
-    Route::get('/booking', [AdminBookingController::class, 'index'])->name('bookings.index');
+Route::get('/booking', [AdminBookingController::class, 'index'])->name('bookings.index');
     Route::get('/pelanggan', [AdminCustomerController::class, 'index'])->name('customers.index');
     Route::get('/pelanggan/{booking:reference}', [AdminCustomerController::class, 'show'])->name('customers.show');
     Route::get('/booking/{booking}', [AdminBookingController::class, 'show'])->name('bookings.show');

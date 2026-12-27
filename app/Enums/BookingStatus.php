@@ -32,6 +32,19 @@ enum BookingStatus: string
     /**
      * @return list<self>
      */
+    public function customerLabel(): string
+    {
+        return match ($this) {
+            self::PendingReview, self::AwaitingPayment, self::PaymentVerification => 'Menunggu konfirmasi admin',
+            self::Confirmed => 'Dikonfirmasi',
+            self::Ongoing => 'Sedang berlangsung',
+            self::Completed => 'Selesai',
+            self::Rejected => 'Ditolak',
+            self::Cancelled => 'Dibatalkan',
+            self::Expired => 'Kedaluwarsa',
+        };
+    }
+
     public static function blockingAvailability(): array
     {
         return [
