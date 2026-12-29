@@ -1456,3 +1456,9 @@ body:has(.admin-page) .floating-whatsapp { display: none !important; }
     .public-site .contact-card { padding: 20px; }
     .public-site .vehicle-gallery-main { min-height: 240px; }
 }
+
+
+/* Mobile audit fixes: booking summary visible before the long form */
+@media (max-width: 850px) {
+    .public-site .booking-aside { order: -1; }
+}
