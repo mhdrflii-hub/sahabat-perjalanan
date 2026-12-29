@@ -1372,3 +1372,48 @@ h1, h2 { font-family: 'Plus Jakarta Sans', Inter, sans-serif; letter-spacing: -.
     .dashboard-cards strong { margin-top: 6px; font-size: 20px; line-height: 1.15; overflow-wrap: anywhere; }
     .dashboard-cards .metric-icon { top: 10px; right: 10px; width: 26px; height: 26px; font-size: 9px; }
 }
+
+
+/* Mobile audit fixes: admin tables, topbar, sidebar, dashboard cards */
+@media (max-width: 768px) {
+    .admin-table-wrap { overflow: visible; }
+    .admin-table { min-width: 0; width: 100%; display: block; }
+    .admin-table thead { display: none; }
+    .admin-table tbody { display: grid; gap: 12px; }
+    .admin-table tbody tr { display: block; padding: 10px 14px; border: 1px solid #dfe8f2; border-radius: 14px; background: #fff; }
+    .admin-table td { display: block; padding: 7px 0; border: 0; white-space: normal; overflow-wrap: anywhere; font-size: 13px; line-height: 1.45; }
+    .admin-table td:first-child { font-weight: 700; font-size: 14px; }
+    .admin-table td:empty { display: none; }
+    .admin-table .table-actions, .admin-table .payment-actions, .admin-table .admin-row-actions { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+    .admin-table .table-actions a, .admin-table .table-actions button, .admin-table .payment-actions a, .admin-table .payment-actions button, .admin-table .admin-row-actions a, .admin-table .admin-row-actions button, .admin-table td > a.button, .admin-table td > button { min-height: 40px; min-width: 40px; display: inline-flex; align-items: center; justify-content: center; padding: 9px 12px; font-size: 13px; }
+    .activity-log-detail { min-width: 0; grid-template-columns: 1fr; }
+    .driver-edit-form { position: fixed; left: 16px; right: 16px; top: 12vh; width: auto; max-height: 76vh; overflow-y: auto; z-index: 80; }
+    .calendar-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .calendar-table { display: table; min-width: max-content; }
+    .calendar-table thead { display: table-header-group; }
+    .calendar-table tbody { display: table-row-group; }
+    .calendar-table tbody tr { display: table-row; padding: 0; border: 0; }
+    .calendar-table th, .calendar-table td { display: table-cell; padding: 8px; white-space: nowrap; }
+    .calendar-table th:first-child, .calendar-table td:first-child { position: sticky; left: 0; z-index: 2; background: #fff; }
+    .dashboard-booking-table { display: table; }
+    .dashboard-booking-table thead { display: table-header-group; }
+    .dashboard-booking-table tbody { display: table-row-group; }
+    .dashboard-booking-table tbody tr { display: table-row; padding: 0; border: 0; }
+    .dashboard-booking-table td { display: table-cell; padding: 8px; font-size: 12px; }
+    .admin-pwa-install { display: none !important; }
+    .admin-topbar { flex-wrap: wrap; gap: 10px; padding: 12px 16px; }
+    .admin-topbar-left { flex: 1 1 100%; flex-wrap: wrap; gap: 10px; }
+    .admin-breadcrumb { flex: 1 1 auto; min-width: 0; font-size: 12px; }
+    .admin-breadcrumb span:last-child { max-width: none; overflow: visible; text-overflow: clip; white-space: normal; }
+    .admin-search { flex: 1 1 100%; width: 100%; }
+    .admin-search input { min-height: 44px; }
+    .admin-topbar-actions { margin-left: auto; gap: 10px; }
+    .admin-notification-mobile-link, .admin-profile-button { min-width: 44px; min-height: 44px; }
+    .admin-menu-toggle { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+    .admin-nav.is-open { max-height: min(70dvh, 520px); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    .admin-nav a { min-height: 44px; }
+    .dashboard-cards article:nth-child(4) { order: 0; }
+    .dashboard-cards span { font-size: 11px; max-width: none; }
+    .dashboard-cards strong { font-size: 22px; }
+    .admin-form input, .admin-form select, .admin-form textarea, .admin-filters input, .admin-filters select, .admin-search input, .report-filters select, .report-filters input { font-size: 16px; }
+}
