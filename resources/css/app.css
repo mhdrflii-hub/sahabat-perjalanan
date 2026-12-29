@@ -1462,3 +1462,7 @@ body:has(.admin-page) .floating-whatsapp { display: none !important; }
 @media (max-width: 850px) {
     .public-site .booking-aside { order: -1; }
 }
+
+@media (max-width: 768px) {
+    .public-site .booking-price-estimate { position: static; max-height: none; overflow: visible; box-shadow: none; }
+}
