@@ -22,9 +22,9 @@
             </div>
             <div>
                 <label for="whatsapp" class="font-bold text-slate-800">Nomor WhatsApp</label>
-                <input id="whatsapp" name="whatsapp" type="tel" required maxlength="30" placeholder="Contoh: 08xxxxxxxxxx" class="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100">
+                <input id="whatsapp" name="whatsapp" value="{{ old('whatsapp') }}"  type="tel" required maxlength="30" placeholder="Contoh: 08xxxxxxxxxx" class="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100">
             </div>
-            <button class="rounded-xl bg-brand-700 px-5 py-3 font-black text-white hover:bg-brand-800 sm:col-span-2">Lacak Booking</button>
+            <button class="rounded-xl bg-deep-navy px-5 py-3 font-black text-white hover:bg-midnight-navy sm:col-span-2">Lacak Booking</button>
         </form>
 
         @isset($booking)
