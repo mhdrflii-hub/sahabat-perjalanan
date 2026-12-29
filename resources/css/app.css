@@ -1443,3 +1443,16 @@ body:has(.admin-page) .floating-whatsapp { display: none !important; }
     .detail-gallery-main { min-height: 240px; }
     .detail-gallery-main img { width: 100%; height: 100%; object-fit: cover; }
 }
+
+
+/* Mobile audit fixes: gallery visibility and selector specificity */
+.public-site .vehicle-detail-gallery, .public-site .vehicle-gallery-main, .public-site .vehicle-gallery-image { opacity: 1 !important; visibility: visible !important; transform: none !important; }
+.public-site .vehicle-gallery-main { background: linear-gradient(145deg, #eef4fb, #dbe7f4); }
+@media (max-width: 768px) {
+    .public-site .showcase-book-link, .public-site .showcase-detail-link { min-height: 40px; font-size: 13px; }
+    .public-site .showcase-card h3 { white-space: normal; overflow: visible; text-overflow: clip; font-size: 15px; line-height: 1.3; }
+    .public-site .hero-copy p, .public-site .hero-benefit p, .public-site .bento-card p { font-size: 13px; line-height: 1.55; }
+    .public-site .fleet-filters input, .public-site .fleet-filters select { font-size: 16px; }
+    .public-site .contact-card { padding: 20px; }
+    .public-site .vehicle-gallery-main { min-height: 240px; }
+}
