@@ -27,7 +27,7 @@ class BookingTrackingController extends Controller
 
         if (! $booking || $this->normalizePhone($booking->customer_whatsapp) !== $this->normalizePhone($validated['whatsapp'])) {
             return redirect()->route('booking.track')
-                ->withInput($request->only('reference'))
+                ->withInput($request->only('reference', 'whatsapp'))
                 ->with('track_error', 'Data booking tidak ditemukan, periksa nomor booking dan nomor WhatsApp');
         }
 
