@@ -462,6 +462,28 @@ class BookingControllerTest extends TestCase
      * @param  array<string, int|string>  $overrides
      * @return array<string, int|string>
      */
+    public function test_booking_saves_optional_social_and_emergency_contact(): void
+    {
+        $this->travelTo(now()->startOfDay());
+        $this->seed(CarSeeder::class);
+        $car = Car::query()->where('slug', 'avanza-grand-at')->firstOrFail();
+
+        $this->post(route('bookings.store'), $this->bookingData($car, [
+            'customer_instagram' => '@penyewa.uji',
+            'customer_tiktok' => 'https://tiktok.com/@penyewa_uji',
+            'emergency_contact_name' => 'Kakak Penyewa',
+            'emergency_contact_relation' => 'Saudara kandung',
+            'emergency_contact_phone' => '0813 9999 8888',
+        ]))->assertSessionHasNoErrors();
+
+        $booking = Booking::query()->firstOrFail();
+        $this->assertSame('penyewa.uji', $booking->customer_instagram);
+        $this->assertSame('penyewa_uji', $booking->customer_tiktok);
+        $this->assertSame('Kakak Penyewa', $booking->emergency_contact_name);
+        $this->assertSame('Saudara kandung', $booking->emergency_contact_relation);
+        $this->assertSame('6281399998888', $booking->emergency_contact_phone);
+    }
+
     private function bookingData(Car $car, array $overrides = []): array
     {
         return array_merge([

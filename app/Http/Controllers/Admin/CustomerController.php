@@ -24,7 +24,7 @@ class CustomerController extends Controller
             ->latest()->paginate(20)->withQueryString();
         $savedWhatsapp = Customer::query()->pluck('whatsapp')->map(fn ($w) => Customer::normalizeWhatsapp($w))->all();
         $derivedCustomers = Booking::query()
-            ->selectRaw('customer_name, customer_whatsapp, COUNT(*) as bookings_count, MAX(created_at) as last_booking_at')
+            ->selectRaw('customer_name, customer_whatsapp, COUNT(*) as bookings_count, MAX(created_at) as last_booking_at, MAX(customer_instagram) as customer_instagram, MAX(customer_tiktok) as customer_tiktok, MAX(emergency_contact_name) as emergency_contact_name, MAX(emergency_contact_relation) as emergency_contact_relation, MAX(emergency_contact_phone) as emergency_contact_phone')
             ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('customer_name', 'like', "%{$search}%")->orWhere('customer_whatsapp', 'like', "%{$search}%")))
             ->groupBy('customer_name', 'customer_whatsapp')
             ->orderByDesc('last_booking_at')->limit(100)->get()
@@ -37,6 +37,10 @@ class CustomerController extends Controller
     {
         return view('admin.customers.create', ['customer' => new Customer([
             'name' => $request->query('name'), 'whatsapp' => $request->query('whatsapp'),
+            'instagram' => $request->query('instagram'), 'tiktok' => $request->query('tiktok'),
+            'emergency_contact_name' => $request->query('emergency_contact_name'),
+            'emergency_contact_relation' => $request->query('emergency_contact_relation'),
+            'emergency_contact_phone' => $request->query('emergency_contact_phone'),
         ])]);
     }
 
@@ -108,12 +112,23 @@ class CustomerController extends Controller
 
     private function validated(Request $request, ?Customer $customer = null): array
     {
+        $request->merge([
+            'instagram' => Customer::normalizeSocialUsername($request->input('instagram')),
+            'tiktok' => Customer::normalizeSocialUsername($request->input('tiktok')),
+            'emergency_contact_phone' => $request->filled('emergency_contact_phone')
+                ? Customer::normalizeWhatsapp($request->input('emergency_contact_phone')) : null,
+        ]);
         return $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'whatsapp' => ['required', 'string', 'max:30'],
             'email' => ['nullable', 'email', 'max:255'],
             'address' => ['nullable', 'string', 'max:1000'],
             'admin_notes' => ['nullable', 'string', 'max:2000'],
+            'instagram' => ['nullable', 'string', 'max:30', 'regex:/^[A-Za-z0-9._]+$/'],
+            'tiktok' => ['nullable', 'string', 'max:30', 'regex:/^[A-Za-z0-9._]+$/'],
+            'emergency_contact_name' => ['nullable', 'string', 'max:255'],
+            'emergency_contact_relation' => ['nullable', Rule::in(['Saudara kandung', 'Ayah', 'Ibu', 'Suami/Istri', 'Keluarga lainnya'])],
+            'emergency_contact_phone' => ['nullable', 'string', 'max:15', 'regex:/^628\d{8,11}$/'],
         ]);
     }
 

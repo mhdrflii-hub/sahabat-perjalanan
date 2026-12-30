@@ -32,7 +32,12 @@ class BookingService
      *     customer_name: string,
      *     customer_whatsapp: string,
      *     customer_email?: ?string,
-     *     customer_notes?: ?string
+     *     customer_notes?: ?string,
+     *     customer_instagram?: ?string,
+     *     customer_tiktok?: ?string,
+     *     emergency_contact_name?: ?string,
+     *     emergency_contact_relation?: ?string,
+     *     emergency_contact_phone?: ?string
      * } $data
      * @return array{booking: Booking, tracking_token: string}
      */
@@ -89,6 +94,11 @@ class BookingService
                 'customer_whatsapp' => $data['customer_whatsapp'],
                 'customer_email' => $data['customer_email'] ?? null,
                 'customer_notes' => $data['customer_notes'] ?? null,
+                'customer_instagram' => $data['customer_instagram'] ?? null,
+                'customer_tiktok' => $data['customer_tiktok'] ?? null,
+                'emergency_contact_name' => $data['emergency_contact_name'] ?? null,
+                'emergency_contact_relation' => $data['emergency_contact_relation'] ?? null,
+                'emergency_contact_phone' => $data['emergency_contact_phone'] ?? null,
                 'status' => BookingStatus::PendingReview,
                 'total_price' => $calculation['total'],
                 'pricing_snapshot' => [

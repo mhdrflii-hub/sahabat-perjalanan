@@ -1510,3 +1510,6 @@ body:has(.admin-page) .floating-whatsapp { display: none !important; }
 .vehicle-spec-row span { display: block; color: #8a96a5; font-size: 9px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
 .vehicle-spec-row strong { display: block; margin-top: 4px; color: #101c2c; font-size: 13px; overflow-wrap: anywhere; }
 .showcase-card .vehicle-spec-row { margin: 12px 0 4px; }
+
+/* Data penyewa: sosmed & kontak darurat */
+.admin-form-section-title { margin: 18px 0 0; padding-top: 16px; border-top: 1px solid #e6ecf3; color: #263852; font-size: 14px; }

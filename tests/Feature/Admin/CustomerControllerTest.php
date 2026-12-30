@@ -3,6 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use App\Models\Car;
+use App\Models\Customer;
 use App\Models\User;
 use App\Services\BookingService;
 use Database\Seeders\CarSeeder;
@@ -60,5 +61,33 @@ class CustomerControllerTest extends TestCase
             ->assertSee($previousBooking['booking']->reference)
             ->assertSee($latestBooking->reference)
             ->assertSee('Nama Terbaru');
+    }
+
+    public function test_admin_can_save_customer_social_and_emergency_contact(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)->post(route('admin.customers.store'), [
+            'name' => 'Penyewa Uji',
+            'whatsapp' => '081234567890',
+            'instagram' => '@penyewa.uji',
+            'tiktok' => '@penyewa_uji',
+            'emergency_contact_name' => 'Ibu Penyewa',
+            'emergency_contact_relation' => 'Ibu',
+            'emergency_contact_phone' => '0813 9999 8888',
+        ])->assertSessionHasNoErrors();
+
+        $customer = Customer::query()->firstOrFail();
+        $this->assertSame('penyewa.uji', $customer->instagram);
+        $this->assertSame('penyewa_uji', $customer->tiktok);
+        $this->assertSame('Ibu Penyewa', $customer->emergency_contact_name);
+        $this->assertSame('Ibu', $customer->emergency_contact_relation);
+        $this->assertSame('6281399998888', $customer->emergency_contact_phone);
+
+        $this->actingAs($admin)->get(route('admin.customers.show', $customer))
+            ->assertOk()
+            ->assertSee('https://instagram.com/penyewa.uji')
+            ->assertSee('https://tiktok.com/@penyewa_uji')
+            ->assertSee('Ibu Penyewa');
     }
 }

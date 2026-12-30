@@ -29,6 +29,10 @@
                 <p>WhatsApp <strong>{{ $booking->customer_whatsapp }}</strong></p>
                 <p>Email <strong>{{ $booking->customer_email ?: 'Tidak diberikan' }}</strong></p>
                 <p>Catatan pelanggan <strong>{{ $booking->customer_notes ?: 'Tidak ada' }}</strong></p>
+                <p>Instagram <strong>@if($booking->customer_instagram)<a href="https://instagram.com/{{ $booking->customer_instagram }}" target="_blank" rel="noopener">{{ '@'.$booking->customer_instagram }}</a>@else Tidak diberikan @endif</strong></p>
+                <p>TikTok <strong>@if($booking->customer_tiktok)<a href="https://tiktok.com/@{{ $booking->customer_tiktok }}" target="_blank" rel="noopener">{{ '@'.$booking->customer_tiktok }}</a>@else Tidak diberikan @endif</strong></p>
+                <p>Kontak darurat <strong>{{ $booking->emergency_contact_name ?: 'Tidak diberikan' }}@if($booking->emergency_contact_relation) ({{ $booking->emergency_contact_relation }})@endif</strong></p>
+                <p>Nomor kontak darurat <strong>@if($booking->emergency_contact_phone)<a href="https://wa.me/{{ \App\Models\Customer::normalizeWhatsapp($booking->emergency_contact_phone) }}" target="_blank" rel="noopener">{{ $booking->emergency_contact_phone }}</a>@else Tidak diberikan @endif</strong></p>
                 @if ($booking->admin_note_history ?: $booking->admin_note)<p>Riwayat catatan admin <strong class="admin-note-history">{{ $booking->admin_note_history ?: $booking->admin_note }}</strong></p>@endif
                 @if ($booking->service_type === 'self_drive')
                     <p>Persyaratan lepas kunci <strong>Dikonfirmasi saat pengajuan</strong></p>

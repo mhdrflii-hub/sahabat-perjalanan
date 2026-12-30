@@ -45,7 +45,7 @@
                     <td data-label="Nama">{{ $derived->customer_name }}</td>
                     <td data-label="WhatsApp">{{ $derived->customer_whatsapp }}</td>
                     <td data-label="Booking">{{ $derived->bookings_count }}</td>
-                    <td data-label="Tindakan"><div class="admin-row-actions"><a href="{{ route('admin.customers.create', ['name' => $derived->customer_name, 'whatsapp' => $derived->customer_whatsapp]) }}">Simpan sebagai Data Pelanggan</a></div></td>
+                    <td data-label="Tindakan"><div class="admin-row-actions"><a href="{{ route('admin.customers.create', ['name' => $derived->customer_name, 'whatsapp' => $derived->customer_whatsapp, 'instagram' => $derived->customer_instagram, 'tiktok' => $derived->customer_tiktok, 'emergency_contact_name' => $derived->emergency_contact_name, 'emergency_contact_relation' => $derived->emergency_contact_relation, 'emergency_contact_phone' => $derived->emergency_contact_phone]) }}">Simpan sebagai Data Pelanggan</a></div></td>
                 </tr>
             @endforeach
             </tbody>

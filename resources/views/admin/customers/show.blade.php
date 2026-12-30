@@ -9,6 +9,10 @@
     <div><dt>Email</dt><dd>{{ $customer->email ?? '-' }}</dd></div>
     <div><dt>Alamat</dt><dd>{{ $customer->address ?? '-' }}</dd></div>
     <div><dt>Catatan admin</dt><dd>{{ $customer->admin_notes ?? '-' }}</dd></div>
+    <div><dt>Instagram</dt><dd>@if($customer->instagram)<a href="https://instagram.com/{{ $customer->instagram }}" target="_blank" rel="noopener">{{ '@'.$customer->instagram }}</a>@else - @endif</dd></div>
+    <div><dt>TikTok</dt><dd>@if($customer->tiktok)<a href="https://tiktok.com/@{{ $customer->tiktok }}" target="_blank" rel="noopener">{{ '@'.$customer->tiktok }}</a>@else - @endif</dd></div>
+    <div><dt>Kontak darurat</dt><dd>{{ $customer->emergency_contact_name ?? '-' }}@if($customer->emergency_contact_relation) ({{ $customer->emergency_contact_relation }})@endif</dd></div>
+    <div><dt>Nomor kontak darurat</dt><dd>@if($customer->emergency_contact_phone)<a href="https://wa.me/{{ \App\Models\Customer::normalizeWhatsapp($customer->emergency_contact_phone) }}" target="_blank" rel="noopener">{{ $customer->emergency_contact_phone }}</a>@else - @endif</dd></div>
 </dl>
 <div class="admin-row-actions admin-page-actions">
     <a href="{{ route('admin.customers.edit', $customer) }}">Edit Data Pelanggan</a>

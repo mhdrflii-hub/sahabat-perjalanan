@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Customer extends Model
 {
-    protected $fillable = ['name', 'whatsapp', 'email', 'address', 'admin_notes'];
+    protected $fillable = ['name', 'whatsapp', 'email', 'address', 'admin_notes', 'instagram', 'tiktok', 'emergency_contact_name', 'emergency_contact_relation', 'emergency_contact_phone'];
 
     public function documents(): HasMany
     {
@@ -29,6 +29,19 @@ class Customer extends Model
             return '62'.$digits;
         }
         return $digits;
+    }
+
+    public static function normalizeSocialUsername(?string $username): ?string
+    {
+        $value = trim((string) $username);
+        if ($value === '') {
+            return null;
+        }
+        if (preg_match('#(?:instagram\.com|tiktok\.com)/@?([A-Za-z0-9._]+)#i', $value, $m) === 1) {
+            $value = $m[1];
+        }
+        $value = ltrim($value, '@');
+        return $value === '' ? null : $value;
     }
 
     /** @return array<int, string> */
