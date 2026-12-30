@@ -36,7 +36,7 @@ return new class extends Migration
             ['Expander AT', 'expander-at', 600000, 3900000, 9000000, 7, 'Bensin', 'Matic', false],
             ['Rush AT', 'rush-at', 600000, 3900000, 10000000, 7, 'Bensin', 'Matic', false],
             ['Stargaizer AT', 'stargaizer-at', 650000, 4250000, 10000000, 7, 'Bensin', 'Matic', false],
-            ['Reeborn AT', 'reeborn-at', 800000, 5300000, 12150000, 7, 'Bensin', 'Matic', false],
+            ['Reeborn AT', 'reeborn-at', 800000, 5300000, 13500000, 7, 'Diesel', 'Matic', false],
             ['Fortuner TRD AT', 'fortuner-trd-at', 1300000, 8800000, 18000000, 7, 'Diesel', 'Matic', false],
             ['Fortuner GR AT', 'fortuner-gr-at', 1500000, 10200000, 23000000, 7, 'Diesel', 'Matic', false],
             ['Pajero New AT', 'pajero-new-at', 1500000, 10200000, 22500000, 7, 'Diesel', 'Matic', false],
@@ -48,7 +48,7 @@ return new class extends Migration
             ['Veloz', 'veloz', 650000, 3600000, 10000000, 7, 'Bensin', 'Matic', true],
             ['Innova Zenix', 'innova-zenix', 1500000, 9000000, 18000000, 7, 'Hybrid', 'Matic', true],
             ['Camry', 'camry', 1500000, 9000000, 23000000, 5, 'Bensin', 'Matic', true],
-            ['Hiace', 'hiace', null, null, 23000000, 15, 'Diesel', 'Manual', true],
+            ['Hiace', 'hiace', null, null, null, 15, 'Diesel', 'Manual', true],
         ];
 
         $now = now();

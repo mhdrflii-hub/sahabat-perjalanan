@@ -31,7 +31,7 @@ class FleetPricingSyncTest extends TestCase
         $this->assertSame('Manual', $hiace->transmission);
         $this->assertNull($hiace->pricing->daily_price);
         $this->assertNull($hiace->pricing->weekly_price);
-        $this->assertSame(23000000, $hiace->pricing->monthly_price);
+        $this->assertNull($hiace->pricing->monthly_price);
 
         $alphard = Car::query()->with('pricing')->where('slug', 'alphard-g')->firstOrFail();
         $this->assertSame(45000000, $alphard->pricing->monthly_price);
