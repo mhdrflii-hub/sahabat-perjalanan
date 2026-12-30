@@ -75,14 +75,15 @@
                     @else
                         <p>Informasi teknis kendaraan ini belum tersedia. Hubungi admin untuk memastikan detail kendaraan dan ketersediaan sesuai tanggal perjalanan Anda.</p>
                     @endif
-                    @if ($car->category || $car->make || $car->model || $car->year || $car->transmission || $car->passenger_capacity || $car->luggage_capacity)
+                    @if ($car->category || $car->make || $car->model || $car->year || $car->transmission || $car->fuel_type || $car->passenger_capacity || $car->luggage_capacity)
                         <div class="spec-list">
                             @if ($car->category)<span>Kategori<strong>{{ $car->category->name }}</strong></span>@endif
                             @if ($car->make)<span>Merek <strong>{{ $car->make }}</strong></span>@endif
                             @if ($car->model)<span>Tipe <strong>{{ $car->model }}</strong></span>@endif
                             @if ($car->year)<span>Tahun <strong>{{ $car->year }}</strong></span>@endif
+                            @if ($car->passenger_capacity)<span>Kapasitas Kursi <strong>{{ $car->passenger_capacity }} Kursi</strong></span>@endif
+                            @if ($car->fuel_type)<span>Jenis Bahan Bakar <strong>{{ $car->fuel_type }}</strong></span>@endif
                             @if ($car->transmission)<span>Transmisi <strong>{{ $car->transmission }}</strong></span>@endif
-                            @if ($car->passenger_capacity)<span>Kapasitas <strong>{{ $car->passenger_capacity }} penumpang</strong></span>@endif
                             @if ($car->luggage_capacity)<span>Bagasi <strong>{{ $car->luggage_capacity }}</strong></span>@endif
                         </div>
                     @endif

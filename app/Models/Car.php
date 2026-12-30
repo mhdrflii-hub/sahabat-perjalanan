@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'model',
     'year',
     'transmission',
+    'fuel_type',
     'passenger_capacity',
     'luggage_capacity',
     'description',

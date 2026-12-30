@@ -1466,3 +1466,47 @@ body:has(.admin-page) .floating-whatsapp { display: none !important; }
 @media (max-width: 768px) {
     .public-site .booking-price-estimate { position: static; max-height: none; overflow: visible; box-shadow: none; }
 }
+
+
+/* Data Pelanggan admin + label kolom tabel di HP */
+.admin-page-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+.admin-page-heading h1 { margin: 0; }
+.admin-inline-search { display: flex; gap: 10px; margin: 20px 0; }
+.admin-inline-search input { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 10px 12px; border: 1px solid #dfe6ef; border-radius: 8px; color: #364861; background: #fff; }
+.admin-section-title { margin: 34px 0 14px; color: #172944; font-size: 20px; }
+.admin-detail-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 22px 0; }
+.admin-detail-list > div { padding: 14px 16px; border: 1px solid #e6ecf3; border-radius: 12px; background: #fff; overflow-wrap: anywhere; }
+.admin-detail-list dt { color: #78869a; font-size: 10px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.admin-detail-list dd { margin: 6px 0 0; color: #263852; font-size: 13px; font-weight: 600; }
+.admin-upload-form { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 20px; }
+.admin-upload-form select, .admin-upload-form input[type=file] { min-height: 44px; max-width: 100%; padding: 9px 10px; border: 1px solid #dfe6ef; border-radius: 8px; color: #364861; background: #fff; }
+.admin-upload-form input[type=file] { flex: 1 1 220px; min-width: 0; }
+.admin-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.admin-row-actions form { margin: 0; }
+.admin-row-actions a, .admin-row-actions button { display: inline-flex; align-items: center; justify-content: center; min-height: 38px; padding: 8px 12px; border: 1px solid #dce4ee; border-radius: 8px; color: #3d76c4; background: #fff; font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: none; }
+.admin-row-actions button { color: #a43c45; }
+.admin-page-actions { margin: 4px 0 8px; }
+@media (max-width: 768px) {
+    .admin-page-heading .button { width: 100%; min-height: 46px; }
+    .admin-inline-search { flex-wrap: wrap; }
+    .admin-inline-search input { flex-basis: 100%; font-size: 16px; }
+    .admin-inline-search .button { width: 100%; min-height: 46px; }
+    .admin-detail-list { grid-template-columns: 1fr; }
+    .admin-upload-form select, .admin-upload-form input[type=file], .admin-upload-form .button { flex: 1 1 100%; width: 100%; min-height: 46px; font-size: 16px; }
+    .admin-table td[data-label] { display: grid; grid-template-columns: 110px minmax(0, 1fr); align-items: center; gap: 12px; }
+    .admin-table td[data-label]::before { content: attr(data-label); color: #78869a; font-size: 10px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+    .admin-table td[data-label="Tindakan"] { grid-template-columns: 1fr; }
+    .admin-table td[data-label="Tindakan"]::before { display: none; }
+    .admin-row-actions a, .admin-row-actions button { min-height: 44px; padding: 10px 14px; font-size: 13px; }
+    .admin-row-actions form { display: contents; }
+}
+
+/* Spesifikasi armada: kursi / BBM / transmisi */
+.vehicle-spec-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 14px 0 16px; padding: 12px 0; border-top: 1px solid #e6e9ec; border-bottom: 1px solid #e6e9ec; }
+.vehicle-spec-row > div { min-width: 0; padding: 0 12px; text-align: center; }
+.vehicle-spec-row > div:first-child { padding-left: 0; text-align: left; }
+.vehicle-spec-row > div:last-child { padding-right: 0; text-align: right; }
+.vehicle-spec-row > div + div { border-left: 1px solid #e6e9ec; }
+.vehicle-spec-row span { display: block; color: #8a96a5; font-size: 9px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.vehicle-spec-row strong { display: block; margin-top: 4px; color: #101c2c; font-size: 13px; overflow-wrap: anywhere; }
+.showcase-card .vehicle-spec-row { margin: 12px 0 4px; }

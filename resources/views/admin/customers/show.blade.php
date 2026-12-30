@@ -2,33 +2,61 @@
 @section('title', 'Detail Data Pelanggan')
 @section('content')
 <h1>{{ $customer->name }}</h1>
-@if(session('status'))<p>{{ session('status') }}</p>@endif
-@if($errors->any())<div><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
-<dl>
-<dt>Nomor WhatsApp</dt><dd>{{ $customer->whatsapp }}</dd>
-<dt>Email</dt><dd>{{ $customer->email ?? '-' }}</dd>
-<dt>Alamat</dt><dd>{{ $customer->address ?? '-' }}</dd>
-<dt>Catatan admin</dt><dd>{{ $customer->admin_notes ?? '-' }}</dd>
+@if(session('status'))<p class="success-message">{{ session('status') }}</p>@endif
+@if($errors->any())<div class="form-error"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
+<dl class="admin-detail-list">
+    <div><dt>Nomor WhatsApp</dt><dd>{{ $customer->whatsapp }}</dd></div>
+    <div><dt>Email</dt><dd>{{ $customer->email ?? '-' }}</dd></div>
+    <div><dt>Alamat</dt><dd>{{ $customer->address ?? '-' }}</dd></div>
+    <div><dt>Catatan admin</dt><dd>{{ $customer->admin_notes ?? '-' }}</dd></div>
 </dl>
-<p><a href="{{ route('admin.customers.edit', $customer) }}">Edit Data Pelanggan</a></p><form method="POST" action="{{ route('admin.customers.destroy', $customer) }}" onsubmit="return confirm('Hapus pelanggan ini? Dokumen privatnya ikut dihapus permanen. Booking terkait tetap tersimpan tanpa tautan pelanggan.')">@csrf @method('DELETE')<button type="submit">Hapus Pelanggan</button></form>
-<h2>Dokumen Pelanggan</h2>
+<div class="admin-row-actions admin-page-actions">
+    <a href="{{ route('admin.customers.edit', $customer) }}">Edit Data Pelanggan</a>
+    <form method="POST" action="{{ route('admin.customers.destroy', $customer) }}" onsubmit="return confirm('Hapus pelanggan ini? Dokumen privatnya ikut dihapus permanen. Booking terkait tetap tersimpan tanpa tautan pelanggan.')">@csrf @method('DELETE')<button type="submit">Hapus Pelanggan</button></form>
+</div>
+<h2 class="admin-section-title">Dokumen Pelanggan</h2>
 <p>Dokumen disimpan privat dan hanya dapat dibuka admin yang login.</p>
-<form method="POST" action="{{ route('admin.customers.documents.store', $customer) }}" enctype="multipart/form-data" style="display:flex;gap:.5rem;flex-wrap:wrap;margin:1rem 0">
-@csrf
-<select name="document_type" required><option value="KTP">KTP</option><option value="KK">KK</option><option value="SIM">SIM</option><option value="Lainnya">Dokumen lain</option></select>
-<input type="file" name="documents[]" accept="image/jpeg,image/png,image/webp,application/pdf" multiple required>
-<button type="submit">Upload Dokumen</button>
+<form method="POST" action="{{ route('admin.customers.documents.store', $customer) }}" enctype="multipart/form-data" class="admin-upload-form">
+    @csrf
+    <select name="document_type" required aria-label="Jenis dokumen"><option value="KTP">KTP</option><option value="KK">KK</option><option value="SIM">SIM</option><option value="Lainnya">Dokumen lain</option></select>
+    <input type="file" name="documents[]" accept="image/jpeg,image/png,image/webp,application/pdf" multiple required aria-label="File dokumen">
+    <button class="button button-dark" type="submit">Upload Dokumen</button>
 </form>
-<table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left">Jenis</th><th style="text-align:left">File</th><th style="text-align:left">Diunggah</th><th></th></tr></thead><tbody>
-@forelse($customer->documents as $document)
-<tr><td>{{ $document->document_type }}</td><td><a href="{{ route('admin.customers.documents.show', [$customer, $document]) }}" target="_blank" rel="noopener">{{ $document->original_name }}</a></td><td>{{ $document->created_at->format('d/m/Y H:i') }}</td><td><form method="POST" action="{{ route('admin.customers.documents.destroy', [$customer, $document]) }}" onsubmit="return confirm('Hapus dokumen ini?')">@csrf @method('DELETE')<button type="submit">Hapus</button></form></td></tr>
-@empty<tr><td colspan="4">Belum ada dokumen.</td></tr>@endforelse
-</tbody></table>
-<h2 style="margin-top:2rem">Riwayat Booking</h2>
-<table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left">Nomor</th><th style="text-align:left">Mobil</th><th style="text-align:left">Tanggal</th><th style="text-align:left">Status</th><th></th></tr></thead><tbody>
-@forelse($bookings as $booking)
-<tr><td>{{ $booking->reference }}</td><td>{{ $booking->car?->name ?? '-' }}</td><td>{{ $booking->pickup_date->format('d/m/Y') }}</td><td>{{ $booking->status->label() }}</td><td><a href="{{ route('admin.bookings.show', $booking) }}">Detail Booking</a></td></tr>
-@empty<tr><td colspan="5">Belum ada booking yang cocok.</td></tr>@endforelse
-</tbody></table>
+<div class="admin-table-wrap">
+    <table class="admin-table">
+        <thead><tr><th>Jenis</th><th>File</th><th>Diunggah</th><th>Tindakan</th></tr></thead>
+        <tbody>
+        @forelse($customer->documents as $document)
+            <tr>
+                <td data-label="Jenis">{{ $document->document_type }}</td>
+                <td data-label="File"><a href="{{ route('admin.customers.documents.show', [$customer, $document]) }}" target="_blank" rel="noopener">{{ $document->original_name }}</a></td>
+                <td data-label="Diunggah">{{ $document->created_at->format('d/m/Y H:i') }}</td>
+                <td data-label="Tindakan"><div class="admin-row-actions"><form method="POST" action="{{ route('admin.customers.documents.destroy', [$customer, $document]) }}" onsubmit="return confirm('Hapus dokumen ini?')">@csrf @method('DELETE')<button type="submit">Hapus</button></form></div></td>
+            </tr>
+        @empty
+            <tr><td colspan="4">Belum ada dokumen.</td></tr>
+        @endforelse
+        </tbody>
+    </table>
+</div>
+<h2 class="admin-section-title">Riwayat Booking</h2>
+<div class="admin-table-wrap">
+    <table class="admin-table">
+        <thead><tr><th>Nomor</th><th>Mobil</th><th>Tanggal</th><th>Status</th><th>Tindakan</th></tr></thead>
+        <tbody>
+        @forelse($bookings as $booking)
+            <tr>
+                <td data-label="Nomor">{{ $booking->reference }}</td>
+                <td data-label="Mobil">{{ $booking->car?->name ?? '-' }}</td>
+                <td data-label="Tanggal">{{ $booking->pickup_date->format('d/m/Y') }}</td>
+                <td data-label="Status">{{ $booking->status->label() }}</td>
+                <td data-label="Tindakan"><div class="admin-row-actions"><a href="{{ route('admin.bookings.show', $booking) }}">Detail Booking</a></div></td>
+            </tr>
+        @empty
+            <tr><td colspan="5">Belum ada booking yang cocok.</td></tr>
+        @endforelse
+        </tbody>
+    </table>
+</div>
 {{ $bookings->links() }}
 @endsection

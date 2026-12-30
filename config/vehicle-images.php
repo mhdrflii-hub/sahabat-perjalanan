@@ -19,5 +19,13 @@ return [
         'fortuner-gr-at' => 'images/armada/fortuner gr at.png',
         'pajero-new-at' => 'images/armada/pajero new at.png',
         'alphard-g' => 'images/armada/alphard g.png',
+        'sigra' => 'images/armada/sigra.jpg',
+        'new-agya' => 'images/armada/new-agya.jpg',
+        'ertiga-hybrid' => 'images/armada/ertiga-hybrid.jpg',
+        'honda-mobilio' => 'images/armada/honda-mobilio.jpg',
+        'veloz' => 'images/armada/veloz.jpg',
+        'innova-zenix' => 'images/armada/innova-zenix.jpg',
+        'camry' => 'images/armada/camry.jpg',
+        'hiace' => 'images/armada/hiace.jpg',
     ],
 ];

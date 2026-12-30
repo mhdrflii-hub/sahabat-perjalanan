@@ -1,31 +1,55 @@
 @extends('layouts.admin')
 @section('title', 'Data Pelanggan')
 @section('content')
-<div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center">
-<h1>Data Pelanggan</h1>
-<a href="{{ route('admin.customers.create') }}">+ Tambah Pelanggan Manual</a>
+<div class="admin-page-heading">
+    <h1>Data Pelanggan</h1>
+    <a class="button button-gold" href="{{ route('admin.customers.create') }}">+ Tambah Pelanggan Manual</a>
 </div>
-@if(session('status'))<p>{{ session('status') }}</p>@endif
-<form method="GET" action="{{ route('admin.customers.index') }}" style="margin:1rem 0;display:flex;gap:.5rem">
-<input type="search" name="q" value="{{ $search }}" placeholder="Cari nama atau nomor WhatsApp" style="flex:1;padding:.6rem">
-<button type="submit">Cari</button>
+@if(session('status'))<p class="success-message">{{ session('status') }}</p>@endif
+<form method="GET" action="{{ route('admin.customers.index') }}" class="admin-inline-search">
+    <input type="search" name="q" value="{{ $search }}" placeholder="Cari nama atau nomor WhatsApp" aria-label="Cari nama atau nomor WhatsApp">
+    <button class="button button-dark" type="submit">Cari</button>
 </form>
-<table style="width:100%;border-collapse:collapse">
-<thead><tr><th style="text-align:left">Nama</th><th style="text-align:left">WhatsApp</th><th style="text-align:left">Email</th><th>Booking</th><th>Dokumen</th><th></th></tr></thead>
-<tbody>
-@forelse($customers as $customer)
-<tr><td>{{ $customer->name }}</td><td>{{ $customer->whatsapp }}</td><td>{{ $customer->email ?? '-' }}</td><td>{{ $customer->bookings_count }}</td><td>{{ $customer->documents_count }}</td><td><a href="{{ route('admin.customers.show', $customer) }}">Detail</a> · <a href="{{ route('admin.customers.edit', $customer) }}">Edit</a> <form method="POST" action="{{ route('admin.customers.destroy', $customer) }}" style="display:inline" onsubmit="return confirm('Hapus pelanggan ini? Dokumen privatnya ikut dihapus permanen. Booking terkait tetap tersimpan tanpa tautan pelanggan.')">@csrf @method('DELETE')<button type="submit">Hapus</button></form></td></tr>
-@empty
-<tr><td colspan="6">Belum ada data pelanggan manual.</td></tr>
-@endforelse
-</tbody></table>
+<div class="admin-table-wrap">
+    <table class="admin-table">
+        <thead><tr><th>Nama</th><th>WhatsApp</th><th>Email</th><th>Booking</th><th>Dokumen</th><th>Tindakan</th></tr></thead>
+        <tbody>
+        @forelse($customers as $customer)
+            <tr>
+                <td data-label="Nama">{{ $customer->name }}</td>
+                <td data-label="WhatsApp">{{ $customer->whatsapp }}</td>
+                <td data-label="Email">{{ $customer->email ?? '-' }}</td>
+                <td data-label="Booking">{{ $customer->bookings_count }}</td>
+                <td data-label="Dokumen">{{ $customer->documents_count }}</td>
+                <td data-label="Tindakan"><div class="admin-row-actions">
+                    <a href="{{ route('admin.customers.show', $customer) }}">Detail</a>
+                    <a href="{{ route('admin.customers.edit', $customer) }}">Edit</a>
+                    <form method="POST" action="{{ route('admin.customers.destroy', $customer) }}" onsubmit="return confirm('Hapus pelanggan ini? Dokumen privatnya ikut dihapus permanen. Booking terkait tetap tersimpan tanpa tautan pelanggan.')">@csrf @method('DELETE')<button type="submit">Hapus</button></form>
+                </div></td>
+            </tr>
+        @empty
+            <tr><td colspan="6">Belum ada data pelanggan manual.</td></tr>
+        @endforelse
+        </tbody>
+    </table>
+</div>
 {{ $customers->links() }}
 @if($derivedCustomers->isNotEmpty())
-<h2 style="margin-top:2rem">Pelanggan dari Booking (belum tersimpan)</h2>
-<table style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left">Nama</th><th style="text-align:left">WhatsApp</th><th>Booking</th><th></th></tr></thead><tbody>
-@foreach($derivedCustomers as $derived)
-<tr><td>{{ $derived->customer_name }}</td><td>{{ $derived->customer_whatsapp }}</td><td>{{ $derived->bookings_count }}</td><td><a href="{{ route('admin.customers.create', ['name' => $derived->customer_name, 'whatsapp' => $derived->customer_whatsapp]) }}">Simpan sebagai Data Pelanggan</a></td></tr>
-@endforeach
-</tbody></table>
+    <h2 class="admin-section-title">Pelanggan dari Booking (belum tersimpan)</h2>
+    <div class="admin-table-wrap">
+        <table class="admin-table">
+            <thead><tr><th>Nama</th><th>WhatsApp</th><th>Booking</th><th>Tindakan</th></tr></thead>
+            <tbody>
+            @foreach($derivedCustomers as $derived)
+                <tr>
+                    <td data-label="Nama">{{ $derived->customer_name }}</td>
+                    <td data-label="WhatsApp">{{ $derived->customer_whatsapp }}</td>
+                    <td data-label="Booking">{{ $derived->bookings_count }}</td>
+                    <td data-label="Tindakan"><div class="admin-row-actions"><a href="{{ route('admin.customers.create', ['name' => $derived->customer_name, 'whatsapp' => $derived->customer_whatsapp]) }}">Simpan sebagai Data Pelanggan</a></div></td>
+                </tr>
+            @endforeach
+            </tbody>
+        </table>
+    </div>
 @endif
 @endsection

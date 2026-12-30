@@ -42,9 +42,7 @@
                         <div class="vehicle-info">
                             <h3>{{ $car->name }}</h3>
                             <p class="vehicle-type">{{ $car->category?->name ?? 'Kendaraan' }} · {{ in_array('self_drive', $availableBookingServices[$car->id] ?? [], true) ? 'Harga lepas kunci' : (in_array('with_driver', $availableBookingServices[$car->id] ?? [], true) ? 'Harga dengan Driver' : 'Tarif belum tersedia') }}</p>
-                            @if ($car->transmission)
-                                <p class="vehicle-type">Transmisi {{ $car->transmission }}</p>
-                            @endif
+                            @include('vehicles.partials.spec-row', ['car' => $car])
                             @if (in_array('self_drive', $availableBookingServices[$car->id] ?? [], true) && $car->pricing?->daily_price !== null)
                                 <p class="starting-price">Mulai <strong>Rp{{ number_format($car->pricing->daily_price, 0, ',', '.') }}</strong><span> / hari</span></p>
                             @elseif (in_array('self_drive', $availableBookingServices[$car->id] ?? [], true) && $car->pricing?->weekly_price !== null)

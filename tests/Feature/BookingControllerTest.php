@@ -50,6 +50,11 @@ class BookingControllerTest extends TestCase
     {
         $this->seed(CarSeeder::class);
         $car = Car::query()->where('slug', 'alphard-g')->firstOrFail();
+        $car->pricing()->update([
+            'daily_price' => null,
+            'weekly_price' => null,
+            'monthly_price' => null,
+        ]);
 
         $this->get(route('bookings.create', $car))
             ->assertRedirectToRoute('vehicles.show', $car);

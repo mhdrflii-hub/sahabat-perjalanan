@@ -113,6 +113,7 @@
                                         <p class="showcase-quote">Hubungi Admin</p>
                                     @endif
                                 </div>
+                                @include('vehicles.partials.spec-row', ['car' => $car])
                                 <div class="showcase-card-actions">
                                     <a class="showcase-detail-link" href="{{ route('vehicles.show', $car) }}">Lihat Detail <svg class="icon icon-small" aria-hidden="true"><use href="#icon-arrow"></use></svg></a>
                                     @if (in_array('self_drive', $availableBookingServices[$car->id] ?? [], true) || in_array('with_driver', $availableBookingServices[$car->id] ?? [], true))

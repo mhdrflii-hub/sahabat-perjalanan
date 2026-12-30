@@ -60,7 +60,7 @@ class VehicleControllerTest extends TestCase
             ->assertSee('src="'.asset('images/armada/alphard g.png').'"', false)
             ->assertSee('src="'.asset('images/armada/pajero new at.png').'"', false)
             ->assertSee('src="'.asset('images/armada/fortuner gr at.png').'"', false)
-            ->assertDontSee('href="'.route('bookings.create', Car::query()->where('slug', 'alphard-g')->firstOrFail()).'"', false)
+            ->assertSee('href="'.route('bookings.create', Car::query()->where('slug', 'alphard-g')->firstOrFail()).'"', false)
             ->assertSee('href="'.route('bookings.create', Car::query()->where('slug', 'pajero-new-at')->firstOrFail()).'"', false)
             ->assertDontSee('href="'.route('admin.login').'"', false);
     }
@@ -87,6 +87,14 @@ class VehicleControllerTest extends TestCase
             'fortuner-gr-at' => 'images/armada/fortuner gr at.png',
             'pajero-new-at' => 'images/armada/pajero new at.png',
             'alphard-g' => 'images/armada/alphard g.png',
+            'sigra' => 'images/armada/sigra.jpg',
+            'new-agya' => 'images/armada/new-agya.jpg',
+            'ertiga-hybrid' => 'images/armada/ertiga-hybrid.jpg',
+            'honda-mobilio' => 'images/armada/honda-mobilio.jpg',
+            'veloz' => 'images/armada/veloz.jpg',
+            'innova-zenix' => 'images/armada/innova-zenix.jpg',
+            'camry' => 'images/armada/camry.jpg',
+            'hiace' => 'images/armada/hiace.jpg',
         ];
 
         $response
@@ -94,7 +102,11 @@ class VehicleControllerTest extends TestCase
             ->assertSee('Avanza Grand AT')
             ->assertSee('Alphard G')
             ->assertSee('Rp400.000')
-            ->assertSee('Hubungi Admin untuk Informasi Harga')
+            ->assertSee('Kursi')
+            ->assertSee('BBM')
+            ->assertSee('Transmisi')
+            ->assertSee('Innova Zenix')
+            ->assertSee('Hiace')
             ->assertDontSee('ILUSTRASI AI')
             ->assertDontSee('ILUSTRASI SEMENTARA')
             ->assertDontSee('vehicle-image-badge', false)
@@ -162,7 +174,10 @@ class VehicleControllerTest extends TestCase
             ->assertSee('Avanza')
             ->assertSee('2024')
             ->assertSee('Automatic')
-            ->assertSee('7 penumpang')
+            ->assertSee('Kapasitas Kursi')
+            ->assertSee('7 Kursi')
+            ->assertSee('Jenis Bahan Bakar')
+            ->assertSee('Bensin')
             ->assertSee('Bagasi')
             ->assertSee('Keterangan kendaraan dari data armada.')
             ->assertSee('AC')
@@ -178,7 +193,9 @@ class VehicleControllerTest extends TestCase
             ->assertOk()
             ->assertSee('Informasi teknis kendaraan ini belum tersedia. Hubungi admin untuk memastikan detail kendaraan dan ketersediaan sesuai tanggal perjalanan Anda.')
             ->assertDontSee('Kategori')
-            ->assertDontSee('Transmisi');
+            ->assertSee('Kapasitas Kursi')
+            ->assertSee('Jenis Bahan Bakar')
+            ->assertSee('Transmisi');
     }
 
     public function test_vehicle_detail_links_to_selected_booking_form_and_whatsapp(): void
@@ -207,6 +224,7 @@ class VehicleControllerTest extends TestCase
         $this->get(route('vehicles.show', $car))
             ->assertOk()
             ->assertSee('Alphard G')
+            ->assertSee('Rp45.000.000')
             ->assertSee('Hubungi Admin untuk Informasi Harga')
             ->assertSee('vehicle-gallery-main-alphard', false)
             ->assertSee('src="'.asset('images/armada/alphard g.png').'"', false)
@@ -214,7 +232,7 @@ class VehicleControllerTest extends TestCase
             ->assertDontSee('ILUSTRASI AI')
             ->assertDontSee('ILUSTRASI SEMENTARA')
             ->assertDontSee('vehicle-image-badge', false)
-            ->assertDontSee('href="'.route('bookings.create', $car).'"', false)
+            ->assertSee('href="'.route('bookings.create', $car).'"', false)
             ->assertDontSee('Rp0');
     }
 

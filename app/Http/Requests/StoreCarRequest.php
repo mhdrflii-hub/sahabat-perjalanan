@@ -22,6 +22,7 @@ class StoreCarRequest extends FormRequest
             'model' => ['nullable', 'string', 'max:100'],
             'year' => ['nullable', 'integer', 'min:1900', 'max:'.(now()->year + 1)],
             'transmission' => ['nullable', 'string', 'max:30'],
+            'fuel_type' => ['nullable', 'string', 'max:30'],
             'passenger_capacity' => ['nullable', 'integer', 'min:1', 'max:50'],
             'luggage_capacity' => ['nullable', 'integer', 'min:0', 'max:50'],
             'unit_count' => ['sometimes', 'required', 'integer', 'min:1', 'max:100'],
