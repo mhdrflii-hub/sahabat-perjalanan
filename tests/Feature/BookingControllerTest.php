@@ -8,6 +8,8 @@ use App\Models\Car;
 use App\Models\Customer;
 use App\Models\CarMaintenancePeriod;
 use App\Models\User;
+use App\Enums\PaymentStatus;
+use App\Models\Payment;
 use App\Models\Pricing;
 use App\Services\AvailabilityService;
 use App\Services\BookingService;
@@ -664,6 +666,64 @@ class BookingControllerTest extends TestCase
             ->assertDontSee('Jl. Rahasia Pengambilan No. 1')
             ->assertDontSee('Jl. Rahasia Pengembalian No. 2');
     }
+
+    public function test_pickup_date_more_than_one_year_ahead_is_rejected(): void
+    {
+        $this->travelTo(now()->startOfDay());
+        $this->seed(CarSeeder::class);
+        $car = Car::query()->where('slug', 'avanza-grand-at')->firstOrFail();
+        $pickup = today()->addYear()->addDay();
+
+        $this->post(route('bookings.store'), $this->bookingData($car, [
+            'pickup_date' => $pickup->toDateString(),
+            'return_date' => $pickup->addDay()->toDateString(),
+        ]))->assertSessionHasErrors([
+            'pickup_date' => 'Tanggal pengambilan maksimal 1 tahun dari hari ini. Untuk jadwal lebih jauh, silakan hubungi admin.',
+        ]);
+        $this->assertDatabaseCount('bookings', 0);
+
+        $this->getJson(route('bookings.estimate', [
+            'car_id' => $car->id,
+            'service_type' => 'self_drive',
+            'pickup_date' => $pickup->toDateString(),
+            'return_date' => $pickup->addDay()->toDateString(),
+        ]))->assertUnprocessable()->assertJsonValidationErrors('pickup_date');
+    }
+
+    public function test_payment_label_uses_latest_payment_and_expired_hold_is_not_contradictory(): void
+    {
+        $this->seed(CarSeeder::class);
+        $car = Car::query()->where('slug', 'avanza-grand-at')->firstOrFail();
+        $booking = app(BookingService::class)->create($this->bookingData($car))['booking'];
+        Payment::query()->create(['booking_id' => $booking->id, 'amount' => 400000, 'status' => PaymentStatus::Rejected]);
+        Payment::query()->create(['booking_id' => $booking->id, 'amount' => 400000, 'status' => PaymentStatus::Pending]);
+
+        // Relasi dimuat urutan lama -> baru; label harus dari yang terbaru.
+        $loaded = Booking::query()->with('payments')->findOrFail($booking->id);
+        $this->assertSame('Menunggu verifikasi pembayaran', $loaded->customerPaymentStatusLabel());
+
+        $booking->update(['expires_at' => now()->subMinute()]);
+        $expired = Booking::query()->with('payments')->findOrFail($booking->id);
+        $this->assertSame('Tidak ada pembayaran yang perlu dilakukan', $expired->customerPaymentStatusLabel());
+    }
+
+    public function test_submit_for_car_deactivated_mid_form_redirects_to_fleet_with_input_preserved(): void
+    {
+        $this->seed(CarSeeder::class);
+        $car = Car::query()->where('slug', 'avanza-grand-at')->firstOrFail();
+        $car->update(['is_active' => false]);
+
+        $this->post(route('bookings.store'), $this->bookingData($car))
+            ->assertRedirectToRoute('vehicles.index')
+            ->assertSessionHas('booking_error')
+            ->assertSessionHasInput('customer_name', 'Pelanggan Uji');
+        $this->assertDatabaseCount('bookings', 0);
+
+        $this->get(route('bookings.create', $car))
+            ->assertRedirectToRoute('vehicles.index')
+            ->assertSessionHas('booking_error');
+    }
+
 
     private function bookingData(Car $car, array $overrides = []): array
     {

@@ -104,6 +104,12 @@ class BookingService
             $pickupDate = Carbon::parse($data['pickup_date'])->startOfDay();
             $returnDate = Carbon::parse($data['return_date'])->startOfDay();
 
+            if ($pickupDate->gt(today()->addYear())) {
+                throw ValidationException::withMessages([
+                    'pickup_date' => 'Tanggal pengambilan maksimal 1 tahun dari hari ini. Untuk jadwal lebih jauh, silakan hubungi admin.',
+                ]);
+            }
+
             if ($pickupDate->diffInDays($returnDate) > 365) {
                 throw ValidationException::withMessages([
                     'return_date' => 'Durasi sewa tidak boleh melebihi 365 hari.',

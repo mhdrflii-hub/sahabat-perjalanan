@@ -4,6 +4,7 @@ namespace Tests\Feature\Admin;
 
 use App\Enums\BookingStatus;
 use App\Models\Car;
+use App\Models\ActivityLog;
 use App\Models\Driver;
 use App\Models\Pricing;
 use App\Models\User;
@@ -131,5 +132,49 @@ class DriverControllerTest extends TestCase
             'id' => $driver->id,
             'whatsapp' => '081234567890',
         ]);
+    }
+
+    public function test_making_assigned_driver_unavailable_warns_and_activity_log_redacts_pii(): void
+    {
+        $this->travelTo(now()->startOfDay());
+        $this->seed(CarSeeder::class);
+        $driver = Driver::query()->create([
+            'name' => 'Budi Berjadwal',
+            'whatsapp' => '081234567890',
+            'license_number' => 'SIM-RAHASIA-123',
+            'availability_status' => 'available',
+            'admin_notes' => 'Catatan rahasia',
+        ]);
+        $car = Car::query()->where('slug', 'avanza-grand-at')->firstOrFail();
+        Pricing::query()->where('car_id', $car->id)->update(['driver_daily_price' => 500000]);
+        $booking = app(BookingService::class)->create([
+            'car_id' => $car->id,
+            'service_type' => 'with_driver',
+            'pickup_date' => today()->addDay()->toDateString(),
+            'return_date' => today()->addDays(2)->toDateString(),
+            'pickup_location' => 'Sawangan, Depok',
+            'return_location' => 'Sawangan, Depok',
+            'customer_name' => 'Pelanggan Uji',
+            'customer_whatsapp' => '081234567890',
+        ])['booking'];
+        $booking->update(['status' => BookingStatus::Confirmed, 'driver_id' => $driver->id]);
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)
+            ->put(route('admin.drivers.update', $driver), [
+                'name' => $driver->name,
+                'whatsapp' => $driver->whatsapp,
+                'license_number' => $driver->license_number,
+                'availability_status' => 'unavailable',
+                'admin_notes' => $driver->admin_notes,
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('status', fn (string $status): bool => str_contains($status, 'masih ditugaskan pada 1 booking'));
+
+        $log = ActivityLog::query()->where('event', 'driver.updated')->latest('id')->firstOrFail();
+        $encoded = json_encode($log->properties);
+        $this->assertStringNotContainsString('SIM-RAHASIA-123', $encoded);
+        $this->assertStringNotContainsString('081234567890', $encoded);
+        $this->assertStringNotContainsString('Catatan rahasia', $encoded);
     }
 }

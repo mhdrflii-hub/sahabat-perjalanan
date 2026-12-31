@@ -24,8 +24,8 @@
                     <option value="self_drive" @selected($selectedServiceType === 'self_drive') @disabled(! in_array('self_drive', $availableBookingServices, true))>Lepas kunci{{ in_array('self_drive', $availableBookingServices, true) ? '' : ' — tarif belum tersedia' }}</option>
                     <option value="with_driver" @selected($selectedServiceType === 'with_driver') @disabled(! in_array('with_driver', $availableBookingServices, true))>Dengan Driver{{ in_array('with_driver', $availableBookingServices, true) ? '' : ' — tarif belum tersedia' }}</option>
                 </select>
-                <div class="form-row"><div><label for="pickup_date">Tanggal pengambilan *</label><input id="pickup_date" name="pickup_date" type="date" min="{{ now()->toDateString() }}" value="{{ old('pickup_date') }}" required></div>
-                <div><label for="return_date">Tanggal pengembalian *</label><input id="return_date" name="return_date" type="date" min="{{ old('pickup_date', now()->toDateString()) }}" max="{{ today()->addDays(365)->toDateString() }}" value="{{ old('return_date') }}" required></div></div>
+                <div class="form-row"><div><label for="pickup_date">Tanggal pengambilan *</label><input id="pickup_date" name="pickup_date" type="date" min="{{ now()->toDateString() }}" max="{{ today()->addYear()->toDateString() }}" value="{{ old('pickup_date') }}" required></div>
+                <div><label for="return_date">Tanggal pengembalian *</label><input id="return_date" name="return_date" type="date" min="{{ old('pickup_date', now()->toDateString()) }}" max="{{ today()->addYears(2)->toDateString() }}" value="{{ old('return_date') }}" required></div></div>
                 <div class="form-row"><div><label for="pickup_location">Lokasi pengambilan *</label><input id="pickup_location" name="pickup_location" value="{{ old('pickup_location') }}" maxlength="255" required></div>
                 <div><label for="return_location">Lokasi pengembalian *</label><input id="return_location" name="return_location" value="{{ old('return_location') }}" maxlength="255" required></div></div>
             </div>

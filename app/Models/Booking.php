@@ -82,25 +82,33 @@ class Booking extends Model
     /** Label pembayaran yang aman dan jelas untuk pelanggan. */
     public function customerPaymentStatusLabel(): string
     {
+        // Selalu nilai dari pembayaran TERBARU. Relasi yang sudah dimuat
+        // urutannya tidak dijamin, jadi urutkan ulang berdasarkan id.
         $payments = $this->relationLoaded('payments')
-            ? $this->payments
+            ? $this->payments->sortByDesc('id')->values()
             : $this->payments()->latest('id')->get();
 
-        if ($payments->contains(fn ($payment): bool => $payment->status === PaymentStatus::Verified)) {
-            return 'Sudah dibayar (terverifikasi admin)';
+        $latest = $payments->first();
+        $effective = $this->effectiveStatus();
+
+        // Hold kedaluwarsa/ditolak/dibatalkan tidak boleh menampilkan
+        // "menunggu verifikasi" yang kontradiktif, kecuali pembayaran
+        // memang sudah terverifikasi.
+        if (in_array($effective, [BookingStatus::Expired, BookingStatus::Rejected, BookingStatus::Cancelled], true)
+            && $latest?->status !== PaymentStatus::Verified) {
+            return 'Tidak ada pembayaran yang perlu dilakukan';
         }
 
-        $latest = $payments->first();
         if ($latest !== null) {
             return match ($latest->status) {
+                PaymentStatus::Verified => 'Sudah dibayar (terverifikasi admin)',
                 PaymentStatus::Pending => 'Menunggu verifikasi pembayaran',
                 PaymentStatus::Rejected => 'Bukti pembayaran ditolak — hubungi admin',
                 PaymentStatus::Expired => 'Pembayaran kedaluwarsa',
-                PaymentStatus::Verified => 'Sudah dibayar (terverifikasi admin)',
             };
         }
 
-        return match ($this->effectiveStatus()) {
+        return match ($effective) {
             BookingStatus::Confirmed, BookingStatus::Ongoing => 'Belum dibayar — bayar di tempat saat serah terima',
             BookingStatus::PendingReview, BookingStatus::AwaitingPayment, BookingStatus::PaymentVerification => 'Belum dibayar — menunggu konfirmasi admin, bayar di tempat',
             BookingStatus::Completed => 'Selesai — hubungi admin bila ada pertanyaan pembayaran',

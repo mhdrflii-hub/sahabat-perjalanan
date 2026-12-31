@@ -21,10 +21,15 @@ class CategorySeeder extends Seeder
     public function run(): void
     {
         foreach (self::MAP as $name => $slugs) {
-            $category = Category::query()->firstOrCreate(
-                ['slug' => Str::slug($name)],
-                ['name' => $name],
-            );
+            // Nama sama dengan slug berbeda (atau sebaliknya) tidak boleh
+            // crash unique: pakai baris yang sudah ada apa adanya.
+            $slug = Str::slug($name);
+            $category = Category::query()
+                ->where('slug', $slug)
+                ->orWhere('name', $name)
+                ->orderByRaw('CASE WHEN slug = ? THEN 0 ELSE 1 END', [$slug])
+                ->first()
+                ?? Category::query()->create(['name' => $name, 'slug' => $slug]);
             Car::query()->whereIn('slug', $slugs)->update(['category_id' => $category->id]);
         }
     }

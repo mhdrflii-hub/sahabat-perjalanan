@@ -29,7 +29,8 @@ class ActivityLogger
     }
 
     /**
-     * Nilai sensitif (rekening, kata sandi, token) tidak dicatat apa adanya.
+     * Nilai sensitif (rekening, kata sandi, token, nomor SIM/WhatsApp,
+     * catatan admin, dan PII lain) tidak dicatat apa adanya.
      *
      * @param  array<string, mixed>  $properties
      * @return array<string, mixed>
@@ -40,7 +41,7 @@ class ActivityLogger
             if (is_array($value)) {
                 $properties[$key] = $this->redact($value);
             } elseif (is_string($key)
-                && preg_match('/bank_account|password|token|secret/i', $key) === 1
+                && preg_match('/bank|password|token|secret|license_number|whatsapp|admin_notes|phone|email|ktp|sim_|nik|address|proof/i', $key) === 1
                 && $value !== null && $value !== '') {
                 $properties[$key] = '[disembunyikan]';
             }

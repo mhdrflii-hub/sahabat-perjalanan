@@ -19,7 +19,10 @@ class BookingController extends Controller
 {
     public function create(Request $request, Car $car, PricingService $pricing): View|RedirectResponse
     {
-        abort_unless($car->is_active, 404);
+        if (! $car->is_active) {
+            return redirect()->route('vehicles.index')
+                ->with('booking_error', 'Kendaraan '.$car->name.' saat ini tidak tersedia untuk dipesan. Silakan pilih kendaraan lain atau hubungi admin.');
+        }
         $car->load('pricing');
 
         $availableBookingServices = $pricing->availableServiceTypes($car->pricing);
@@ -43,7 +46,7 @@ class BookingController extends Controller
         $data = $request->validate([
             'car_id' => ['required', 'integer', 'exists:cars,id'],
             'service_type' => ['required', 'in:self_drive,with_driver'],
-            'pickup_date' => ['required', 'date', 'after_or_equal:today'],
+            'pickup_date' => ['required', 'date', 'after_or_equal:today', 'before_or_equal:'.now()->addYear()->toDateString()],
             'return_date' => ['required', 'date', 'after_or_equal:pickup_date'],
         ], [
             'car_id.required' => 'Kendaraan wajib dipilih.',
@@ -54,6 +57,7 @@ class BookingController extends Controller
             'pickup_date.required' => 'Tanggal pengambilan wajib diisi.',
             'pickup_date.date' => 'Tanggal pengambilan tidak valid.',
             'pickup_date.after_or_equal' => 'Tanggal pengambilan tidak boleh sebelum hari ini.',
+            'pickup_date.before_or_equal' => 'Tanggal pengambilan maksimal 1 tahun dari hari ini. Untuk jadwal lebih jauh, silakan hubungi admin.',
             'return_date.required' => 'Tanggal pengembalian wajib diisi.',
             'return_date.date' => 'Tanggal pengembalian tidak valid.',
             'return_date.after_or_equal' => 'Tanggal pengembalian tidak boleh sebelum tanggal pengambilan.',
@@ -133,7 +137,20 @@ class BookingController extends Controller
             }
         }
 
-        $result = $bookings->create($data);
+        try {
+            $result = $bookings->create($data);
+        } catch (ValidationException $exception) {
+            // Mobil dinonaktifkan di tengah pengisian: jangan lempar pelanggan
+            // ke halaman 404 dan jangan hilangkan isiannya. Arahkan ke armada
+            // dengan penjelasan; isian lama tetap terbawa ke form mobil lain.
+            $carStillActive = Car::query()->whereKey($data['car_id'])->where('is_active', true)->exists();
+            if (! $carStillActive) {
+                return redirect()->route('vehicles.index')
+                    ->withInput($request->except(['_token', 'idempotency_key']))
+                    ->with('booking_error', 'Kendaraan yang dipilih baru saja tidak tersedia untuk dipesan. Isian Anda kami simpan sementara — silakan pilih kendaraan lain, lalu periksa kembali data sebelum mengirim.');
+            }
+            throw $exception;
+        }
         $booking = $result['booking'];
 
         if (is_string($idempotencyKey) && $idempotencyKey !== '') {

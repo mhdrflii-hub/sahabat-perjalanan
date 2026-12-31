@@ -7,6 +7,7 @@ use App\Models\CarImage;
 use App\Models\Category;
 use App\Models\Pricing;
 use Database\Seeders\CarSeeder;
+use Database\Seeders\CategorySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -161,6 +162,19 @@ class VehicleControllerTest extends TestCase
             ->assertSee('Kategori Aktif Uji')
             ->assertDontSee('Tes Konfirmasi Hapus')
             ->assertDontSee('Kategori Nonaktif Uji');
+    }
+
+    public function test_category_seeder_does_not_crash_when_name_exists_with_different_slug(): void
+    {
+        $this->seed(CarSeeder::class);
+        // Simulasi data lama: nama sama, slug berbeda dari slug bawaan.
+        Category::query()->where('name', 'City Car')->update(['slug' => 'city-car-lama']);
+        $existing = Category::query()->where('name', 'City Car')->firstOrFail();
+
+        $this->seed(CategorySeeder::class);
+
+        $this->assertSame(1, Category::query()->where('name', 'City Car')->count());
+        $this->assertSame($existing->id, Car::query()->where('slug', 'yaris-at')->value('category_id'));
     }
 
     public function test_vehicle_detail_renders_available_category_and_specifications(): void

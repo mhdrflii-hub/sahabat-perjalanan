@@ -47,7 +47,7 @@ class StoreBookingRequest extends FormRequest
         return [
             'car_id' => ['required', 'integer', 'exists:cars,id'],
             'service_type' => ['required', Rule::in(['self_drive', 'with_driver'])],
-            'pickup_date' => ['required', 'date', 'after_or_equal:today'],
+            'pickup_date' => ['required', 'date', 'after_or_equal:today', 'before_or_equal:'.now()->addYear()->toDateString()],
             'return_date' => ['required', 'date', 'after_or_equal:pickup_date'],
             'pickup_location' => ['required', 'string', 'max:255'],
             'return_location' => ['required', 'string', 'max:255'],
@@ -79,6 +79,7 @@ class StoreBookingRequest extends FormRequest
             'pickup_date.required' => 'Tanggal pengambilan wajib diisi.',
             'pickup_date.date' => 'Tanggal pengambilan tidak valid.',
             'pickup_date.after_or_equal' => 'Tanggal pengambilan tidak boleh sebelum hari ini.',
+            'pickup_date.before_or_equal' => 'Tanggal pengambilan maksimal 1 tahun dari hari ini. Untuk jadwal lebih jauh, silakan hubungi admin.',
             'return_date.required' => 'Tanggal pengembalian wajib diisi.',
             'return_date.date' => 'Tanggal pengembalian tidak valid.',
             'return_date.after_or_equal' => 'Tanggal pengembalian tidak boleh sebelum tanggal pengambilan.',

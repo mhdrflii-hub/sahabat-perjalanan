@@ -19,6 +19,9 @@
                 <div><p class="eyebrow">PILIHAN KENDARAAN</p><h2>Daftar tarif kendaraan</h2></div>
                 <p>Rincian harga harian, mingguan, dan bulanan untuk setiap layanan tersedia di halaman detail kendaraan.</p>
             </div>
+            @if (session('booking_error'))
+                <div class="form-error" role="alert"><p>{{ session('booking_error') }}</p></div>
+            @endif
             @if ($errors->any())
                 <div class="form-error" role="alert"><p>Filter tidak dapat diterapkan:</p><ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
             @endif

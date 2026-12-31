@@ -150,8 +150,10 @@ if (bookingEstimateForm) {
                 }
 
                 if (!response.ok) {
-                    const validationMessage = Object.values(result.errors || {})[0]?.[0];
-                    const error = new Error(validationMessage || result.message || 'Estimasi belum dapat dihitung. Periksa kembali jadwal Anda.');
+                    const validationMessage = response.status === 429
+                        ? 'Terlalu banyak permintaan estimasi. Tunggu sebentar lalu coba lagi.'
+                        : Object.values(result.errors || {})[0]?.[0];
+                    const error = new Error(validationMessage || 'Estimasi belum dapat dihitung. Periksa kembali jadwal Anda.');
                     error.showWhatsApp = Boolean(result.errors?.service_type) || /hubungi admin/i.test(validationMessage || '');
 
                     if (error.showWhatsApp) {

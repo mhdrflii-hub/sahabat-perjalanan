@@ -22,7 +22,11 @@ return new class extends Migration
 
         foreach ($map as $name => $slugs) {
             $slug = str($name)->slug()->toString();
-            $category = DB::table('categories')->where('slug', $slug)->first();
+            $category = DB::table('categories')
+                ->where('slug', $slug)
+                ->orWhere('name', $name)
+                ->orderByRaw('CASE WHEN slug = ? THEN 0 ELSE 1 END', [$slug])
+                ->first();
             $categoryId = $category?->id ?? DB::table('categories')->insertGetId([
                 'name' => $name,
                 'slug' => $slug,

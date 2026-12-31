@@ -67,9 +67,17 @@ class DriverController extends Controller
     public function update(Request $request, Driver $driver, ActivityLogger $activity): RedirectResponse
     {
         $data = $this->validated($request);
-        DB::transaction(function () use ($data, $driver, $activity): void {
+        $activeBookingWarning = null;
+        DB::transaction(function () use ($data, $driver, $activity, &$activeBookingWarning): void {
             $lockedDriver = Driver::query()->whereKey($driver->id)->lockForUpdate()->firstOrFail();
             $before = $lockedDriver->only(array_keys($data));
+            if (($data['availability_status'] ?? null) === 'unavailable'
+                && $lockedDriver->availability_status !== 'unavailable') {
+                $activeCount = $lockedDriver->activeFutureBookingCount();
+                if ($activeCount > 0) {
+                    $activeBookingWarning = 'Perhatian: driver dijadikan tidak tersedia padahal masih ditugaskan pada '.$activeCount.' booking aktif/mendatang. Periksa booking tersebut dan tugaskan driver lain bila perlu.';
+                }
+            }
             $lockedDriver->update($data);
             $activity->record('driver.updated', 'Data Driver '.$lockedDriver->name.' diperbarui.', $lockedDriver, [
                 'before' => $before,
@@ -77,7 +85,7 @@ class DriverController extends Controller
             ]);
         });
 
-        return back()->with('status', 'Data Driver berhasil diperbarui.');
+        return back()->with('status', 'Data Driver berhasil diperbarui.'.($activeBookingWarning !== null ? ' '.$activeBookingWarning : ''));
     }
 
     public function destroy(Driver $driver, ActivityLogger $activity): RedirectResponse
