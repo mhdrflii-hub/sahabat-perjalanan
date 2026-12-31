@@ -27,6 +27,111 @@ Retensi adalah batas maksimum, bukan alasan menyimpan dokumen KTP/SIM/KK selaman
 
 Simpan minimal satu salinan di luar server Hostinger dan di akun/penyimpanan berbeda dari produksi. Enkripsi backup database dan terutama `storage/app/private`; kunci enkripsi disimpan terpisah dari file backup. Jangan mengirim backup, `.env`, dokumen pelanggan, atau password database lewat chat.
 
+## Backup otomatis terenkripsi (cron): `scripts/backup-encrypted.sh`
+
+Cara rutin yang dianjurkan adalah script ter-track
+`scripts/backup-encrypted.sh`. Sekali jalan script ini membuat satu set
+backup berlabel waktu di `BACKUP_DIR` (di luar folder web publik):
+
+- `sahabat-<label>-<timestamp>-database.sql.gz.enc` — dump database
+  (MariaDB/MySQL terdeteksi otomatis, opsi GTID hanya untuk MySQL)
+  terkompresi lalu terenkripsi;
+- `sahabat-<label>-<timestamp>-storage.tar.gz.enc` — `storage/app/private`
+  (dokumen KTP/SIM/KK dan bukti pembayaran) + `storage/app/public`,
+  terenkripsi dengan cara yang sama, tanpa pernah menulis arsip
+  plaintext ke disk;
+- file `.sha256` untuk kedua file di atas dan
+  `sahabat-<label>-<timestamp>-manifest.txt` berisi waktu, label, nama
+  database, commit kode, dan jumlah file privat/publik (tanpa secret dan
+  tanpa nama file dokumen pelanggan).
+
+Script memakai `set -euo pipefail`, file `.tmp` yang hanya dipindah
+setelah dump/arsip + enkripsi + uji buka-ulang (mode passphrase)
+berhasil, `flock` agar dua cron tidak tumpang tindih, izin `0700` untuk
+folder backup dan `0600` untuk file hasilnya, serta retensi
+`BACKUP_RETENTION_DAYS` (default 14 hari) yang tidak pernah menyisakan
+kurang dari `BACKUP_KEEP_MINIMUM` set terbaru (default 3). Kegagalan
+apa pun membuat script keluar non-nol tanpa file final baru: cron wajib
+meneruskan kegagalan itu ke admin (mis. `MAILTO` atau pemantauan log),
+karena backup hari itu wajib dianggap dan dilaporkan gagal.
+
+### Kredensial tanpa password plaintext di script/crontab
+
+Tidak ada password atau passphrase di dalam script, dan tidak ada secret
+yang dilewatkan sebagai argumen perintah (argumen terlihat di daftar
+proses): password database dibaca script dari file 0600 lalu ditulis ke
+file defaults client sementara 0600, passphrase enkripsi dibaca dari
+file 0600 oleh openssl/gpg langsung.
+
+Siapkan sekali di server, di luar folder web dan di luar Git:
+
+```bash
+install -d -m 700 "$HOME/.config/sahabat-perjalanan"
+install -m 600 /dev/null "$HOME/.config/sahabat-perjalanan/backup.env"
+install -m 600 /dev/null "$HOME/.config/sahabat-perjalanan/db-password"
+install -m 600 /dev/null "$HOME/.config/sahabat-perjalanan/backup-passphrase"
+# Isi db-password dengan password database saja dan backup-passphrase
+# dengan passphrase enkripsi yang panjang dan unik (satu baris).
+# Isi backup.env mengikuti scripts/backup.env.example, lalu:
+chmod 600 "$HOME/.config/sahabat-perjalanan/"*
+BACKUP_ENV_FILE="$HOME/.config/sahabat-perjalanan/backup.env" \
+  /path/ke/aplikasi/scripts/backup-encrypted.sh --dry-run
+```
+
+Script menolak jalan bila file konfigurasi/kredensial berizin lebih
+longgar dari `0600`/`0400` atau bukan milik user yang menjalankannya.
+Passphrase enkripsi wajib juga disimpan terpisah dari file backup
+(password manager pemilik data): backup terenkripsi tanpa passphrase
+tidak bisa dipulihkan, dan passphrase yang menempel di server yang sama
+tidak melindungi apa pun bila server itu bocor. Pilihan teraman untuk
+cron adalah `BACKUP_ENCRYPTION=gpg` dengan `BACKUP_GPG_RECIPIENT`:
+server hanya memegang public key sehingga tidak bisa membuka backup-nya
+sendiri; private key tinggal di luar server dan verifikasi buka-ulang
+dilakukan saat uji restore berkala di mesin pemegang private key.
+
+Jadwal cron harian di luar jam ramai — crontab hanya menyebut path file
+konfigurasi, bukan secret apa pun:
+
+```cron
+MAILTO=admin@example.com
+30 2 * * * BACKUP_ENV_FILE=$HOME/.config/sahabat-perjalanan/backup.env /path/ke/aplikasi/scripts/backup-encrypted.sh --label daily >> $HOME/secure-backups/backup.log 2>&1
+```
+
+Sebelum deploy/migration jalankan manual dengan label khusus:
+`scripts/backup-encrypted.sh --label pre-deploy`. Setelah backup
+terbentuk, salin set terbaru ke penyimpanan offsite terpisah; enkripsi
+tidak menggantikan salinan di luar server.
+
+### Membuka backup terenkripsi untuk restore
+
+Verifikasi checksum dulu, lalu dekripsi mengalir langsung ke tujuan
+restore terisolasi (jangan menulis plaintext dokumen privat ke folder
+publik atau membiarkannya tertinggal):
+
+```bash
+set -euo pipefail
+sha256sum -c sahabat-daily-YYYYMMDD-HHMMSS-database.sql.gz.enc.sha256
+sha256sum -c sahabat-daily-YYYYMMDD-HHMMSS-storage.tar.gz.enc.sha256
+
+# Mode openssl (passphrase dari file 0600):
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 \
+  -pass file:"$HOME/.config/sahabat-perjalanan/backup-passphrase" \
+  -in sahabat-daily-YYYYMMDD-HHMMSS-database.sql.gz.enc \
+  | gzip -dc | mariadb --host="$TEST_DB_HOST" --user="$TEST_DB_USERNAME" --password "$TEST_DB_DATABASE"
+
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 \
+  -pass file:"$HOME/.config/sahabat-perjalanan/backup-passphrase" \
+  -in sahabat-daily-YYYYMMDD-HHMMSS-storage.tar.gz.enc \
+  | tar -xzf - -C /path/ke/aplikasi-uji
+
+# Mode gpg: ganti perintah openssl di atas dengan
+#   gpg --decrypt sahabat-daily-YYYYMMDD-HHMMSS-database.sql.gz.gpg
+# (private key/passphrase diminta gpg; jangan menulisnya di perintah).
+```
+
+Restore tetap mengikuti urutan uji restore terisolasi dan restore
+produksi di bawah; dekripsi hanya mengganti cara membaca file backup.
+
 ## Membuat backup database
 
 Jangan memakai `--databases` untuk backup rutin: hasil restore-nya memaksa nama database lama dan menyulitkan uji restore ke database terisolasi bernama berbeda. Dump isi satu database saja, lalu restore dapat diarahkan ke database tujuan mana pun.

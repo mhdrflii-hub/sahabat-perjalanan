@@ -55,6 +55,14 @@ composer validate
 composer audit
 ```
 
+Test konkurensi MySQL di `tests/Concurrency` tidak ikut test biasa di
+atas. Konfigurasinya `phpunit.mysql.xml` (ter-track, tanpa secret;
+password hanya dari environment `DB_PASSWORD`) dan cara menyiapkan
+database test MySQL 8.0 khusus serta menjalankannya ada di
+`tests/Concurrency/README.md`. Backup rutin terenkripsi yang aman untuk
+cron ada di `scripts/backup-encrypted.sh`; lihat
+`PANDUAN_BACKUP_RESTORE.md`.
+
 ## Status deployment
 
 Perubahan lokal belum di-deploy ke Hostinger. Di Hostinger semua kredensial dibuat baru — `APP_KEY`, database, akun admin, dan VAPID tidak disalin dari hosting lama. Lihat `PANDUAN_DEPLOYMENT.md` dan `CHECKLIST_PRODUCTION.md`; jangan jalankan migration produksi sebelum backup database dan file dapat dipulihkan.

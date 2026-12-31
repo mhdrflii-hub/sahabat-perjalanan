@@ -13,6 +13,8 @@ use Throwable;
 
 class PushNotificationService
 {
+    public function __construct(private readonly ActivityLogger $activity) {}
+
     public function isConfigured(): bool
     {
         return filled(config('webpush.public_key'))
@@ -35,11 +37,29 @@ class PushNotificationService
 
     public function pruneStale(): int
     {
-        return StoredPushSubscription::query()
+        // Hanya id yang diambil: endpoint/kunci terenkripsi tidak
+        // perlu didekripsi untuk menghapus dan mengaudit subscription basi.
+        $stale = StoredPushSubscription::query()
+            ->select(['id', 'user_id'])
             ->where(fn ($q) => $q->where('last_used_at', '<', now()->subDays(180))
                 ->orWhere(fn ($unused) => $unused->whereNull('last_used_at')
                     ->where('created_at', '<', now()->subDays(180))))
-            ->delete();
+            ->get();
+        foreach ($stale as $subscription) {
+            $subscription->delete();
+            $this->recordDeletion($subscription, 'stale_pruned');
+        }
+
+        return $stale->count();
+    }
+
+    private function recordDeletion(StoredPushSubscription $subscription, string $reason): void
+    {
+        $this->activity->record('push_subscription.deleted', 'Subscription notifikasi browser dihapus oleh sistem.', $subscription, [
+            'subscription_id' => $subscription->id,
+            'owner_user_id' => $subscription->user_id,
+            'reason' => $reason,
+        ]);
     }
 
     public function notifyAdminsOfBooking(): int
@@ -144,6 +164,7 @@ class PushNotificationService
 
                 if ($report->isSubscriptionExpired()) {
                     $storedSubscription->delete();
+                    $this->recordDeletion($storedSubscription, 'expired');
 
                     continue;
                 }

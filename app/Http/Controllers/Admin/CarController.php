@@ -9,6 +9,7 @@ use App\Http\Requests\UpdateCarRequest;
 use App\Models\Car;
 use App\Models\CarImage;
 use App\Models\Category;
+use App\Models\Pricing;
 use App\Services\ActivityLogger;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -97,6 +98,12 @@ class CarController extends Controller
                         'is_active',
                     ]),
                 ]);
+                $this->recordPricingInvariantChange(
+                    $activity,
+                    $car,
+                    array_fill_keys(Pricing::PRICE_FIELDS, null),
+                    created: true,
+                );
 
                 return $car;
             });
@@ -163,6 +170,7 @@ class CarController extends Controller
                     }
                 }
 
+                $pricingBefore = $this->pricingSnapshot($lockedCar, lock: true);
                 $lockedCar->update(Arr::only($data, $carFields));
 
                 $this->storeImages($lockedCar, $request->file('images', []), $storedPaths);
@@ -170,6 +178,10 @@ class CarController extends Controller
                     'before' => $before,
                     'after' => $lockedCar->fresh()->only($carFields),
                 ]);
+                // Mengganti nama/merek/model menjadi Alphard/Hiace
+                // menegakkan invariant harga lewat Car::saved; perubahan
+                // harganya dicatat terpisah dengan before/after.
+                $this->recordPricingInvariantChange($activity, $lockedCar, $pricingBefore);
             });
         } catch (Throwable $exception) {
             Storage::disk('public')->delete($storedPaths);
@@ -187,11 +199,13 @@ class CarController extends Controller
             $lockedCar = Car::query()->whereKey($car->id)->lockForUpdate()->firstOrFail();
             $activeCount = $lockedCar->activeFutureBookingCount();
             $before = $lockedCar->only(['is_active']);
+            $pricingBefore = $this->pricingSnapshot($lockedCar, lock: true);
             $lockedCar->update(['is_active' => false]);
             $activity->record('car.deactivated', 'Kendaraan '.$lockedCar->name.' dinonaktifkan.', $lockedCar, [
                 'before' => $before,
                 'after' => $lockedCar->fresh()->only(['is_active']),
             ]);
+            $this->recordPricingInvariantChange($activity, $lockedCar, $pricingBefore);
 
             return $activeCount;
         });
@@ -222,6 +236,57 @@ class CarController extends Controller
         Storage::disk('public')->delete($path);
 
         return back()->with('status', 'Foto kendaraan dihapus.');
+    }
+
+    /** @return array<string, ?int> */
+    private function pricingSnapshot(Car $car, bool $lock = false): array
+    {
+        $query = $car->pricing();
+        if ($lock) {
+            $query->lockForUpdate();
+        }
+        $pricing = $query->first();
+
+        return $pricing?->only(Pricing::PRICE_FIELDS)
+            ?? array_fill_keys(Pricing::PRICE_FIELDS, null);
+    }
+
+    /**
+     * Catat perubahan harga akibat invariant Alphard/Hiace (angka saja,
+     * id dan nama mobil, tanpa PII). Mobil biasa yang baru dibuat dan
+     * tarifnya masih kosong tidak dicatat sebagai perubahan harga.
+     *
+     * @param  array<string, ?int>  $before
+     */
+    private function recordPricingInvariantChange(
+        ActivityLogger $activity,
+        Car $car,
+        array $before,
+        bool $created = false,
+    ): void {
+        if ($car->enforcedPricing() === null) {
+            return;
+        }
+        $pricing = $car->pricing()->first();
+        if ($pricing === null) {
+            return;
+        }
+        $after = $pricing->only(Pricing::PRICE_FIELDS);
+        if (! $created && $before === $after) {
+            return;
+        }
+        $activity->record(
+            $created ? 'pricing.created' : 'pricing.updated',
+            'Harga '.$car->name.($created ? ' dibuat' : ' diperbarui').' mengikuti tarif terkunci.',
+            $pricing,
+            [
+                'car_id' => $car->id,
+                'car_name' => $car->name,
+                'invariant' => $car->isAlphardG() ? 'alphard' : 'hiace',
+                'before' => $before,
+                'after' => $after,
+            ],
+        );
     }
 
     /**

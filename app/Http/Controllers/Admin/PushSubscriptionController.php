@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\PushSubscription;
+use App\Services\ActivityLogger;
 use App\Services\PushNotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 
@@ -27,7 +29,7 @@ class PushSubscriptionController extends Controller
         '.push.apple.com',
     ];
 
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, ActivityLogger $activity): JsonResponse
     {
         $validated = $request->validate([
             'endpoint' => [
@@ -49,42 +51,77 @@ class PushSubscriptionController extends Controller
         ]);
         $endpointHash = hash('sha256', $validated['endpoint']);
 
-        $existing = $request->user()->pushSubscriptions()->where('endpoint_hash', $endpointHash)->exists();
-        if (! $existing) {
-            $excess = $request->user()->pushSubscriptions()->count() - PushNotificationService::MAX_SUBSCRIPTIONS_PER_USER + 1;
-            if ($excess > 0) {
-                $request->user()->pushSubscriptions()->oldest('updated_at')->limit($excess)->get()
-                    ->each(fn ($old) => $old->delete());
+        // Audit trail enrollment: hanya id subscription dan statusnya.
+        // Endpoint, kunci, token, dan nama perangkat tidak dicatat.
+        DB::transaction(function () use ($request, $validated, $endpointHash, $activity): void {
+            $existing = $request->user()->pushSubscriptions()
+                ->where('endpoint_hash', $endpointHash)
+                ->lockForUpdate()
+                ->first();
+            $evictedCount = 0;
+            if ($existing === null) {
+                $excess = $request->user()->pushSubscriptions()->count() - PushNotificationService::MAX_SUBSCRIPTIONS_PER_USER + 1;
+                if ($excess > 0) {
+                    $evicted = $request->user()->pushSubscriptions()->oldest('updated_at')->limit($excess)->get();
+                    foreach ($evicted as $old) {
+                        $old->delete();
+                        $activity->record('push_subscription.deleted', 'Subscription notifikasi browser dihapus karena batas perangkat tercapai.', $old, [
+                            'subscription_id' => $old->id,
+                            'owner_user_id' => $request->user()->id,
+                            'reason' => 'capacity_limit',
+                        ]);
+                    }
+                    $evictedCount = $evicted->count();
+                }
             }
-        }
-        $request->user()->pushSubscriptions()->updateOrCreate(
-            ['endpoint_hash' => $endpointHash],
-            [
-                'endpoint' => $validated['endpoint'],
-                'public_key' => $validated['keys']['p256dh'],
-                'auth_token' => $validated['keys']['auth'],
-                'content_encoding' => $validated['contentEncoding'] ?? 'aes128gcm',
-                'device_name' => $validated['device_name'] ?? 'Perangkat ini',
-            ],
-        );
+            $subscription = $request->user()->pushSubscriptions()->updateOrCreate(
+                ['endpoint_hash' => $endpointHash],
+                [
+                    'endpoint' => $validated['endpoint'],
+                    'public_key' => $validated['keys']['p256dh'],
+                    'auth_token' => $validated['keys']['auth'],
+                    'content_encoding' => $validated['contentEncoding'] ?? 'aes128gcm',
+                    'device_name' => $validated['device_name'] ?? 'Perangkat ini',
+                ],
+            );
+            $activity->record('push_subscription.enrolled', 'Perangkat admin didaftarkan untuk notifikasi browser.', $subscription, [
+                'subscription_id' => $subscription->id,
+                'owner_user_id' => $request->user()->id,
+                'enrollment' => $existing === null ? 'created' : 'refreshed',
+                'evicted_count' => $evictedCount,
+            ]);
+        });
 
         return response()->json(['status' => 'subscribed'], 201);
     }
 
-    public function destroy(Request $request, PushSubscription $subscription): JsonResponse
+    public function destroy(Request $request, PushSubscription $subscription, ActivityLogger $activity): JsonResponse
     {
-        $ownedSubscription = $request->user()
-            ->pushSubscriptions()
-            ->whereKey($subscription->getKey())
-            ->firstOrFail();
-        $ownedSubscription->delete();
+        DB::transaction(function () use ($request, $subscription, $activity): void {
+            $ownedSubscription = $request->user()
+                ->pushSubscriptions()
+                ->whereKey($subscription->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+            $ownedSubscription->delete();
+            $activity->record('push_subscription.deleted', 'Subscription notifikasi browser dihapus oleh admin.', $ownedSubscription, [
+                'subscription_id' => $ownedSubscription->id,
+                'owner_user_id' => $request->user()->id,
+                'reason' => 'admin_request',
+            ]);
+        });
 
         return response()->json(['status' => 'unsubscribed']);
     }
 
-    public function sendTest(Request $request, PushNotificationService $push): JsonResponse
+    public function sendTest(Request $request, PushNotificationService $push, ActivityLogger $activity): JsonResponse
     {
         if (! $push->isConfigured()) {
+            $activity->record('push_subscription.test_sent', 'Uji notifikasi browser gagal karena server belum dikonfigurasi.', $request->user(), [
+                'result' => 'not_configured',
+                'delivered_count' => 0,
+            ]);
+
             return response()->json([
                 'message' => 'Notifikasi browser belum dikonfigurasi pada server.',
             ], 503);
@@ -93,6 +130,10 @@ class PushSubscriptionController extends Controller
         $delivered = $push->sendTestTo($request->user());
         Log::info('Admin requested a Web Push test.', [
             'admin_id' => $request->user()->getKey(),
+            'delivered_count' => $delivered,
+        ]);
+        $activity->record('push_subscription.test_sent', 'Uji notifikasi browser dikirim oleh admin.', $request->user(), [
+            'result' => 'sent',
             'delivered_count' => $delivered,
         ]);
 

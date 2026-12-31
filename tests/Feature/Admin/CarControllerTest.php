@@ -159,4 +159,70 @@ class CarControllerTest extends TestCase
             'is_active' => false,
         ]);
     }
+
+    public function test_renaming_car_to_hiace_variant_audits_invariant_price_change(): void
+    {
+        $this->seed(CarSeeder::class);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $car = Car::query()->where('slug', 'avanza-grand-at')->firstOrFail();
+        $pricing = Pricing::query()->where('car_id', $car->id)->firstOrFail();
+
+        $this->actingAs($admin)->put(route('admin.cars.update', $car), [
+            'name' => 'Hiace Premio',
+            'slug' => 'hiace-premio',
+            'transmission' => 'Manual',
+            'passenger_capacity' => '15',
+            'unit_count' => '1',
+            'is_active' => '1',
+        ])->assertRedirect(route('admin.cars.edit', $car));
+
+        $activity = ActivityLog::query()
+            ->where('event', 'pricing.updated')
+            ->where('subject_id', $pricing->id)
+            ->firstOrFail();
+        $this->assertSame([
+            'car_id' => $car->id,
+            'car_name' => 'Hiace Premio',
+            'invariant' => 'hiace',
+            'before' => [
+                'daily_price' => 400000,
+                'weekly_price' => 2500000,
+                'monthly_price' => 7000000,
+                'driver_daily_price' => null,
+                'driver_weekly_price' => null,
+                'driver_monthly_price' => null,
+            ],
+            'after' => array_fill_keys(Pricing::PRICE_FIELDS, null),
+        ], $activity->properties);
+    }
+
+    public function test_creating_alphard_car_audits_invariant_pricing_creation(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)->post(route('admin.cars.store'), [
+            'name' => 'Alphard G',
+            'slug' => 'alphard-g',
+            'transmission' => 'Automatic',
+            'passenger_capacity' => '7',
+            'unit_count' => '1',
+            'is_active' => '1',
+        ])->assertRedirect();
+
+        $car = Car::query()->where('slug', 'alphard-g')->firstOrFail();
+        $pricing = Pricing::query()->where('car_id', $car->id)->firstOrFail();
+        $activity = ActivityLog::query()
+            ->where('event', 'pricing.created')
+            ->where('subject_id', $pricing->id)
+            ->firstOrFail();
+        $this->assertSame($car->id, $activity->properties['car_id']);
+        $this->assertSame('Alphard G', $activity->properties['car_name']);
+        $this->assertSame('alphard', $activity->properties['invariant']);
+        $this->assertSame(
+            array_fill_keys(Pricing::PRICE_FIELDS, null),
+            $activity->properties['before'],
+        );
+        $this->assertSame(45000000, $activity->properties['after']['monthly_price']);
+        $this->assertNull($activity->properties['after']['daily_price']);
+    }
 }

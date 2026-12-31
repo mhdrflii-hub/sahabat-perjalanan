@@ -19,10 +19,9 @@
 !/storage/logs/.gitignore
 /bootstrap/cache/*.php
 
-# PHPUnit
+# PHPUnit (phpunit.mysql.xml ter-track: konfigurasi test konkurensi tanpa secret)
 .phpunit.result.cache
 /.phpunit.cache
-/phpunit.mysql.xml
 
 # Database error logs
 /mysql-error*.txt
@@ -49,3 +48,10 @@ Homestead.yaml
 # Konfigurasi lokal dan rahasia
 /.mcp.json
 /.claude/
+# Backup terenkripsi dan kredensial backup lokal — jangan pernah commit
+/scripts/backup.env
+/.backup.env
+*.sql.gz.enc
+*.sql.gz.gpg
+*.tar.gz.enc
+*.tar.gz.gpg

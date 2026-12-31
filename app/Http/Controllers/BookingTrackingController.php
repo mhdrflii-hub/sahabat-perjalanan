@@ -42,9 +42,10 @@ class BookingTrackingController extends Controller
 
         $reference = strtoupper(trim($validated['reference']));
         $whatsapp = $this->normalizePhone($validated['whatsapp']);
-        // Throttle per kombinasi nomor booking + WhatsApp, bukan hanya IP,
-        // supaya tebakan berulang ke satu booking ikut tertahan.
-        $throttleKey = 'booking-track:'.hash('sha256', $reference.'|'.$whatsapp);
+        // Limiter kegagalan per nomor WhatsApp ternormalisasi SAJA, bukan
+        // kombinasi dengan nomor booking: mengganti-ganti nomor booking
+        // (atau format penulisan WhatsApp) tidak boleh menghindarinya.
+        $throttleKey = 'booking-track:'.hash('sha256', $whatsapp);
 
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
             return redirect()->route('booking.track')
@@ -72,6 +73,15 @@ class BookingTrackingController extends Controller
     private function normalizePhone(?string $phone): string
     {
         $digits = preg_replace('/\D+/', '', (string) $phone);
+
+        // Varian awalan internasional: 0062... dan +620... (kode negara
+        // diikuti 0 trunk) harus jatuh ke nomor ternormalisasi yang sama.
+        if (str_starts_with($digits, '0062')) {
+            $digits = substr($digits, 2);
+        }
+        if (str_starts_with($digits, '620')) {
+            $digits = '62'.substr($digits, 3);
+        }
 
         if (str_starts_with($digits, '0')) {
             return '62'.substr($digits, 1);
