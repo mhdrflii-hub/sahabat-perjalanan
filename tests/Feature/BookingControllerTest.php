@@ -467,7 +467,7 @@ class BookingControllerTest extends TestCase
      * @param  array<string, int|string>  $overrides
      * @return array<string, int|string>
      */
-    public function test_booking_saves_optional_social_and_emergency_contact(): void
+    public function test_booking_saves_optional_social_and_required_emergency_contact(): void
     {
         $this->travelTo(now()->startOfDay());
         $this->seed(CarSeeder::class);
@@ -505,12 +505,30 @@ class BookingControllerTest extends TestCase
         $this->assertDatabaseCount('bookings', 2);
     }
 
+    public function test_booking_without_emergency_contact_is_rejected(): void
+    {
+        $this->seed(CarSeeder::class);
+        $car = Car::query()->where('slug', 'avanza-grand-at')->firstOrFail();
+        $this->from(route('bookings.create', $car))
+            ->post(route('bookings.store'), $this->bookingData($car, [
+                'emergency_contact_name' => '',
+                'emergency_contact_relation' => '',
+                'emergency_contact_phone' => '',
+            ]))
+            ->assertRedirectBackWithErrors(['emergency_contact_name', 'emergency_contact_relation', 'emergency_contact_phone']);
+        $this->assertDatabaseCount('bookings', 0);
+    }
+
     public function test_partial_emergency_contact_is_rejected(): void
     {
         $this->seed(CarSeeder::class);
         $car = Car::query()->where('slug', 'avanza-grand-at')->firstOrFail();
         $this->from(route('bookings.create', $car))
-            ->post(route('bookings.store'), $this->bookingData($car, ['emergency_contact_name' => 'Ibu']))
+            ->post(route('bookings.store'), $this->bookingData($car, [
+                'emergency_contact_name' => 'Ibu',
+                'emergency_contact_relation' => '',
+                'emergency_contact_phone' => '',
+            ]))
             ->assertRedirectBackWithErrors(['emergency_contact_relation', 'emergency_contact_phone']);
     }
 
@@ -525,6 +543,9 @@ class BookingControllerTest extends TestCase
             'return_location' => 'Sawangan, Depok',
             'customer_name' => 'Pelanggan Uji',
             'customer_whatsapp' => '081234567890',
+            'emergency_contact_name' => 'Keluarga Pelanggan Uji',
+            'emergency_contact_relation' => 'Saudara kandung',
+            'emergency_contact_phone' => '081398765432',
             'requirements_confirmed' => '1',
         ], $overrides);
     }

@@ -183,15 +183,16 @@ class CustomerController extends Controller
             'admin_notes' => ['nullable', 'string', 'max:2000'],
             'instagram' => ['nullable', 'string', 'max:30', 'regex:/^[A-Za-z0-9._]+$/'],
             'tiktok' => ['nullable', 'string', 'max:30', 'regex:/^[A-Za-z0-9._]+$/'],
-            'emergency_contact_name' => ['nullable', 'required_with:emergency_contact_relation,emergency_contact_phone', 'string', 'max:255'],
-            'emergency_contact_relation' => ['nullable', 'required_with:emergency_contact_name,emergency_contact_phone', Rule::in(['Saudara kandung', 'Ayah', 'Ibu', 'Suami/Istri', 'Keluarga lainnya'])],
-            'emergency_contact_phone' => ['nullable', 'required_with:emergency_contact_name,emergency_contact_relation', 'string', 'max:15', 'regex:/^628\d{8,11}$/'],
+            'emergency_contact_name' => ['required', 'string', 'max:255'],
+            'emergency_contact_relation' => ['required', Rule::in(['Saudara kandung', 'Ayah', 'Ibu', 'Suami/Istri', 'Keluarga lainnya'])],
+            'emergency_contact_phone' => ['required', 'string', 'max:15', 'regex:/^628\d{8,11}$/'],
         ], [
             'whatsapp.regex' => 'Masukkan nomor WhatsApp Indonesia yang valid.',
             'whatsapp.unique' => 'Nomor WhatsApp ini sudah dipakai data pelanggan lain.',
-            'emergency_contact_name.required_with' => 'Kontak darurat harus diisi lengkap: nama, hubungan, dan nomor.',
-            'emergency_contact_relation.required_with' => 'Kontak darurat harus diisi lengkap: nama, hubungan, dan nomor.',
-            'emergency_contact_phone.required_with' => 'Kontak darurat harus diisi lengkap: nama, hubungan, dan nomor.',
+            'emergency_contact_name.required' => 'Nama kontak darurat wajib diisi.',
+            'emergency_contact_relation.required' => 'Hubungan kontak darurat wajib dipilih.',
+            'emergency_contact_phone.required' => 'Nomor WhatsApp/HP kontak darurat wajib diisi.'
+            'emergency_contact_phone.regex' => 'Masukkan nomor WhatsApp kontak darurat yang valid.',
         ]);
         $duplicate = Customer::query()
             ->when($customer, fn ($q) => $q->whereKeyNot($customer->id))

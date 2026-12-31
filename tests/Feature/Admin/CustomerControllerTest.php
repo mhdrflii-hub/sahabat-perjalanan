@@ -186,6 +186,9 @@ class CustomerControllerTest extends TestCase
         $this->actingAs($admin)->post(route('admin.customers.store'), [
             'name' => 'Penyewa Baru',
             'whatsapp' => '081234567892',
+            'emergency_contact_name' => 'Ayah Penyewa Baru',
+            'emergency_contact_relation' => 'Ayah',
+            'emergency_contact_phone' => '081398765431',
             'documents' => [
                 'KTP' => UploadedFile::fake()->image('ktp-baru.jpg'),
                 'KK' => UploadedFile::fake()->create('kk-baru.pdf', 100, 'application/pdf'),
@@ -199,5 +202,19 @@ class CustomerControllerTest extends TestCase
             Storage::disk('private')->assertExists($document->path);
         }
         $this->assertSame(0, $customer->documents()->where('document_type', 'SIM')->count());
+    }
+
+    public function test_admin_customer_without_emergency_contact_is_rejected(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)->from(route('admin.customers.create'))
+            ->post(route('admin.customers.store'), [
+                'name' => 'Penyewa Tanpa Kontak Darurat',
+                'whatsapp' => '081234567893',
+            ])
+            ->assertRedirectBackWithErrors(['emergency_contact_name', 'emergency_contact_relation', 'emergency_contact_phone']);
+
+        $this->assertDatabaseMissing('customers', ['name' => 'Penyewa Tanpa Kontak Darurat']);
     }
 }
