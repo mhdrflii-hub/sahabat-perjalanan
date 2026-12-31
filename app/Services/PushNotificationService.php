@@ -25,15 +25,30 @@ class PushNotificationService
         return $this->isConfigured() ? (string) config('webpush.public_key') : null;
     }
 
+    public const MAX_SUBSCRIPTIONS_PER_USER = 10;
+
+    public function pruneStale(): int
+    {
+        return StoredPushSubscription::query()
+            ->where(fn ($q) => $q->where('last_used_at', '<', now()->subDays(180))
+                ->orWhere(fn ($unused) => $unused->whereNull('last_used_at')
+                    ->where('created_at', '<', now()->subDays(180))))
+            ->delete();
+    }
+
     public function notifyAdminsOfBooking(): int
     {
+        $this->pruneStale();
         if (! $this->isConfigured()) {
             return 0;
         }
 
         $subscriptions = StoredPushSubscription::query()
             ->whereHas('user', fn ($query) => $query->where('role', 'admin'))
-            ->get();
+            ->latest('updated_at')
+            ->get()
+            ->groupBy('user_id')
+            ->flatMap(fn ($group) => $group->take(self::MAX_SUBSCRIPTIONS_PER_USER));
 
         return $this->deliver($subscriptions, [
             'title' => 'Booking Baru Masuk',

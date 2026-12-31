@@ -54,12 +54,34 @@ Kode saja tidak cukup; tiga hal ini wajib beres sebelum situs dibuka:
 
    Sesuaikan kepemilikan (owner/group) dengan user PHP/web server Hostinger bila panel memintanya. Jangan memakai `chmod 777`. Gejala izin salah: error 500 saat login/session, upload foto/dokumen gagal, atau log tidak tertulis.
 
+## Pilih jalur database: kosong atau restore
+
+### A. Database kosong (instalasi baru)
+
+1. Buat database/user/password baru, isi `DB_*`, lalu `php artisan migrate --force`.
+2. Tinjau isi `DatabaseSeeder` terhadap data client yang berlaku. Bila sesuai, jalankan `php artisan db:seed --force` **hanya pada database kosong ini** untuk armada, kategori, FAQ/persyaratan, dan pengaturan awal.
+3. Periksa Pengaturan admin: WhatsApp bisnis, alamat, email, dan jam operasional harus terisi. Nilai bawaan settings berasal dari `config/business.php`; bila masih kosong/salah, betulkan di menu Pengaturan sebelum situs dibuka.
+4. Buat/perbarui admin dengan `AdminUserSeeder` seperti langkah rilis di bawah, lalu hapus `ADMIN_PASSWORD` dari environment.
+
+### B. Restore dari backup (database berisi data)
+
+1. Restore backup database dan file `storage/app/public` + `storage/app/private` ke tempat terisolasi dulu, uji login/booking/dokumen, baru restore ke produksi saat maintenance mode aktif.
+2. **Jangan** menjalankan `DatabaseSeeder`/`db:seed` umum. Jalankan hanya `php artisan migrate --force`, lalu `AdminUserSeeder` bila akun admin memang perlu dibuat/direset.
+3. Migration susulan memasang unique WhatsApp pelanggan hanya bila duplikat sudah dibersihkan; bila menu Data Pelanggan menampilkan peringatan duplikat, gabungkan/hapus duplikat lalu jalankan migration berikutnya/deploy ulang agar index terpasang.
+4. Periksa WhatsApp/alamat/email/jam di Pengaturan hasil restore; jangan menimpa nilai client dengan bawaan.
+
+## Proxy, maintenance mode, dan scheduler
+
+- `TRUSTED_PROXIES`: kosongkan bila aplikasi menerima koneksi langsung. Isi hanya IP/CIDR proxy Hostinger/Cloudflare yang benar-benar berada di depan aplikasi, dipisah koma. **Jangan isi `*`** karena header `X-Forwarded-For` klien bisa dipalsukan dan throttle login/booking jadi tidak berguna. Setelah mengubahnya jalankan `php artisan optimize:clear`, lalu uji IP tercatat dan login.
+- Sebelum migration/restore produksi: `php artisan down --retry=60` (simpan secret bypass hanya untuk admin bila dipakai), kerjakan perubahan, smoke-test, lalu `php artisan up`. Jangan tinggalkan situs dalam maintenance mode.
+- Cron `php artisan schedule:run` setiap menit wajib: hold booking kedaluwarsa, pruning activity log lama, dan subscription push basi berjalan dari scheduler.
+
 ## Urutan rilis aman
 
 1. Tinjau diff; pastikan tidak ada `.env`, backup, credential, atau perubahan data tak disengaja ikut terunggah.
 2. Jalankan test, Pint, `composer audit`, `composer install --no-dev --optimize-autoloader` (atau siapkan `vendor/` dari lokal), dan `npm ci` lalu `npm run build` di lokal. Test bersifat mandiri (tanpa `.env` dan tanpa hasil build) — lihat bagian Pemeriksaan lokal di `README.md`.
 3. Unggah kode, `vendor/` (bila Composer tidak dijalankan di server), dan hasil `npm run build` di `public/build/` ke Hostinger; jangan mengunggah `.env` lokal, `node_modules/`, atau backup.
-4. Buat `.env` di server dari `.env.example`: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` domain HTTPS final, `APP_LOCALE=id`, `SESSION_SECURE_COOKIE=true` (wajib setelah HTTPS aktif, supaya cookie session hanya dikirim lewat HTTPS; jangan aktifkan di lokal HTTP karena login akan gagal), koneksi database Hostinger yang baru, lalu `php artisan key:generate` sekali untuk `APP_KEY` baru (bukan dari hosting lama).
+4. Aktifkan maintenance mode bila situs sudah pernah dibuka (`php artisan down --retry=60`). Buat `.env` di server dari `.env.example`: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` domain HTTPS final, `APP_LOCALE=id`, `SESSION_SECURE_COOKIE=true` (wajib setelah HTTPS aktif, supaya cookie session hanya dikirim lewat HTTPS; jangan aktifkan di lokal HTTP karena login akan gagal), koneksi database Hostinger yang baru, lalu `php artisan key:generate` sekali untuk `APP_KEY` baru (bukan dari hosting lama).
 5. Jalankan hanya migration forward setelah koneksi database dan backup terverifikasi:
 
    ```bash
@@ -78,7 +100,7 @@ Kode saja tidak cukup; tiga hal ini wajib beres sebelum situs dibuka:
 8. Aktifkan cron `schedule:run` setiap menit dan pastikan benar-benar berjalan.
 9. Smoke-test: beranda, armada dan filter harga, detail kendaraan, formulir booking sampai tercatat, **Lacak Booking** dengan nomor booking + WhatsApp, login admin mendarat di Ringkasan, dashboard, pembayaran, kalender armada, upload foto, dan log server.
 10. Aktifkan Web Push dari dashboard admin (perangkat mendaftar ulang karena `APP_KEY`/VAPID baru) dan kirim notifikasi uji sebelum menyatakan Push aktif.
-11. Setelah hosting permanen stabil, matikan preview/hosting sementara agar pelanggan tidak membuka alamat lama.
+11. Jalankan `php artisan up` setelah smoke-test lulus. Setelah hosting permanen stabil, matikan preview/hosting sementara agar pelanggan tidak membuka alamat lama.
 
 ## Rollback
 

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Customer;
 use App\Models\CustomerDocument;
+use App\Models\DerivedCustomerDismissal;
 use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Database\QueryException;
@@ -49,6 +50,9 @@ class CustomerController extends Controller
             ->withCount('bookings')
             ->latest()->paginate(20)->withQueryString();
         $savedWhatsapp = Customer::query()->pluck('whatsapp')->map(fn ($w) => Customer::normalizeWhatsapp($w))->all();
+        $dismissals = DerivedCustomerDismissal::query()->pluck('dismissed_through_booking_id', 'whatsapp');
+        $duplicateWhatsapp = Customer::query()->select('whatsapp')->groupBy('whatsapp')
+            ->havingRaw('COUNT(*) > 1')->pluck('whatsapp');
         // Sosmed/kontak darurat diambil dari booking TERBARU orang itu,
         // bukan MAX per kolom yang bisa mencampur antar-booking.
         $derivedCustomers = Booking::query()
@@ -64,15 +68,43 @@ class CustomerController extends Controller
             }))
             ->latest()->limit(500)->get()
             ->groupBy(fn ($b) => Customer::normalizeWhatsapp($b->customer_whatsapp))
-            ->map(function ($group) {
+            ->map(function ($group) use ($dismissals) {
                 $latest = $group->first();
-                $latest->bookings_count = $group->count();
+                $dismissedThrough = (int) ($dismissals[Customer::normalizeWhatsapp($latest->customer_whatsapp)] ?? 0);
+                $latest->bookings_count = $dismissedThrough > 0
+                    ? $group->filter(fn ($b): bool => (int) $b->id > $dismissedThrough)->count()
+                    : $group->count();
                 $latest->last_booking_at = $latest->created_at;
                 return $latest;
             })
             ->reject(fn ($b) => in_array(Customer::normalizeWhatsapp($b->customer_whatsapp), $savedWhatsapp, true))
+            ->reject(function ($b) use ($dismissals): bool {
+                $whatsapp = Customer::normalizeWhatsapp($b->customer_whatsapp);
+                return isset($dismissals[$whatsapp]) && (int) $b->id <= (int) $dismissals[$whatsapp];
+            })
             ->take(20)->values();
-        return view('admin.customers.index', compact('customers', 'derivedCustomers', 'search'));
+        return view('admin.customers.index', compact('customers', 'derivedCustomers', 'search', 'duplicateWhatsapp'));
+    }
+
+    public function dismissDerived(Request $request, ActivityLogger $activity): RedirectResponse
+    {
+        $validated = $request->validate(['booking_id' => ['required', 'integer', 'min:1']]);
+        $booking = Booking::query()->findOrFail($validated['booking_id']);
+        $whatsapp = Customer::normalizeWhatsapp($booking->customer_whatsapp);
+        abort_if($whatsapp === '', 422);
+        $matching = Booking::query()->get(['id', 'customer_whatsapp'])
+            ->filter(fn ($item): bool => Customer::normalizeWhatsapp($item->customer_whatsapp) === $whatsapp);
+        $throughId = (int) $matching->max('id');
+        DerivedCustomerDismissal::query()->updateOrCreate(
+            ['whatsapp' => $whatsapp],
+            ['dismissed_through_booking_id' => $throughId, 'dismissed_by_user_id' => $request->user()?->id],
+        );
+        $activity->record('customer.derived_dismissed', 'Pelanggan dari booking disembunyikan dari daftar belum tersimpan.', null, [
+            'booking_id' => $booking->id,
+            'dismissed_through_booking_id' => $throughId,
+            'booking_count' => $matching->count(),
+        ]);
+        return back()->with('status', 'Pelanggan dari booking disembunyikan. Riwayat booking tetap tersimpan dan akan muncul lagi bila ada booking baru.');
     }
 
     public function create(Request $request): View

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sahabat-admin-static-v1';
+const CACHE_NAME = 'sahabat-admin-static-v2';
 const OFFLINE_URL = '/admin/offline.html';
 const STATIC_URLS = [
     OFFLINE_URL,
@@ -33,6 +33,7 @@ self.addEventListener('fetch', (event) => {
     const request = event.request;
     const url = new URL(request.url);
 
+    // Halaman/API/ekspor admin berisi data pribadi: selalu jaringan, tidak pernah cache.
     if (request.method !== 'GET' || url.origin !== self.location.origin) {
         return;
     }

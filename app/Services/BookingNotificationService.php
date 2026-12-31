@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Jobs\SendAdminPushNotification;
 use App\Models\Booking;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -10,7 +11,6 @@ use JsonException;
 
 class BookingNotificationService
 {
-    public function __construct(private readonly PushNotificationService $push) {}
 
     /**
      * Persist an idempotent database notification for each authorized admin.
@@ -47,6 +47,8 @@ class BookingNotificationService
                 ]);
             });
 
-        $this->push->notifyAdminsOfBooking();
+        // Push dikirim setelah response pelanggan selesai, bukan menahan
+        // request booking. afterResponse tetap jalan tanpa queue worker.
+        SendAdminPushNotification::dispatch()->afterResponse();
     }
 }

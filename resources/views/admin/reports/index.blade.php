@@ -20,7 +20,7 @@
             <label data-report-date-range>Dari <input name="from" type="date" value="{{ $filters['from'] ?? '' }}"></label>
             <label data-report-date-range>Sampai <input name="to" type="date" value="{{ $filters['to'] ?? '' }}"></label>
             <button class="button button-dark" type="submit">Terapkan</button>
-            <a class="button button-outline-dark" href="{{ route('admin.reports.export', request()->query()) }}">Ekspor pembayaran terverifikasi</a>
+            <a class="button button-outline-dark" href="{{ route('admin.reports.export', request()->query()) }}">⬇ Unduh CSV Laporan</a>
         </form>
 
         <div class="dashboard-cards">

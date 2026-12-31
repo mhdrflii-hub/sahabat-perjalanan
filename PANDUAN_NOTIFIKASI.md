@@ -28,4 +28,10 @@ Fitur membaca nilai konfigurasi melalui `config/webpush.php`. Setelah mengubah e
 
 ## Pembuatan key
 
-Gunakan `Minishlink\WebPush\VAPID::createVapidKeys()` pada terminal lokal yang aman atau prosedur secret manager hosting. Simpan public key dan private key secara terpisah sesuai nama environment variable. Jangan menyalin hasil key ke dokumentasi ini.
+Di mesin lokal/server yang aman dan sudah `composer install`, jalankan:
+
+```bash
+php artisan tinker --execute="print_r(\Minishlink\WebPush\VAPID::createVapidKeys());"
+```
+
+Hasilnya berisi `publicKey` dan `privateKey`. Isi `VAPID_PUBLIC_KEY` dari `publicKey`, `VAPID_PRIVATE_KEY` dari `privateKey`, dan `VAPID_SUBJECT` dengan `mailto:email@domain` atau URL HTTPS situs, hanya di environment hosting. Jangan menyalin hasil key ke dokumentasi, repo, log, atau chat.

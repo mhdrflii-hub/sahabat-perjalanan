@@ -4,6 +4,7 @@ use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 use App\Console\Commands\ExpireBookings;
+use App\Console\Commands\PruneActivityLogs;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -12,3 +13,5 @@ Artisan::command('inspire', function () {
 Schedule::command(ExpireBookings::class)
     ->everyFifteenMinutes()
     ->withoutOverlapping();
+
+Schedule::command(PruneActivityLogs::class)->daily()->withoutOverlapping();

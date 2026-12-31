@@ -40,6 +40,29 @@ class Pricing extends Model
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::saving(function (Pricing $pricing): void {
+            $car = $pricing->relationLoaded('car') ? $pricing->car : Car::query()->find($pricing->car_id);
+            if ($car === null) {
+                return;
+            }
+            if ($car->slug === 'alphard-g' || $car->name === 'Alphard G') {
+                $pricing->daily_price = null;
+                $pricing->weekly_price = null;
+                $pricing->monthly_price = 45000000;
+                $pricing->driver_daily_price = null;
+                $pricing->driver_weekly_price = null;
+                $pricing->driver_monthly_price = null;
+            }
+            if ($car->slug === 'hiace' || $car->name === 'Hiace') {
+                foreach (self::PRICE_FIELDS as $field) {
+                    $pricing->{$field} = null;
+                }
+            }
+        });
+    }
+
     public function car(): BelongsTo
     {
         return $this->belongsTo(Car::class);

@@ -7,6 +7,19 @@
         <p class="eyebrow">OVERVIEW OPERASIONAL</p>
         <h1>Selamat datang, {{ auth()->user()->name }}</h1>
         <p class="admin-intro">Pantau armada, booking, dan pembayaran Sahabat Perjalanan dari satu tempat. Angka armada mewakili jenis kendaraan di katalog, bukan jumlah unit fisik.</p>
+        <section class="admin-download-panel" aria-label="Unduh data dan pasang aplikasi admin">
+            <div>
+                <h2>Unduh data admin</h2>
+                <p>Simpan salinan CSV untuk dibuka di Excel/Google Sheets. File berisi data pelanggan, jadi simpan di tempat aman.</p>
+            </div>
+            <div class="admin-download-actions">
+                <a class="button button-dark" href="{{ route('admin.bookings.export') }}">⬇ Unduh CSV Booking</a>
+                <a class="button button-outline-dark" href="{{ route('admin.customers.export') }}">⬇ Unduh CSV Pelanggan</a>
+                <a class="button button-outline-dark" href="{{ route('admin.reports.export') }}">⬇ Unduh CSV Laporan</a>
+                <button class="button button-gold" type="button" data-pwa-install>Pasang Aplikasi Admin</button>
+            </div>
+            <p class="admin-download-note">Pasang Aplikasi Admin membuat ikon SP Admin di layar HP. Di iPhone: buka Safari → Bagikan → Tambahkan ke Layar Utama.</p>
+        </section>
 
         <div class="dashboard-cards">
             <article><span>Jenis kendaraan terdaftar</span><strong>{{ number_format($vehicleTypeCount, 0, ',', '.') }}</strong><i class="metric-icon">AR</i></article>

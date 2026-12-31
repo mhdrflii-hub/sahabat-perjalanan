@@ -1613,3 +1613,22 @@ input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="
 .calendar-table thead th.is-today { background: #fff3d6; box-shadow: inset 0 0 0 2px #c99a2e; }
 .calendar-table thead th.is-today strong { color: #7a5a12; }
 .calendar-cell.is-today { outline: 2px solid #c99a2e; outline-offset: -2px; font-weight: 900; }
+
+/* Audit putaran kesepuluh: unduh admin, ikon mata, PWA HP. */
+.admin-heading-actions,.admin-download-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.admin-download-panel{display:grid;gap:12px;margin:18px 0;padding:18px;border:1px solid #dfe3e7;border-radius:12px;background:#fff}
+.admin-download-panel h2{margin:0;color:#101c2c;font-size:18px}
+.admin-download-panel p{margin:6px 0 0;color:#596875;font-size:13px;line-height:1.6}
+.admin-download-note{font-size:12px!important}
+.password-field{position:relative}
+.password-field input{width:100%;padding-right:52px!important}
+.password-toggle{position:absolute;top:50%;right:6px;display:grid;width:42px;height:42px;place-items:center;transform:translateY(-50%);border:0;border-radius:50%;color:#435468;background:transparent;cursor:pointer}
+.password-toggle:hover,.password-toggle:focus-visible{color:#101c2c;background:#eef2f6;outline:2px solid #d6b779;outline-offset:1px}
+.password-toggle svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.password-toggle.is-visible{color:#8a6a25;background:#fff4d8}
+@media(max-width:768px){
+ .admin-pwa-install{display:inline-flex!important;min-height:42px;align-items:center;justify-content:center}
+ .admin-heading-actions,.admin-download-actions{display:grid;grid-template-columns:1fr;width:100%}
+ .admin-heading-actions .button,.admin-download-actions .button{width:100%;min-height:46px;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+ .admin-download-panel{padding:15px}
+}

@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\Admin\CustomerController as AdminCustomerController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DriverController as AdminDriverController;
+use App\Http\Controllers\Admin\ExportController;
 use App\Http\Controllers\Admin\FaqController;
 use App\Http\Controllers\Admin\LoginController;
 use App\Http\Controllers\Admin\NotificationController as AdminNotificationController;
@@ -90,6 +91,9 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::put('/sopir/{driver}', [AdminDriverController::class, 'update'])->name('drivers.update');
     Route::delete('/sopir/{driver}', [AdminDriverController::class, 'destroy'])->name('drivers.destroy');
 Route::get('/booking', [AdminBookingController::class, 'index'])->name('bookings.index');
+    Route::get('/booking/ekspor', [ExportController::class, 'bookings'])->name('bookings.export');
+    Route::get('/pelanggan/ekspor', [ExportController::class, 'customers'])->name('customers.export');
+    Route::post('/pelanggan-dari-booking/sembunyikan', [AdminCustomerController::class, 'dismissDerived'])->name('customers.derived.dismiss');
         Route::resource('pelanggan', AdminCustomerController::class)->parameters(['pelanggan' => 'customer'])->names('customers');
         Route::post('pelanggan/{customer}/dokumen', [AdminCustomerController::class, 'storeDocument'])->name('customers.documents.store');
         Route::get('pelanggan/{customer}/dokumen/{document}', [AdminCustomerController::class, 'showDocument'])->name('customers.documents.show');

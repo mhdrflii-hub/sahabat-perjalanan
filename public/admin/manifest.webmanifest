@@ -26,5 +26,12 @@
             "type": "image/png",
             "purpose": "maskable"
         }
+    ],
+    "id": "/admin",
+    "lang": "id",
+    "dir": "ltr",
+    "categories": [
+        "business",
+        "productivity"
     ]
 }

@@ -49,6 +49,14 @@ class PushSubscriptionController extends Controller
         ]);
         $endpointHash = hash('sha256', $validated['endpoint']);
 
+        $existing = $request->user()->pushSubscriptions()->where('endpoint_hash', $endpointHash)->exists();
+        if (! $existing) {
+            $excess = $request->user()->pushSubscriptions()->count() - PushNotificationService::MAX_SUBSCRIPTIONS_PER_USER + 1;
+            if ($excess > 0) {
+                $request->user()->pushSubscriptions()->oldest('updated_at')->limit($excess)->get()
+                    ->each(fn ($old) => $old->delete());
+            }
+        }
         $request->user()->pushSubscriptions()->updateOrCreate(
             ['endpoint_hash' => $endpointHash],
             [

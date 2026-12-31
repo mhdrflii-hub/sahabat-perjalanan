@@ -3,9 +3,15 @@
 @section('content')
 <div class="admin-page-heading">
     <h1>Data Pelanggan</h1>
-    <a class="button button-gold" href="{{ route('admin.customers.create') }}">+ Tambah Pelanggan Manual</a>
+    <div class="admin-heading-actions">
+        <a class="button button-outline-dark" href="{{ route('admin.customers.export', request()->query()) }}">⬇ Unduh CSV Pelanggan</a>
+        <a class="button button-gold" href="{{ route('admin.customers.create') }}">+ Tambah Pelanggan Manual</a>
+    </div>
 </div>
 @if(session('status'))<p class="success-message">{{ session('status') }}</p>@endif
+@if(($duplicateWhatsapp ?? collect())->isNotEmpty())
+    <p class="form-error" role="alert">Peringatan: ada nomor WhatsApp pelanggan yang duplikat ({{ $duplicateWhatsapp->implode(', ') }}). Gabungkan/hapus duplikatnya agar pengaman unik nomor dapat dipasang penuh.</p>
+@endif
 <form method="GET" action="{{ route('admin.customers.index') }}" class="admin-inline-search">
     <input type="search" name="q" value="{{ $search }}" placeholder="Cari nama atau nomor WhatsApp" aria-label="Cari nama atau nomor WhatsApp">
     <button class="button button-dark" type="submit">Cari</button>
@@ -53,7 +59,10 @@
                     <td data-label="Nama">{{ $derived->customer_name }}</td>
                     <td data-label="WhatsApp"><a class="text-link" href="https://wa.me/{{ \App\Models\Customer::normalizeWhatsapp($derived->customer_whatsapp) }}" target="_blank" rel="noopener">{{ $derived->customer_whatsapp }}</a></td>
                     <td data-label="Booking">{{ $derived->bookings_count }}</td>
-                    <td data-label="Tindakan"><div class="admin-row-actions"><a href="{{ route('admin.customers.create', ['booking_id' => $derived->id]) }}">Simpan sebagai Data Pelanggan</a></div></td>
+                    <td data-label="Tindakan"><div class="admin-row-actions">
+                        <a href="{{ route('admin.customers.create', ['booking_id' => $derived->id]) }}">Simpan sebagai Data Pelanggan</a>
+                        <form method="POST" action="{{ route('admin.customers.derived.dismiss') }}" onsubmit="return confirm(@js('Sembunyikan ' . $derived->customer_name . ' dari daftar ini? Riwayat booking tetap tersimpan dan namanya muncul lagi bila ada booking baru.'))">@csrf<input type="hidden" name="booking_id" value="{{ $derived->id }}"><button type="submit">Hapus dari daftar</button></form>
+                    </div></td>
                 </tr>
             @endforeach
             </tbody>

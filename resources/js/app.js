@@ -223,11 +223,11 @@ if (bookingEstimateForm) {
     });
 }
 
-const pwaInstallButton = document.querySelector('[data-pwa-install]');
+const pwaInstallButtons = document.querySelectorAll('[data-pwa-install]');
 const pwaHelpDialog = document.querySelector('[data-pwa-dialog]');
 
-if (pwaInstallButton && 'serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/admin-service-worker.js', {
+if (pwaInstallButtons.length > 0) {
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/admin-service-worker.js', {
         scope: '/admin',
         updateViaCache: 'none',
     }).catch((error) => {
@@ -241,22 +241,26 @@ if (pwaInstallButton && 'serviceWorker' in navigator) {
         installPrompt = event;
     });
 
-    pwaInstallButton.addEventListener('click', async () => {
-        if (!installPrompt) {
-            pwaHelpDialog?.showModal();
-
-            return;
-        }
-
-        installPrompt.prompt();
-        await installPrompt.userChoice;
-        installPrompt = null;
+    pwaInstallButtons.forEach((button) => {
+        button.addEventListener('click', async () => {
+            if (!installPrompt) {
+                pwaHelpDialog?.showModal();
+                return;
+            }
+            installPrompt.prompt();
+            await installPrompt.userChoice;
+            installPrompt = null;
+        });
     });
 
-    window.addEventListener('appinstalled', () => {
-        pwaInstallButton.textContent = 'Aplikasi terpasang';
-        pwaInstallButton.disabled = true;
+    const markInstalled = () => pwaInstallButtons.forEach((button) => {
+        button.textContent = 'Aplikasi terpasang';
+        button.disabled = true;
     });
+    if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) {
+        markInstalled();
+    }
+    window.addEventListener('appinstalled', markInstalled);
 
     pwaHelpDialog?.querySelector('[data-pwa-close]')?.addEventListener('click', () => {
         pwaHelpDialog.close();
@@ -756,3 +760,18 @@ if (document.body.classList.contains('admin-body')) {
         });
     });
 }
+
+
+document.querySelectorAll('[data-password-toggle]').forEach((button) => {
+    const input = document.getElementById(button.dataset.passwordToggle);
+    if (!input) return;
+    button.addEventListener('click', () => {
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        button.classList.toggle('is-visible', show);
+        button.setAttribute('aria-pressed', String(show));
+        button.setAttribute('aria-label', show ? 'Sembunyikan kata sandi' : 'Lihat kata sandi');
+        button.title = show ? 'Sembunyikan kata sandi' : 'Lihat kata sandi';
+        input.focus({ preventScroll: true });
+    });
+});

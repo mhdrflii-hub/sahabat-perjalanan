@@ -14,6 +14,7 @@
                 @endforeach
             </select>
             <button class="button button-dark" type="submit">Filter</button>
+            <a class="button button-outline-dark" href="{{ route('admin.bookings.export', request()->query()) }}">⬇ Unduh CSV Booking</a>
         </form>
         <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Kode</th><th>Pelanggan</th><th>Kontak</th><th>Kendaraan</th><th>Tanggal</th><th>Total</th><th>Status</th></tr></thead><tbody>
             @forelse ($bookings as $booking)

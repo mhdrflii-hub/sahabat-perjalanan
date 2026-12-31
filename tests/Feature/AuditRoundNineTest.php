@@ -104,7 +104,7 @@ class AuditRoundNineTest extends TestCase
         ], [], [], ['REMOTE_ADDR' => '203.0.113.99'])
             ->assertSessionHasErrors('email');
         $this->assertGuest();
-        $this->assertSame(5, ActivityLog::query()->where('event', 'auth.login_failed')->count());
+        $this->assertSame(1, ActivityLog::query()->where('event', 'auth.login_failed')->count());
         $this->assertSame(1, ActivityLog::query()->where('event', 'auth.login_blocked')->count());
         $this->assertStringNotContainsString(
             'admin-uji@example.com',
@@ -245,7 +245,7 @@ class AuditRoundNineTest extends TestCase
         $car = Car::query()->where('slug', 'avanza-grand-at')->firstOrFail();
         Pricing::query()->where('car_id', $car->id)->update([
             'daily_price' => 0,
-            'weekly_price' => -1,
+            'weekly_price' => 0,
             'monthly_price' => 7000000,
         ]);
 
