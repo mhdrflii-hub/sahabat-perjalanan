@@ -152,10 +152,30 @@ class CarController extends Controller
             'is_active',
         ];
 
+        $activeBookingWarning = null;
+
         try {
-            DB::transaction(function () use ($data, $request, $car, &$storedPaths, $activity, $carFields): void {
+            DB::transaction(function () use ($data, $request, $car, &$storedPaths, $activity, $carFields, &$activeBookingWarning): void {
                 $lockedCar = Car::query()->whereKey($car->id)->lockForUpdate()->firstOrFail();
                 $before = $lockedCar->only($carFields);
+
+                $newUnitCount = (int) ($data['unit_count'] ?? $lockedCar->unit_count);
+                if ($newUnitCount < (int) $lockedCar->unit_count) {
+                    $peak = $lockedCar->peakActiveBookingUnits();
+                    if ($newUnitCount < $peak) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            'unit_count' => 'Jumlah unit tidak dapat diturunkan di bawah '.$peak.' karena ada booking aktif/terkonfirmasi yang memakai unit bersamaan.',
+                        ]);
+                    }
+                }
+
+                if (($data['is_active'] ?? true) == false && $lockedCar->is_active) {
+                    $activeCount = $lockedCar->activeFutureBookingCount();
+                    if ($activeCount > 0) {
+                        $activeBookingWarning = 'Perhatian: kendaraan dinonaktifkan padahal masih ada '.$activeCount.' booking aktif/mendatang. Booking tersebut tidak dapat dikonfirmasi selama kendaraan nonaktif.';
+                    }
+                }
+
                 $lockedCar->update(Arr::only($data, $carFields));
 
                 $this->storeImages($lockedCar, $request->file('images', []), $storedPaths);
@@ -171,24 +191,30 @@ class CarController extends Controller
 
         return redirect()
             ->route('admin.cars.edit', $car)
-            ->with('status', 'Informasi kendaraan berhasil diperbarui.');
+            ->with('status', 'Informasi kendaraan berhasil diperbarui.'.($activeBookingWarning !== null ? ' '.$activeBookingWarning : ''));
     }
 
     public function deactivate(Car $car, ActivityLogger $activity): RedirectResponse
     {
-        DB::transaction(function () use ($car, $activity): void {
+        $activeCount = DB::transaction(function () use ($car, $activity): int {
             $lockedCar = Car::query()->whereKey($car->id)->lockForUpdate()->firstOrFail();
+            $activeCount = $lockedCar->activeFutureBookingCount();
             $before = $lockedCar->only(['is_active']);
             $lockedCar->update(['is_active' => false]);
             $activity->record('car.deactivated', 'Kendaraan '.$lockedCar->name.' dinonaktifkan.', $lockedCar, [
                 'before' => $before,
                 'after' => $lockedCar->fresh()->only(['is_active']),
             ]);
+
+            return $activeCount;
         });
 
         return redirect()
             ->route('admin.cars.index')
-            ->with('status', 'Kendaraan dinonaktifkan tanpa menghapus riwayat booking.');
+            ->with('status', 'Kendaraan dinonaktifkan tanpa menghapus riwayat booking.'
+                .($activeCount > 0
+                    ? ' Perhatian: masih ada '.$activeCount.' booking aktif/mendatang; booking tersebut tidak dapat dikonfirmasi selama kendaraan nonaktif.'
+                    : ''));
     }
 
     public function destroyImage(CarImage $image, ActivityLogger $activity): RedirectResponse

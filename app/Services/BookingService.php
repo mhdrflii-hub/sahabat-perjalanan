@@ -6,6 +6,7 @@ use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\Car;
 use App\Models\Customer;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -40,11 +41,54 @@ class BookingService
      *     emergency_contact_relation?: ?string,
      *     emergency_contact_phone?: ?string
      * } $data
-     * @return array{booking: Booking, tracking_token: string}
+     * @return array{booking: Booking, tracking_token: ?string, duplicate: bool}
      */
     public function create(array $data): array
     {
-        $result = DB::transaction(function () use ($data): array {
+        $idempotencyKey = $data['idempotency_key'] ?? null;
+
+        try {
+            $result = $this->createInTransaction($data, $idempotencyKey);
+        } catch (QueryException $exception) {
+            // Balapan dua request dengan kunci sama: yang kalah mengambil
+            // booking yang sudah tercipta, bukan membuat duplikat/error.
+            $existing = is_string($idempotencyKey) && $idempotencyKey !== ''
+                ? Booking::query()->where('idempotency_key', $idempotencyKey)->first()
+                : null;
+            if ($existing === null) {
+                throw $exception;
+            }
+            $result = ['booking' => $existing, 'tracking_token' => null, 'duplicate' => true];
+        }
+
+        if (! $result['duplicate']) {
+            try {
+                $this->notifications->notifyAdmins($result['booking']);
+            } catch (Throwable $exception) {
+                Log::error('Booking notification could not be persisted.', [
+                    'booking_id' => $result['booking']->getKey(),
+                    'exception_class' => $exception::class,
+                ]);
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{booking: Booking, tracking_token: ?string, duplicate: bool}
+     */
+    private function createInTransaction(array $data, ?string $idempotencyKey): array
+    {
+        return DB::transaction(function () use ($data, $idempotencyKey): array {
+            if (is_string($idempotencyKey) && $idempotencyKey !== '') {
+                $existing = Booking::query()->where('idempotency_key', $idempotencyKey)->lockForUpdate()->first();
+                if ($existing !== null) {
+                    return ['booking' => $existing, 'tracking_token' => null, 'duplicate' => true];
+                }
+            }
+
             $car = Car::query()
                 ->whereKey($data['car_id'])
                 ->where('is_active', true)
@@ -118,24 +162,15 @@ class BookingService
                     'total' => $calculation['total'],
                 ],
                 'tracking_token_hash' => hash('sha256', $trackingToken),
+                'idempotency_key' => $idempotencyKey,
                 'expires_at' => now()->addHours((int) config('booking.hold_hours', 24)),
             ]);
 
             return [
                 'booking' => $booking,
                 'tracking_token' => $trackingToken,
+                'duplicate' => false,
             ];
         }, attempts: 3);
-
-        try {
-            $this->notifications->notifyAdmins($result['booking']);
-        } catch (Throwable $exception) {
-            Log::error('Booking notification could not be persisted.', [
-                'booking_id' => $result['booking']->getKey(),
-                'exception_class' => $exception::class,
-            ]);
-        }
-
-        return $result;
     }
 }

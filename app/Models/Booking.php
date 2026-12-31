@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\BookingStatus;
+use App\Enums\PaymentStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -31,6 +32,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'total_price',
     'pricing_snapshot',
     'tracking_token_hash',
+    'idempotency_key',
     'expires_at',
     'admin_note',
     'admin_note_history',
@@ -55,6 +57,55 @@ class Booking extends Model
     public function customerStatusLabel(): string
     {
         return $this->effectiveStatus()->customerLabel();
+    }
+
+    public function durationDays(): int
+    {
+        $snapshotDays = (int) ($this->pricing_snapshot['duration_days'] ?? 0);
+        if ($snapshotDays > 0) {
+            return $snapshotDays;
+        }
+
+        return max(1, (int) $this->pickup_date->diffInDays($this->return_date));
+    }
+
+    /** Hold masih berjalan dan batasnya masih di masa depan. */
+    public function hasActiveHold(): bool
+    {
+        return in_array($this->status, [
+            BookingStatus::PendingReview,
+            BookingStatus::AwaitingPayment,
+            BookingStatus::PaymentVerification,
+        ], true) && $this->expires_at !== null && $this->expires_at->isFuture();
+    }
+
+    /** Label pembayaran yang aman dan jelas untuk pelanggan. */
+    public function customerPaymentStatusLabel(): string
+    {
+        $payments = $this->relationLoaded('payments')
+            ? $this->payments
+            : $this->payments()->latest('id')->get();
+
+        if ($payments->contains(fn ($payment): bool => $payment->status === PaymentStatus::Verified)) {
+            return 'Sudah dibayar (terverifikasi admin)';
+        }
+
+        $latest = $payments->first();
+        if ($latest !== null) {
+            return match ($latest->status) {
+                PaymentStatus::Pending => 'Menunggu verifikasi pembayaran',
+                PaymentStatus::Rejected => 'Bukti pembayaran ditolak — hubungi admin',
+                PaymentStatus::Expired => 'Pembayaran kedaluwarsa',
+                PaymentStatus::Verified => 'Sudah dibayar (terverifikasi admin)',
+            };
+        }
+
+        return match ($this->effectiveStatus()) {
+            BookingStatus::Confirmed, BookingStatus::Ongoing => 'Belum dibayar — bayar di tempat saat serah terima',
+            BookingStatus::PendingReview, BookingStatus::AwaitingPayment, BookingStatus::PaymentVerification => 'Belum dibayar — menunggu konfirmasi admin, bayar di tempat',
+            BookingStatus::Completed => 'Selesai — hubungi admin bila ada pertanyaan pembayaran',
+            default => 'Tidak ada pembayaran yang perlu dilakukan',
+        };
     }
 
     public function recordAdminNote(?string $note): void

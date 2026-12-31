@@ -32,7 +32,7 @@ class SettingsControllerTest extends TestCase
         $response->assertRedirectBack();
         $this->assertDatabaseHas('settings', [
             'key' => 'whatsapp',
-            'value' => '+62 (896) 8062-0385',
+            'value' => '6289680620385',
         ]);
         $this->assertDatabaseHas('settings', [
             'key' => 'business_address',
@@ -54,7 +54,10 @@ class SettingsControllerTest extends TestCase
 
         $activity = ActivityLog::query()->where('event', 'settings.updated')->firstOrFail();
         $this->assertNull($activity->properties['before']['whatsapp']);
-        $this->assertSame('+62 (896) 8062-0385', $activity->properties['after']['whatsapp']);
+        $this->assertSame('6289680620385', $activity->properties['after']['whatsapp']);
+        // Nilai rekening tidak dicatat ke activity log.
+        $this->assertSame('[disembunyikan]', $activity->properties['after']['bank_account_number']);
+        $this->assertStringNotContainsString('1234567890', json_encode($activity->properties));
     }
 
     public function test_invalid_whatsapp_format_is_rejected_with_an_indonesian_message(): void

@@ -38,7 +38,7 @@ class BookingControllerTest extends TestCase
             'total_price' => 400000,
         ]);
         $this->assertSame('6281234567890', $booking->customer_whatsapp);
-        $this->assertMatchesRegularExpression('/^SP-\d{8}-\d{3,}$/', $booking->reference);
+        $this->assertMatchesRegularExpression('/^SP-\d{8}-\d{3,}-[A-Z0-9]{4}$/', $booking->reference);
         $this->assertSame(64, strlen($booking->tracking_token_hash));
 
         $this->get(route('bookings.created', $booking->reference))
@@ -155,7 +155,7 @@ class BookingControllerTest extends TestCase
             ->assertSee('Estimasi total biaya')
             ->assertSee('Rp400.000')
             ->assertDontSee('Rp999.999')
-            ->assertSee('Tanggal akan ditahan sementara maksimal 24 jam')
+            ->assertSee('Tanggal ditahan sementara sampai')
             ->assertSee('Pengajuan booking belum merupakan konfirmasi sewa.');
     }
 
@@ -241,8 +241,7 @@ class BookingControllerTest extends TestCase
         $booking = Booking::query()->firstOrFail();
 
         $response->assertRedirectToRoute('bookings.created', $booking->reference);
-        $this->withSession(['booking_tracking_tokens' => [$booking->reference => $trackingToken]])
-            ->get(route('bookings.created', $booking->reference))
+        $this->get(route('bookings.created', $booking->reference))
             ->assertOk()
             ->assertSee('Estimasi total biaya · Dengan Driver')
             ->assertSee('Mingguan × 1 · Rp3.500.000 per paket')
@@ -286,7 +285,7 @@ class BookingControllerTest extends TestCase
 
     public function test_public_booking_tracking_page_is_available(): void
     {
-        $this->get('/lacak-booking')->assertOk()->assertSee('SP-20261231-001');
+        $this->get('/lacak-booking')->assertOk()->assertSee('SP-20261231-001-AB12');
         $this->post('/lacak-booking', [])->assertSessionHasErrors(['reference', 'whatsapp']);
     }
 
@@ -353,9 +352,9 @@ class BookingControllerTest extends TestCase
         $this->travel(2)->minutes();
         $nextDayBooking = app(BookingService::class)->create($this->bookingData($cars[2]))['booking'];
 
-        $this->assertSame('SP-20261222-001', $firstBooking->reference);
-        $this->assertSame('SP-20261222-002', $secondBooking->reference);
-        $this->assertSame('SP-20261223-001', $nextDayBooking->reference);
+        $this->assertMatchesRegularExpression('/^SP-20261222-001-[A-Z0-9]{4}$/', $firstBooking->reference);
+        $this->assertMatchesRegularExpression('/^SP-20261222-002-[A-Z0-9]{4}$/', $secondBooking->reference);
+        $this->assertMatchesRegularExpression('/^SP-20261223-001-[A-Z0-9]{4}$/', $nextDayBooking->reference);
     }
 
     public function test_booking_requires_customer_to_accept_self_drive_requirements(): void
@@ -619,6 +618,51 @@ class BookingControllerTest extends TestCase
             \App\Enums\BookingStatus::Expired,
             $booking->fresh()->effectiveStatus(),
         );
+    }
+
+    public function test_double_submit_with_same_idempotency_key_creates_one_booking(): void
+    {
+        $this->travelTo(now()->startOfDay());
+        $this->seed(CarSeeder::class);
+        $car = Car::query()->where('slug', 'avanza-grand-at')->firstOrFail();
+        $car->update(['unit_count' => 2]);
+
+        $form = $this->get(route('bookings.create', $car))->assertOk();
+        $this->assertSame(1, preg_match('/name="idempotency_key" value="([^"]+)"/', $form->getContent(), $matches));
+        $data = $this->bookingData($car, ['idempotency_key' => $matches[1]]);
+
+        $first = $this->post(route('bookings.store'), $data);
+        $booking = Booking::query()->firstOrFail();
+        $first->assertRedirectToRoute('bookings.created', $booking->reference);
+
+        // Tab kedua/retry dengan kunci yang sama: bukan booking baru.
+        $this->post(route('bookings.store'), $data)
+            ->assertRedirectToRoute('bookings.created', $booking->reference);
+        $this->assertDatabaseCount('bookings', 1);
+    }
+
+    public function test_tracking_hides_locations_and_shows_return_duration_and_payment_status(): void
+    {
+        $this->travelTo(now()->startOfDay());
+        $this->seed(CarSeeder::class);
+        $car = Car::query()->where('slug', 'avanza-grand-at')->firstOrFail();
+        $booking = app(BookingService::class)->create($this->bookingData($car, [
+            'pickup_location' => 'Jl. Rahasia Pengambilan No. 1',
+            'return_location' => 'Jl. Rahasia Pengembalian No. 2',
+            'return_date' => today()->addDays(2)->toDateString(),
+        ]))['booking'];
+
+        $this->post('/lacak-booking', [
+            'reference' => $booking->reference,
+            'whatsapp' => '081234567890',
+        ])->assertOk()
+            ->assertSee($booking->reference)
+            ->assertSee('Tanggal pengembalian')
+            ->assertSee('2 hari')
+            ->assertSee('Status pembayaran')
+            ->assertSee('Belum dibayar')
+            ->assertDontSee('Jl. Rahasia Pengambilan No. 1')
+            ->assertDontSee('Jl. Rahasia Pengembalian No. 2');
     }
 
     private function bookingData(Car $car, array $overrides = []): array

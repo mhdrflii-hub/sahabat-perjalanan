@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Customer;
 use App\Models\Setting;
 use App\Services\ActivityLogger;
 use Closure;
@@ -37,17 +38,18 @@ class SettingsController extends Controller
         foreach (self::FIELDS as $key => $field) {
             $rules[$key] = $field['rules'];
         }
+        // Format 8xxx/08xxx/+62xxx diterima lalu disimpan ternormalisasi
+        // 628xxx; selain itu ditolak supaya tombol wa.me tidak rusak.
+        if (is_string($request->input('whatsapp')) && trim($request->input('whatsapp')) !== '') {
+            $request->merge([
+                'whatsapp' => Customer::normalizeWhatsapp($request->input('whatsapp')),
+            ]);
+        }
         $rules['whatsapp'][] = static function (string $attribute, mixed $value, Closure $fail): void {
-            if (! is_string($value)) {
+            if ($value === null || $value === '') {
                 return;
             }
-
-            $digits = preg_replace('/\D/', '', $value);
-
-            if (! preg_match('/^\+?[0-9](?:[0-9 -]|\([0-9 -]+\))*[0-9]$/', $value)
-                || ! is_string($digits)
-                || strlen($digits) < 9
-                || strlen($digits) > 15) {
+            if (! is_string($value) || preg_match('/^628\d{8,11}$/', $value) !== 1) {
                 $fail('validation.whatsapp')->translate();
             }
         };
@@ -67,8 +69,10 @@ class SettingsController extends Controller
                 $previousValue = $storedValues[$key] ?? null;
 
                 if ($previousValue !== $newValue) {
-                    $before[$key] = $previousValue;
-                    $after[$key] = $newValue;
+                    // Nilai rekening tidak pernah dicatat ke activity log.
+                    $isBankField = str_starts_with($key, 'bank_');
+                    $before[$key] = $isBankField && $previousValue !== null && $previousValue !== '' ? '[disembunyikan]' : $previousValue;
+                    $after[$key] = $isBankField && $newValue !== null && $newValue !== '' ? '[disembunyikan]' : $newValue;
                 }
 
                 Setting::query()->updateOrCreate(

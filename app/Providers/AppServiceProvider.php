@@ -43,9 +43,17 @@ class AppServiceProvider extends ServiceProvider
             $settings['business_address'] = ($settings['business_address'] ?? null) ?: config('business.address');
             $settings['business_email'] = ($settings['business_email'] ?? null) ?: config('business.email');
             $settings['business_hours'] = ($settings['business_hours'] ?? null) ?: config('business.hours');
-            $whatsapp = preg_replace('/\D+/', '', $settings['whatsapp']);
+            $whatsapp = preg_replace('/\D+/', '', (string) $settings['whatsapp']);
             if (is_string($whatsapp) && str_starts_with($whatsapp, '0')) {
                 $whatsapp = '62'.substr($whatsapp, 1);
+            } elseif (is_string($whatsapp) && str_starts_with($whatsapp, '8')) {
+                $whatsapp = '62'.$whatsapp;
+            }
+            if (! is_string($whatsapp) || preg_match('/^628\d{8,11}$/', $whatsapp) !== 1) {
+                $whatsapp = preg_replace('/\D+/', '', (string) config('business.whatsapp'));
+                if (is_string($whatsapp) && str_starts_with($whatsapp, '0')) {
+                    $whatsapp = '62'.substr($whatsapp, 1);
+                }
             }
 
             $view->with('businessSettings', $settings)

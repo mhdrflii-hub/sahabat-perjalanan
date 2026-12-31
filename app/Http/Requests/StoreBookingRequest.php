@@ -60,6 +60,7 @@ class StoreBookingRequest extends FormRequest
             'emergency_contact_name' => ['required', 'string', 'max:255'],
             'emergency_contact_relation' => ['required', Rule::in(['Saudara kandung', 'Ayah', 'Ibu', 'Suami/Istri', 'Keluarga lainnya'])],
             'emergency_contact_phone' => ['required', 'string', 'max:15', 'regex:/^628\d{8,11}$/', 'different:customer_whatsapp'],
+            'idempotency_key' => ['nullable', 'string', 'max:80'],
             'requirements_confirmed' => ['exclude_unless:service_type,self_drive', 'required', 'accepted'],
         ];
     }

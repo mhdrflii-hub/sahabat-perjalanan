@@ -35,6 +35,15 @@ class BookingStatusService
                 ]);
             }
 
+            if ($newStatus === BookingStatus::Confirmed) {
+                $car = $lockedBooking->car()->lockForUpdate()->firstOrFail();
+                if (! $car->is_active) {
+                    throw ValidationException::withMessages([
+                        'status' => 'Kendaraan sedang nonaktif, booking tidak dapat dikonfirmasi. Aktifkan kembali kendaraan atau tolak/batalkan booking.',
+                    ]);
+                }
+            }
+
             if ($currentStatus === BookingStatus::PendingReview && $newStatus === BookingStatus::Confirmed) {
                 $car = $lockedBooking->car()->lockForUpdate()->firstOrFail();
                 $pickupDate = Carbon::parse($lockedBooking->pickup_date)->startOfDay();
@@ -84,9 +93,14 @@ class BookingStatusService
             return [];
         }
 
+        $carIsActive = $booking->relationLoaded('car')
+            ? (bool) $booking->car?->is_active
+            : (bool) $booking->car()->value('is_active');
+
         return array_values(array_filter(
             BookingStatus::cases(),
-            fn (BookingStatus $status): bool => $this->canTransition($booking->status, $status),
+            fn (BookingStatus $status): bool => $this->canTransition($booking->status, $status)
+                && ($status !== BookingStatus::Confirmed || $carIsActive),
         ));
     }
 

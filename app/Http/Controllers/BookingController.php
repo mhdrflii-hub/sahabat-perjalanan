@@ -12,11 +12,12 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class BookingController extends Controller
 {
-    public function create(Car $car, PricingService $pricing): View|RedirectResponse
+    public function create(Request $request, Car $car, PricingService $pricing): View|RedirectResponse
     {
         abort_unless($car->is_active, 404);
         $car->load('pricing');
@@ -27,7 +28,14 @@ class BookingController extends Controller
             return redirect()->route('vehicles.show', $car);
         }
 
-        return view('bookings.create', compact('car', 'availableBookingServices'));
+        // Kunci idempotensi per mobil di session: dua tab form yang sama
+        // berbagi kunci, jadi submit kedua dikenali sebagai pengulangan.
+        $issuedKeys = $request->session()->get('booking_idempotency_keys', []);
+        $idempotencyKey = $issuedKeys[$car->id] ?? Str::random(40);
+        $issuedKeys[$car->id] = $idempotencyKey;
+        $request->session()->put('booking_idempotency_keys', $issuedKeys);
+
+        return view('bookings.create', compact('car', 'availableBookingServices', 'idempotencyKey'));
     }
 
     public function estimate(Request $request, PricingService $pricing): JsonResponse
@@ -102,10 +110,48 @@ class BookingController extends Controller
 
     public function store(StoreBookingRequest $request, BookingService $bookings): RedirectResponse
     {
-        $result = $bookings->create($request->validated());
+        $data = $request->validated();
+        $idempotencyKey = $data['idempotency_key'] ?? null;
+
+        if (is_string($idempotencyKey) && $idempotencyKey !== '') {
+            $previous = $request->session()->get('booking_idempotency_results.'.$idempotencyKey);
+            if (is_array($previous) && isset($previous['reference'])) {
+                if (! empty($previous['tracking_token'])) {
+                    $request->session()->put('booking_tracking_tokens.'.$previous['reference'], $previous['tracking_token']);
+                }
+
+                return redirect()
+                    ->route('bookings.created', $previous['reference'])
+                    ->with('booking_confirmation_reference', $previous['reference']);
+            }
+
+            $issuedKeys = $request->session()->get('booking_idempotency_keys', []);
+            if (! in_array($idempotencyKey, $issuedKeys, true)) {
+                throw ValidationException::withMessages([
+                    'idempotency_key' => 'Form booking sudah kedaluwarsa. Muat ulang halaman booking lalu coba lagi.',
+                ]);
+            }
+        }
+
+        $result = $bookings->create($data);
         $booking = $result['booking'];
 
-        $request->session()->put('booking_tracking_tokens.'.$booking->reference, $result['tracking_token']);
+        if (is_string($idempotencyKey) && $idempotencyKey !== '') {
+            $request->session()->put('booking_idempotency_results.'.$idempotencyKey, [
+                'reference' => $booking->reference,
+                'tracking_token' => $result['tracking_token'],
+            ]);
+            $issuedKeys = $request->session()->get('booking_idempotency_keys', []);
+            unset($issuedKeys[$booking->car_id]);
+            $request->session()->put('booking_idempotency_keys', $issuedKeys);
+        }
+
+        if ($result['tracking_token'] !== null) {
+            $request->session()->put('booking_tracking_tokens.'.$booking->reference, $result['tracking_token']);
+        } elseif ($result['duplicate'] && ! $request->session()->has('booking_tracking_tokens.'.$booking->reference)) {
+            return redirect()->route('booking.track')
+                ->with('track_error', 'Booking '.$booking->reference.' sudah tercatat. Masukkan nomor booking dan nomor WhatsApp untuk melihat statusnya.');
+        }
 
         return redirect()
             ->route('bookings.created', $booking->reference)
@@ -114,7 +160,7 @@ class BookingController extends Controller
 
     public function created(Request $request, string $reference): View|RedirectResponse
     {
-        $booking = Booking::query()->with('car')->where('reference', $reference)->first();
+        $booking = Booking::query()->with(['car', 'payments'])->where('reference', $reference)->first();
 
         $token = (string) ($request->query('token')
             ?? $request->session()->get('booking_tracking_tokens.'.$reference, ''));

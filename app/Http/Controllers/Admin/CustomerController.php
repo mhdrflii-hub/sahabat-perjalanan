@@ -8,10 +8,12 @@ use App\Models\Customer;
 use App\Models\CustomerDocument;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 class CustomerController extends Controller
 {
@@ -87,11 +89,25 @@ class CustomerController extends Controller
     {
         $validated = $this->validated($request);
         $documentFiles = $this->validatedDocumentFiles($request);
-        $customer = Customer::create($validated);
-        foreach ($documentFiles as $type => $file) {
-            $this->saveDocumentSlot($customer, $type, $file);
+        $storedPaths = [];
+        $replacedPaths = [];
+
+        try {
+            $customer = DB::transaction(function () use ($validated, $documentFiles, &$storedPaths, &$replacedPaths): Customer {
+                $customer = Customer::create($validated);
+                foreach ($documentFiles as $type => $file) {
+                    $this->saveDocumentSlot($customer, $type, $file, true, $storedPaths, $replacedPaths);
+                }
+                $this->linkBookings($customer);
+
+                return $customer;
+            });
+        } catch (Throwable $exception) {
+            Storage::disk('private')->delete($storedPaths);
+            throw $exception;
         }
-        $this->linkBookings($customer);
+        Storage::disk('private')->delete($replacedPaths);
+
         return redirect()->route('admin.customers.show', $customer)->with('status', 'Data pelanggan berhasil ditambahkan.');
     }
 
@@ -99,7 +115,9 @@ class CustomerController extends Controller
     {
         $customer->load('documents');
         $bookings = Booking::query()->with('car')
-            ->where(fn ($q) => $q->where('customer_id', $customer->id)->orWhereIn('customer_whatsapp', $customer->whatsappVariants()))
+            ->where(fn ($q) => $q->where('customer_id', $customer->id)
+                ->orWhere(fn ($unlinked) => $unlinked->whereNull('customer_id')
+                    ->whereIn('customer_whatsapp', $customer->whatsappVariants())))
             ->latest()->paginate(20);
         return view('admin.customers.show', compact('customer', 'bookings'));
     }
@@ -112,8 +130,26 @@ class CustomerController extends Controller
 
     public function update(Request $request, Customer $customer): RedirectResponse
     {
-        $customer->update($this->validated($request, $customer));
-        $this->linkBookings($customer);
+        $validated = $this->validated($request, $customer);
+
+        DB::transaction(function () use ($customer, $validated): void {
+            $locked = Customer::query()->whereKey($customer->id)->lockForUpdate()->firstOrFail();
+            $locked->update($validated);
+            // Ganti nomor WhatsApp: booking lama yang nomornya tidak cocok
+            // lagi dilepas tautannya supaya riwayat tidak campur antar orang.
+            $newWhatsapp = Customer::normalizeWhatsapp($locked->whatsapp);
+            $mismatchedIds = Booking::query()
+                ->where('customer_id', $locked->id)
+                ->get(['id', 'customer_whatsapp'])
+                ->filter(fn ($booking): bool => Customer::normalizeWhatsapp($booking->customer_whatsapp) !== $newWhatsapp)
+                ->pluck('id');
+            if ($mismatchedIds->isNotEmpty()) {
+                Booking::query()->whereIn('id', $mismatchedIds)->update(['customer_id' => null]);
+            }
+            $this->linkBookings($locked);
+            $customer->refresh();
+        });
+
         return redirect()->route('admin.customers.show', $customer)->with('status', 'Data pelanggan berhasil diperbarui.');
     }
 
@@ -133,9 +169,21 @@ class CustomerController extends Controller
         if ($files === []) {
             return back()->withErrors(['document' => 'Pilih file dokumen terlebih dahulu.'])->withInput();
         }
-        foreach ($files as $file) {
-            $this->saveDocumentSlot($customer, $validated['document_type'], $file, $request->hasFile('document'));
+        $storedPaths = [];
+        $replacedPaths = [];
+        try {
+            DB::transaction(function () use ($customer, $validated, $files, $request, &$storedPaths, &$replacedPaths): void {
+                $locked = Customer::query()->whereKey($customer->id)->lockForUpdate()->firstOrFail();
+                foreach ($files as $file) {
+                    $this->saveDocumentSlot($locked, $validated['document_type'], $file, $request->hasFile('document'), $storedPaths, $replacedPaths);
+                }
+            });
+        } catch (Throwable $exception) {
+            Storage::disk('private')->delete($storedPaths);
+            throw $exception;
         }
+        Storage::disk('private')->delete($replacedPaths);
+
         return back()->with('status', 'Dokumen '.$validated['document_type'].' berhasil diunggah.');
     }
 
@@ -154,8 +202,16 @@ class CustomerController extends Controller
     public function destroyDocument(Customer $customer, CustomerDocument $document): RedirectResponse
     {
         abort_unless($document->customer_id === $customer->id, 404);
-        Storage::disk('private')->delete($document->path);
-        $document->delete();
+        $path = DB::transaction(function () use ($customer, $document): string {
+            $locked = CustomerDocument::query()->whereKey($document->id)
+                ->where('customer_id', $customer->id)->lockForUpdate()->firstOrFail();
+            $path = $locked->path;
+            $locked->delete();
+
+            return $path;
+        });
+        Storage::disk('private')->delete($path);
+
         return back()->with('status', 'Dokumen pelanggan berhasil dihapus.');
     }
 
@@ -184,10 +240,21 @@ class CustomerController extends Controller
         return $files;
     }
 
-    /** Simpan satu file ke slot dokumen privat; slot KTP/SIM/KK satu file aktif. */
-    private function saveDocumentSlot(Customer $customer, string $type, $file, bool $replaceSlot = true): void
+    /**
+     * Simpan satu file ke slot dokumen privat; slot KTP/SIM/KK satu file
+     * aktif. Path baru dicatat ke $storedPaths (dihapus bila transaksi
+     * gagal) dan path lama ke $replacedPaths (dihapus setelah commit).
+     *
+     * @param  list<string>  $storedPaths
+     * @param  list<string>  $replacedPaths
+     */
+    private function saveDocumentSlot(Customer $customer, string $type, $file, bool $replaceSlot = true, array &$storedPaths = [], array &$replacedPaths = []): void
     {
         $path = $file->store("customer-documents/{$customer->id}", 'private');
+        if (! is_string($path) || $path === '') {
+            throw new \RuntimeException('Dokumen pelanggan gagal disimpan.');
+        }
+        $storedPaths[] = $path;
         $customer->documents()->create([
             'document_type' => $type,
             'original_name' => $file->getClientOriginalName(),
@@ -200,7 +267,7 @@ class CustomerController extends Controller
                 ->where('document_type', $type)
                 ->reorder('id', 'desc')->skip(1)->take(100)->get();
             foreach ($replaced as $old) {
-                Storage::disk('private')->delete($old->path);
+                $replacedPaths[] = $old->path;
                 $old->delete();
             }
         }
@@ -255,16 +322,17 @@ class CustomerController extends Controller
     }
     public function destroy(Customer $customer): RedirectResponse
     {
-        $documents = $customer->documents()->get();
+        $documentPaths = DB::transaction(function () use ($customer): array {
+            $locked = Customer::query()->whereKey($customer->id)->lockForUpdate()->firstOrFail();
+            $documentPaths = $locked->documents()->pluck('path')->all();
 
-        Booking::query()->where('customer_id', $customer->id)->update(['customer_id' => null]);
+            Booking::query()->where('customer_id', $locked->id)->update(['customer_id' => null]);
+            $locked->documents()->delete();
+            $locked->delete();
 
-        foreach ($documents as $document) {
-            Storage::disk('private')->delete($document->path);
-            $document->delete();
-        }
-
-        $customer->delete();
+            return $documentPaths;
+        });
+        Storage::disk('private')->delete($documentPaths);
 
         return redirect()->route('admin.customers.index')
             ->with('status', 'Pelanggan berhasil dihapus. Booking terkait tetap tersimpan tanpa tautan pelanggan.');

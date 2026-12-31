@@ -16,6 +16,7 @@
         <form class="booking-form" method="post" action="{{ route('bookings.store') }}" data-booking-estimate data-estimate-url="{{ route('bookings.estimate') }}" data-whatsapp-url="{{ $businessWhatsappUrl }}" data-car-name="{{ $car->name }}">
             @csrf
             <input type="hidden" name="car_id" value="{{ $car->id }}">
+            <input type="hidden" name="idempotency_key" value="{{ $idempotencyKey }}">
             @if ($errors->any())<div class="form-error"><p>Periksa kembali informasi berikut:</p><ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
             <div class="booking-section"><p class="eyebrow">01 · RENCANA PERJALANAN</p>
                 <label for="service_type">Jenis layanan *</label>

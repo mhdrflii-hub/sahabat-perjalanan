@@ -18,7 +18,7 @@
             @csrf
             <div>
                 <label for="reference" class="font-bold text-slate-800">Nomor booking *</label>
-                <input id="reference" name="reference" value="{{ old('reference') }}" required maxlength="50" placeholder="Contoh: SP-20261231-001" class="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100">
+                <input id="reference" name="reference" value="{{ old('reference') }}" required maxlength="50" placeholder="Contoh: SP-20261231-001-AB12" class="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100">
             </div>
             <div>
                 <label for="whatsapp" class="font-bold text-slate-800">Nomor WhatsApp *</label>
@@ -40,10 +40,14 @@
                 <dl class="mt-6 grid gap-4 text-slate-700 sm:grid-cols-2">
                     <div><dt class="font-bold text-slate-500">Mobil</dt><dd class="font-black text-slate-950">{{ $booking->car?->name ?? '-' }}</dd></div>
                     <div><dt class="font-bold text-slate-500">Layanan</dt><dd>{{ $booking->service_type === 'with_driver' ? 'Dengan Driver' : 'Lepas Kunci' }}</dd></div>
-                    <div><dt class="font-bold text-slate-500">Tanggal</dt><dd>{{ $booking->pickup_date->format('d/m/Y') }}</dd></div>
-                    <div><dt class="font-bold text-slate-500">Lokasi</dt><dd>{{ $booking->pickup_location }}</dd></div>
-                    
-                    <div><dt class="font-bold text-slate-500">Status</dt><dd>{{ $booking->customerStatusLabel() }}</dd></div>
+                    <div><dt class="font-bold text-slate-500">Tanggal pengambilan</dt><dd>{{ $booking->pickup_date->format('d/m/Y') }}</dd></div>
+                    <div><dt class="font-bold text-slate-500">Tanggal pengembalian</dt><dd>{{ $booking->return_date->format('d/m/Y') }}</dd></div>
+                    <div><dt class="font-bold text-slate-500">Durasi</dt><dd>{{ $booking->durationDays() }} hari</dd></div>
+                    <div><dt class="font-bold text-slate-500">Status booking</dt><dd>{{ $booking->customerStatusLabel() }}</dd></div>
+                    <div><dt class="font-bold text-slate-500">Status pembayaran</dt><dd>{{ $booking->customerPaymentStatusLabel() }}</dd></div>
+                    @if ($booking->hasActiveHold())
+                        <div><dt class="font-bold text-slate-500">Batas penahanan tanggal</dt><dd>{{ $booking->expires_at->format('d/m/Y H:i') }} WIB</dd></div>
+                    @endif
                 </dl>
                 @include('bookings.partials.pricing-summary', ['booking' => $booking])
                 <a href="{{ $businessWhatsappUrl }}?text={{ urlencode('Halo Admin Sahabat Perjalanan, saya ingin menanyakan booking '.$booking->reference.'.') }}" target="_blank" rel="noopener" class="mt-6 inline-flex rounded-xl bg-emerald-600 px-5 py-3 font-black text-white hover:bg-emerald-700">WhatsApp Admin</a>

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 class BookingReferenceGenerator
@@ -38,7 +39,9 @@ class BookingReferenceGenerator
                     'updated_at' => $now,
                 ]);
 
-            return sprintf('SP-%s-%03d', $now->format('Ymd'), $nextSequence);
+            // Sufiks acak membuat nomor booking tidak bisa ditebak dari urutan;
+            // nomor lama tanpa sufiks tetap bisa dilacak apa adanya.
+            return sprintf('SP-%s-%03d-%s', $now->format('Ymd'), $nextSequence, Str::upper(Str::random(4)));
         }, attempts: 3);
     }
 }

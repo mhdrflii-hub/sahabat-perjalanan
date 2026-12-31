@@ -23,8 +23,29 @@ class ActivityLogger
             'subject_type' => $subject?->getMorphClass(),
             'subject_id' => $subject?->getKey(),
             'description' => $description,
-            'properties' => $properties,
+            'properties' => $this->redact($properties),
             'ip_address' => request()->ip(),
         ]);
+    }
+
+    /**
+     * Nilai sensitif (rekening, kata sandi, token) tidak dicatat apa adanya.
+     *
+     * @param  array<string, mixed>  $properties
+     * @return array<string, mixed>
+     */
+    private function redact(array $properties): array
+    {
+        foreach ($properties as $key => $value) {
+            if (is_array($value)) {
+                $properties[$key] = $this->redact($value);
+            } elseif (is_string($key)
+                && preg_match('/bank_account|password|token|secret/i', $key) === 1
+                && $value !== null && $value !== '') {
+                $properties[$key] = '[disembunyikan]';
+            }
+        }
+
+        return $properties;
     }
 }
