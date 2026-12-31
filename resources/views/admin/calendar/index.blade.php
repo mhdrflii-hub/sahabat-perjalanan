@@ -37,7 +37,7 @@
                             <th scope="row"><a class="text-link" href="{{ route('admin.cars.edit', $car) }}">{{ $car->name }}</a><small>{{ $car->unit_count }} unit</small></th>
                             @foreach ($dates as $date)
                                 @php($day = $availability[$car->id][$date->toDateString()])
-                                <td><span class="calendar-cell calendar-status-{{ $day['status'] }}" aria-label="{{ $car->name }}, {{ $date->format('d-m-Y') }}: {{ $day['available_units'] }} dari {{ $day['total_units'] }} unit tersedia">{{ $day['available_units'] }}/{{ $day['total_units'] }}</span></td>
+                                <td data-label="Tanggal"><span class="calendar-cell calendar-status-{{ $day['status'] }}" aria-label="{{ $car->name }}, {{ $date->format('d-m-Y') }}: {{ $day['available_units'] }} dari {{ $day['total_units'] }} unit tersedia">{{ $day['available_units'] }}/{{ $day['total_units'] }}</span></td>
                             @endforeach
                         </tr>
                     @empty
@@ -77,11 +77,11 @@
                         <tbody>
                             @foreach ($maintenancePeriods as $period)
                                 <tr>
-                                    <td>{{ $period->car?->name ?? 'Kendaraan' }}</td>
-                                    <td>{{ $period->start_date->format('d-m-Y') }} – {{ $period->end_date->format('d-m-Y') }}</td>
-                                    <td>{{ $period->unit_count }}</td>
-                                    <td>{{ $period->note ?: '—' }}</td>
-                                    <td><form method="post" action="{{ route('admin.calendar.maintenance.destroy', $period) }}">@csrf @method('DELETE')<button class="text-link" type="submit">Hapus jadwal</button></form></td>
+                                    <td data-label="Kendaraan">{{ $period->car?->name ?? 'Kendaraan' }}</td>
+                                    <td data-label="Periode">{{ $period->start_date->format('d-m-Y') }} – {{ $period->end_date->format('d-m-Y') }}</td>
+                                    <td data-label="Unit">{{ $period->unit_count }}</td>
+                                    <td data-label="Catatan">{{ $period->note ?: '—' }}</td>
+                                    <td data-label="Tindakan"><form method="post" action="{{ route('admin.calendar.maintenance.destroy', $period) }}">@csrf @method('DELETE')<button class="text-link" type="submit">Hapus jadwal</button></form></td>
                                 </tr>
                             @endforeach
                         </tbody>

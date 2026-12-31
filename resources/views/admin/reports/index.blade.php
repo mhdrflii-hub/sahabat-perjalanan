@@ -37,7 +37,7 @@
                     <thead><tr><th>Peringkat</th><th>Kendaraan</th><th>Booking berhasil</th></tr></thead>
                     <tbody>
                         @forelse ($popularCars as $popularCar)
-                            <tr><td>{{ $loop->iteration }}</td><td>{{ $popularCar->car->name }}</td><td>{{ number_format($popularCar->booking_count, 0, ',', '.') }}</td></tr>
+                            <tr><td data-label="Peringkat">{{ $loop->iteration }}</td><td data-label="Kendaraan">{{ $popularCar->car->name }}</td><td data-label="Booking berhasil">{{ number_format($popularCar->booking_count, 0, ',', '.') }}</td></tr>
                         @empty
                             <tr><td colspan="3">Belum ada booking terkonfirmasi pada periode ini.</td></tr>
                         @endforelse
@@ -54,12 +54,12 @@
                     <tbody>
                         @forelse ($bookings as $booking)
                             <tr>
-                                <td>{{ $booking->created_at->format('d/m/Y') }}</td>
-                                <td><a class="text-link" href="{{ route('admin.bookings.show', $booking) }}">{{ $booking->reference }}</a></td>
-                                <td>{{ $booking->car->name }}</td>
-                                <td>{{ $booking->customer_name }}</td>
-                                <td>Rp{{ number_format($booking->total_price, 0, ',', '.') }}</td>
-                                <td>{{ $booking->status->label() }}</td>
+                                <td data-label="Tanggal dibuat">{{ $booking->created_at->format('d/m/Y') }}</td>
+                                <td data-label="Kode"><a class="text-link" href="{{ route('admin.bookings.show', $booking) }}">{{ $booking->reference }}</a></td>
+                                <td data-label="Kendaraan">{{ $booking->car->name }}</td>
+                                <td data-label="Pelanggan">{{ $booking->customer_name }}</td>
+                                <td data-label="Total snapshot">Rp{{ number_format($booking->total_price, 0, ',', '.') }}</td>
+                                <td data-label="Status">{{ $booking->status->label() }}</td>
                             </tr>
                         @empty
                             <tr><td colspan="6">Belum ada data booking pada periode ini.</td></tr>
@@ -78,12 +78,12 @@
                     <tbody>
                         @forelse ($payments as $payment)
                             <tr>
-                                <td>{{ $payment->verified_at?->format('d/m/Y H:i') ?? '-' }}</td>
-                                <td><a class="text-link" href="{{ route('admin.bookings.show', $payment->booking) }}">{{ $payment->booking->reference }}</a></td>
-                                <td>{{ $payment->booking->customer_name }}</td>
-                                <td>Transfer manual</td>
-                                <td>Rp{{ number_format($payment->amount, 0, ',', '.') }}</td>
-                                <td>{{ $payment->status->label() }}</td>
+                                <td data-label="Waktu verifikasi">{{ $payment->verified_at?->format('d/m/Y H:i') ?? '-' }}</td>
+                                <td data-label="Kode booking"><a class="text-link" href="{{ route('admin.bookings.show', $payment->booking) }}">{{ $payment->booking->reference }}</a></td>
+                                <td data-label="Pelanggan">{{ $payment->booking->customer_name }}</td>
+                                <td data-label="Metode">{{ $payment->proof_path ? 'Transfer manual' : 'Pembayaran di tempat' }}</td>
+                                <td data-label="Nominal">Rp{{ number_format($payment->amount, 0, ',', '.') }}</td>
+                                <td data-label="Status">{{ $payment->status->label() }}</td>
                             </tr>
                         @empty
                             <tr><td colspan="6">Belum ada pembayaran terverifikasi pada periode ini.</td></tr>

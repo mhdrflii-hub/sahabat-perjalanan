@@ -36,7 +36,7 @@ class PricingService
 
         foreach (array_keys(self::SERVICE_RATES) as $serviceType) {
             foreach (self::SERVICE_RATES[$serviceType] as [, $column]) {
-                if ($pricing->{$column} !== null) {
+                if ($pricing->{$column} !== null && $pricing->{$column} > 0) {
                     $serviceTypes[] = $serviceType;
 
                     break;
@@ -59,7 +59,7 @@ class PricingService
 
         foreach ($columns as $unitDays => [$unit, $column]) {
             $price = $pricing->{$column};
-            if ($price !== null) {
+            if ($price !== null && $price > 0) {
                 $rates[$unitDays] = ['unit' => $unit, 'price' => $price];
             }
         }

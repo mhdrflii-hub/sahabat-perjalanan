@@ -34,15 +34,15 @@
                 <label for="customer_email">Email (opsional)</label><input id="customer_email" name="customer_email" type="email" value="{{ old('customer_email') }}" maxlength="255" autocomplete="email">
                 <label for="customer_instagram">Instagram (opsional)</label><input id="customer_instagram" name="customer_instagram" value="{{ old('customer_instagram') }}" maxlength="30" placeholder="Contoh: @namaakun">
                 <label for="customer_tiktok">TikTok (opsional)</label><input id="customer_tiktok" name="customer_tiktok" value="{{ old('customer_tiktok') }}" maxlength="30" placeholder="Contoh: @namaakun">
-                <label for="emergency_contact_name">Nama kontak darurat (saudara kandung / keluarga)</label><input id="emergency_contact_name" name="emergency_contact_name" value="{{ old('emergency_contact_name') }}" maxlength="255">
-                <label for="emergency_contact_relation">Hubungan kontak darurat</label>
+                <label for="emergency_contact_name">Nama kontak darurat (opsional, isi lengkap bila diisi)</label><input id="emergency_contact_name" name="emergency_contact_name" value="{{ old('emergency_contact_name') }}" maxlength="255">
+                <label for="emergency_contact_relation">Hubungan kontak darurat (opsional, isi lengkap bila diisi)</label>
                 <select id="emergency_contact_relation" name="emergency_contact_relation">
                     <option value="">Pilih hubungan</option>
                     @foreach(['Saudara kandung', 'Ayah', 'Ibu', 'Suami/Istri', 'Keluarga lainnya'] as $relation)
                         <option value="{{ $relation }}" @selected(old('emergency_contact_relation') === $relation)>{{ $relation }}</option>
                     @endforeach
                 </select>
-                <label for="emergency_contact_phone">Nomor WhatsApp/HP kontak darurat</label><input id="emergency_contact_phone" name="emergency_contact_phone" value="{{ old('emergency_contact_phone') }}" maxlength="25" autocomplete="tel" placeholder="Contoh: 0812 3456 7890">
+                <label for="emergency_contact_phone">Nomor WhatsApp/HP kontak darurat (opsional, isi lengkap bila diisi)</label><input id="emergency_contact_phone" name="emergency_contact_phone" value="{{ old('emergency_contact_phone') }}" maxlength="25" autocomplete="tel" placeholder="Contoh: 0812 3456 7890">
                 <label for="customer_notes">Catatan tambahan (opsional)</label><textarea id="customer_notes" name="customer_notes" maxlength="2000" rows="3">{{ old('customer_notes') }}</textarea>
             </div>
             <div class="requirements-card booking-requirements" id="self-drive-requirements">

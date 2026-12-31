@@ -24,7 +24,7 @@
             <p>Tanggal pengambilan <strong>{{ $booking->pickup_date->format('d/m/Y') }}</strong></p>
             <p>Tanggal pengembalian <strong>{{ $booking->return_date->format('d/m/Y') }}</strong></p>
             <p>Durasi sewa <strong>{{ $durationDays }} hari</strong></p>
-            <p>Status <strong>Menunggu Konfirmasi Admin</strong></p>
+            <p>Status <strong>{{ $booking->status->customerLabel() }}</strong></p>
         </div>
         @include('bookings.partials.pricing-summary', ['booking' => $booking])
         <p>Pengajuan booking belum merupakan konfirmasi sewa. Tanggal akan ditahan sementara maksimal 24 jam sesuai ketentuan yang berlaku.</p>

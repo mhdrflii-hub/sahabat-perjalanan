@@ -11,6 +11,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call(CarSeeder::class);
+        $this->call(CategorySeeder::class);
         $this->call(SettingsSeeder::class);
 
         $email = config('admin.email');

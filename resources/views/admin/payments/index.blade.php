@@ -27,14 +27,14 @@
                 <tbody>
                     @forelse ($payments as $payment)
                         <tr>
-                            <td><a class="text-link" href="{{ route('admin.bookings.show', $payment->booking) }}">{{ $payment->booking->reference }}</a></td>
-                            <td>{{ $payment->booking->customer_name }}</td>
-                            <td>Transfer manual</td>
-                            <td>Rp{{ number_format($payment->amount, 0, ',', '.') }}</td>
-                            <td>{{ $payment->created_at->format('d/m/Y H:i') }}</td>
-                            <td>{{ $payment->status->label() }}</td>
-                            <td><a class="text-link" href="{{ route('admin.payments.proof', $payment) }}" target="_blank" rel="noopener">Lihat bukti</a></td>
-                            <td>
+                            <td data-label="Booking"><a class="text-link" href="{{ route('admin.bookings.show', $payment->booking) }}">{{ $payment->booking->reference }}</a></td>
+                            <td data-label="Pelanggan">{{ $payment->booking->customer_name }}</td>
+                            <td data-label="Metode">{{ $payment->proof_path ? 'Transfer manual' : 'Pembayaran di tempat' }}</td>
+                            <td data-label="Nominal">Rp{{ number_format($payment->amount, 0, ',', '.') }}</td>
+                            <td data-label="Bukti diterima">{{ $payment->created_at->format('d/m/Y H:i') }}</td>
+                            <td data-label="Status">{{ $payment->status->label() }}</td>
+                            <td data-label="Bukti">@if ($payment->proof_path)<a class="text-link" href="{{ route('admin.payments.proof', $payment) }}" target="_blank" rel="noopener">Lihat bukti</a>@else — @endif</td>
+                            <td data-label="Tindakan">
                                 @if ($payment->status === \App\Enums\PaymentStatus::Pending)
                                     <div class="payment-actions">
                                         <form method="post" action="{{ route('admin.payments.verify', $payment) }}">@csrf @method('PUT')<button class="button button-gold" type="submit">Verifikasi</button></form>

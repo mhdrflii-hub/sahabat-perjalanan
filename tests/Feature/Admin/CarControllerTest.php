@@ -88,7 +88,7 @@ class CarControllerTest extends TestCase
             ->assertOk()
             ->assertSee('MPV')
             ->assertSee('Automatic')
-            ->assertSee('5 penumpang')
+            ->assertSee('5 Kursi')
             ->assertSee('Deskripsi yang dikonfirmasi admin.');
     }
 
@@ -134,7 +134,7 @@ class CarControllerTest extends TestCase
             ->assertOk()
             ->assertSee('MPV')
             ->assertSee('Automatic')
-            ->assertSee('7 penumpang')
+            ->assertSee('7 Kursi')
             ->assertSee('Deskripsi terbaru yang telah dikonfirmasi.');
     }
 

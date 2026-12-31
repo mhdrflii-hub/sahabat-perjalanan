@@ -35,12 +35,12 @@
                 <tbody>
                     @forelse ($drivers as $driver)
                         <tr>
-                            <td>{{ $driver->name }}</td>
-                            <td>{{ $driver->whatsapp }}</td>
-                            <td>{{ $driver->license_number ?: 'Belum diisi' }}</td>
-                            <td>{{ $driver->availability_status === 'available' ? 'Tersedia' : 'Tidak tersedia' }}</td>
-                            <td><a class="text-link" href="{{ route('admin.drivers.show', $driver) }}">{{ number_format($driver->bookings_count, 0, ',', '.') }} penugasan</a></td>
-                            <td>
+                            <td data-label="Nama">{{ $driver->name }}</td>
+                            <td data-label="WhatsApp">{{ $driver->whatsapp }}</td>
+                            <td data-label="SIM">{{ $driver->license_number ?: 'Belum diisi' }}</td>
+                            <td data-label="Status">{{ $driver->availability_status === 'available' ? 'Tersedia' : 'Tidak tersedia' }}</td>
+                            <td data-label="Riwayat"><a class="text-link" href="{{ route('admin.drivers.show', $driver) }}">{{ number_format($driver->bookings_count, 0, ',', '.') }} penugasan</a></td>
+                            <td data-label="Tindakan">
                                 <details class="driver-edit">
                                     <summary class="text-link">Edit data</summary>
                                     <form method="post" action="{{ route('admin.drivers.update', $driver) }}" class="admin-form driver-edit-form">

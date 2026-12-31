@@ -8,7 +8,7 @@
     <h2 class="admin-form-section-title">Akun Sosial Media</h2>
     <label for="customer-instagram">Instagram (opsional)</label><input id="customer-instagram" name="instagram" value="{{ old('instagram', $customer->instagram) }}" maxlength="30" placeholder="Contoh: @namaakun">
     <label for="customer-tiktok">TikTok (opsional)</label><input id="customer-tiktok" name="tiktok" value="{{ old('tiktok', $customer->tiktok) }}" maxlength="30" placeholder="Contoh: @namaakun">
-    <h2 class="admin-form-section-title">Kontak Darurat</h2>
+    <h2 class="admin-form-section-title">Kontak Darurat (opsional, isi lengkap bila diisi)</h2>
     <label for="customer-emergency-name">Nama kontak darurat</label><input id="customer-emergency-name" name="emergency_contact_name" value="{{ old('emergency_contact_name', $customer->emergency_contact_name) }}" maxlength="255" placeholder="Nama saudara kandung / keluarga">
     <label for="customer-emergency-relation">Hubungan</label><select id="customer-emergency-relation" name="emergency_contact_relation">
         <option value="">Pilih hubungan</option>
@@ -16,6 +16,6 @@
             <option value="{{ $relation }}" @selected(old('emergency_contact_relation', $customer->emergency_contact_relation ?? null) === $relation)>{{ $relation }}</option>
         @endforeach
     </select>
-    <label for="customer-emergency-phone">Nomor WhatsApp/HP kontak darurat</label><input id="customer-emergency-phone" name="emergency_contact_phone" value="{{ old('emergency_contact_phone', $customer->emergency_contact_phone) }}" maxlength="25" placeholder="Contoh: 0812 3456 7890">
+    <label for="customer-emergency-phone">Nomor WhatsApp/HP kontak darurat (opsional, isi lengkap bila diisi)</label><input id="customer-emergency-phone" name="emergency_contact_phone" value="{{ old('emergency_contact_phone', $customer->emergency_contact_phone) }}" maxlength="25" placeholder="Contoh: 0812 3456 7890">
     <div class="form-actions"><button class="button button-gold" type="submit">Simpan</button></div>
 </div>

@@ -51,17 +51,12 @@ class CustomerControllerTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.customers.index'))
             ->assertOk()
-            ->assertViewHas('customers', function ($customers): bool {
-                return $customers->total() === 1
-                    && $customers->first()->customer_name === 'Nama Terbaru'
-                    && (int) $customers->first()->customer_booking_count === 2;
-            });
-
-        $this->get(route('admin.customers.show', $latestBooking))
-            ->assertOk()
-            ->assertViewHas('bookings', fn ($bookings): bool => $bookings->total() === 2)
-            ->assertSee($previousBooking['booking']->reference)
-            ->assertSee($latestBooking->reference)
+            ->assertViewHas('customers', fn ($customers): bool => $customers->total() === 0)
+            ->assertViewHas('derivedCustomers', function ($derived): bool {
+                return $derived->count() === 2
+                    && $derived->contains(fn ($row): bool => (int) $row->bookings_count === 1);
+            })
+            ->assertSee('Pelanggan Lama')
             ->assertSee('Nama Terbaru');
     }
 

@@ -97,17 +97,17 @@
                             <div class="showcase-card-content">
                                 <div class="showcase-card-price">
                                     <span>Mulai dari</span>
-                                    @if (in_array('self_drive', $availableBookingServices[$car->id] ?? [], true) && $car->pricing?->daily_price !== null)
+                                    @if (in_array('self_drive', $availableBookingServices[$car->id] ?? [], true) && ($car->pricing?->daily_price ?? 0) > 0)
                                         <p><strong>Rp{{ number_format($car->pricing->daily_price, 0, ',', '.') }}</strong><span> / hari</span></p>
-                                    @elseif (in_array('self_drive', $availableBookingServices[$car->id] ?? [], true) && $car->pricing?->weekly_price !== null)
+                                    @elseif (in_array('self_drive', $availableBookingServices[$car->id] ?? [], true) && ($car->pricing?->weekly_price ?? 0) > 0)
                                         <p><strong>Rp{{ number_format($car->pricing->weekly_price, 0, ',', '.') }}</strong><span> / minggu</span></p>
-                                    @elseif (in_array('self_drive', $availableBookingServices[$car->id] ?? [], true) && $car->pricing?->monthly_price !== null)
+                                    @elseif (in_array('self_drive', $availableBookingServices[$car->id] ?? [], true) && ($car->pricing?->monthly_price ?? 0) > 0)
                                         <p><strong>Rp{{ number_format($car->pricing->monthly_price, 0, ',', '.') }}</strong><span> / bulan</span></p>
-                                    @elseif (in_array('with_driver', $availableBookingServices[$car->id] ?? [], true) && $car->pricing?->driver_daily_price !== null)
+                                    @elseif (in_array('with_driver', $availableBookingServices[$car->id] ?? [], true) && ($car->pricing?->driver_daily_price ?? 0) > 0)
                                         <p><strong>Rp{{ number_format($car->pricing->driver_daily_price, 0, ',', '.') }}</strong><span> / hari · dengan Driver</span></p>
-                                    @elseif (in_array('with_driver', $availableBookingServices[$car->id] ?? [], true) && $car->pricing?->driver_weekly_price !== null)
+                                    @elseif (in_array('with_driver', $availableBookingServices[$car->id] ?? [], true) && ($car->pricing?->driver_weekly_price ?? 0) > 0)
                                         <p><strong>Rp{{ number_format($car->pricing->driver_weekly_price, 0, ',', '.') }}</strong><span> / minggu · dengan Driver</span></p>
-                                    @elseif (in_array('with_driver', $availableBookingServices[$car->id] ?? [], true) && $car->pricing?->driver_monthly_price !== null)
+                                    @elseif (in_array('with_driver', $availableBookingServices[$car->id] ?? [], true) && ($car->pricing?->driver_monthly_price ?? 0) > 0)
                                         <p><strong>Rp{{ number_format($car->pricing->driver_monthly_price, 0, ',', '.') }}</strong><span> / bulan · dengan Driver</span></p>
                                     @else
                                         <p class="showcase-quote">Hubungi Admin</p>

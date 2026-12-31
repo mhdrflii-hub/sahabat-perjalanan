@@ -7,11 +7,11 @@
         <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Waktu</th><th>Admin</th><th>Peristiwa</th><th>Deskripsi</th><th>Rincian</th><th>IP</th></tr></thead><tbody>
             @forelse ($logs as $log)
                 <tr>
-                    <td>{{ $log->created_at->format('d/m/Y H:i') }}</td>
-                    <td>{{ $log->user?->name ?? 'Sistem/Pelanggan' }}</td>
-                    <td>{{ $log->event }}</td>
-                    <td>{{ $log->description }}</td>
-                    <td>
+                    <td data-label="Waktu">{{ $log->created_at->format('d/m/Y H:i') }}</td>
+                    <td data-label="Admin">{{ $log->user?->name ?? 'Sistem/Pelanggan' }}</td>
+                    <td data-label="Peristiwa">{{ $log->event }}</td>
+                    <td data-label="Deskripsi">{{ $log->description }}</td>
+                    <td data-label="Rincian">
                         @php
                             $properties = is_array($log->properties) ? $log->properties : [];
                             $before = $properties['before'] ?? null;
@@ -64,7 +64,7 @@
                             -
                         @endif
                     </td>
-                    <td>{{ $log->ip_address ?: '-' }}</td>
+                    <td data-label="IP">{{ $log->ip_address ?: '-' }}</td>
                 </tr>
             @empty
                 <tr><td colspan="6">Belum ada aktivitas tercatat.</td></tr>

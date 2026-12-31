@@ -78,7 +78,18 @@ class BookingController extends Controller
             ]);
         }
 
-        $calculation = $pricing->calculate($car->pricing, $days, $data['service_type']);
+        try {
+            $calculation = $pricing->calculate($car->pricing, $days, $data['service_type']);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $monthlyOnly = ($car->pricing->daily_price ?? 0) <= 0
+                && ($car->pricing->weekly_price ?? 0) <= 0
+                && ($car->pricing->monthly_price ?? 0) > 0;
+            throw ValidationException::withMessages([
+                'return_date' => $monthlyOnly
+                    ? 'Booking online kendaraan ini khusus paket bulanan (minimal 30 hari). Untuk durasi lain, hubungi admin.'
+                    : 'Tarif untuk layanan atau durasi ini belum tersedia. Silakan hubungi admin.',
+            ]);
+        }
 
         return response()->json([
             'car_name' => $car->name,
@@ -94,15 +105,24 @@ class BookingController extends Controller
         $result = $bookings->create($request->validated());
         $booking = $result['booking'];
 
+        $request->session()->put('booking_tracking_tokens.'.$booking->reference, $result['tracking_token']);
+
         return redirect()
             ->route('bookings.created', $booking->reference)
             ->with('booking_confirmation_reference', $booking->reference);
     }
 
-    public function created(string $reference): View
+    public function created(Request $request, string $reference): View|RedirectResponse
     {
-        $booking = Booking::query()->with('car')->where('reference', $reference)->firstOrFail();
+        $booking = Booking::query()->with('car')->where('reference', $reference)->first();
 
+        $token = (string) ($request->query('token')
+            ?? $request->session()->get('booking_tracking_tokens.'.$reference, ''));
+
+        if ($booking === null || $token === '' || ! $booking->hasValidTrackingToken($token)) {
+            return redirect()->route('booking.track')
+                ->with('track_error', 'Untuk melihat detail booking, masukkan nomor booking dan nomor WhatsApp Anda.');
+        }
 
         return view('bookings.created', compact('booking'));
     }

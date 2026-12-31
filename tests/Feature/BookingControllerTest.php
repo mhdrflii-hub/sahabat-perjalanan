@@ -42,7 +42,7 @@ class BookingControllerTest extends TestCase
             ->assertOk()
             ->assertSee('Permintaan Booking Berhasil Dikirim!')
             ->assertSee($booking->reference)
-            ->assertSee('Menunggu Konfirmasi Admin')
+            ->assertSee('Menunggu konfirmasi admin')
             ->assertDontSee('Token pelacakan privat');
     }
 
@@ -113,7 +113,7 @@ class BookingControllerTest extends TestCase
         ]))
             ->assertUnprocessable()
             ->assertJsonValidationErrors([
-                'service_type' => 'Tarif untuk layanan atau durasi ini belum tersedia. Silakan hubungi admin.',
+                'return_date' => 'Tarif untuk layanan atau durasi ini belum tersedia. Silakan hubungi admin.',
             ]);
     }
 
@@ -142,9 +142,10 @@ class BookingControllerTest extends TestCase
         $car = Car::query()->where('slug', 'avanza-grand-at')->firstOrFail();
         $result = app(BookingService::class)->create($this->bookingData($car));
         $booking = $result['booking'];
+        $trackingToken = $result['tracking_token'];
         $booking->forceFill(['total_price' => 999999])->save();
 
-        $this->withSession(['booking_confirmation_reference' => $booking->reference])
+        $this->withSession(['booking_tracking_tokens' => [$booking->reference => $trackingToken]])
             ->get(route('bookings.created', $booking->reference))
             ->assertOk()
             ->assertSee('<meta name="robots" content="noindex,nofollow">', false)
@@ -237,7 +238,7 @@ class BookingControllerTest extends TestCase
         $booking = Booking::query()->firstOrFail();
 
         $response->assertRedirectToRoute('bookings.created', $booking->reference);
-        $this->withSession(['booking_confirmation_reference' => $booking->reference])
+        $this->withSession(['booking_tracking_tokens' => [$booking->reference => $trackingToken]])
             ->get(route('bookings.created', $booking->reference))
             ->assertOk()
             ->assertSee('Estimasi total biaya · Dengan Driver')
@@ -280,10 +281,10 @@ class BookingControllerTest extends TestCase
         $this->assertDatabaseCount('bookings', 0);
     }
 
-    public function test_public_booking_tracking_routes_are_not_found(): void
+    public function test_public_booking_tracking_page_is_available(): void
     {
-        $this->get('/lacak-booking')->assertNotFound();
-        $this->post('/lacak-booking', [])->assertNotFound();
+        $this->get('/lacak-booking')->assertOk()->assertSee('SP-20261231-001');
+        $this->post('/lacak-booking', [])->assertSessionHasErrors(['reference', 'whatsapp']);
     }
 
     public function test_overlapping_active_booking_is_rejected_without_creating_another_record(): void
@@ -328,7 +329,11 @@ class BookingControllerTest extends TestCase
         $car = Car::query()->where('slug', 'avanza-grand-at')->firstOrFail();
         $booking = app(BookingService::class)->create($this->bookingData($car))['booking'];
 
-        $this->get(route('bookings.created', $booking->reference))->assertNotFound();
+        $this->get(route('bookings.created', $booking->reference))
+            ->assertRedirectToRoute('booking.track')
+            ->assertSessionHas('track_error');
+        $this->get(route('bookings.created', ['reference' => $booking->reference, 'token' => 'salah']))
+            ->assertRedirectToRoute('booking.track');
     }
 
     public function test_booking_references_increment_by_jakarta_creation_date(): void
@@ -482,6 +487,31 @@ class BookingControllerTest extends TestCase
         $this->assertSame('Kakak Penyewa', $booking->emergency_contact_name);
         $this->assertSame('Saudara kandung', $booking->emergency_contact_relation);
         $this->assertSame('6281399998888', $booking->emergency_contact_phone);
+    }
+
+    public function test_return_day_is_free_for_next_booking(): void
+    {
+        $this->travelTo(now()->startOfDay());
+        $this->seed(CarSeeder::class);
+        $car = Car::query()->where('slug', 'avanza-grand-at')->firstOrFail();
+        app(BookingService::class)->create($this->bookingData($car, [
+            'pickup_date' => today()->toDateString(),
+            'return_date' => today()->addDays(2)->toDateString(),
+        ]));
+        $this->post(route('bookings.store'), $this->bookingData($car, [
+            'pickup_date' => today()->addDays(2)->toDateString(),
+            'return_date' => today()->addDays(3)->toDateString(),
+        ]))->assertRedirect();
+        $this->assertDatabaseCount('bookings', 2);
+    }
+
+    public function test_partial_emergency_contact_is_rejected(): void
+    {
+        $this->seed(CarSeeder::class);
+        $car = Car::query()->where('slug', 'avanza-grand-at')->firstOrFail();
+        $this->from(route('bookings.create', $car))
+            ->post(route('bookings.store'), $this->bookingData($car, ['emergency_contact_name' => 'Ibu']))
+            ->assertRedirectBackWithErrors(['emergency_contact_relation', 'emergency_contact_phone']);
     }
 
     private function bookingData(Car $car, array $overrides = []): array

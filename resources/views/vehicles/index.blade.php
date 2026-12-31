@@ -43,17 +43,17 @@
                             <h3>{{ $car->name }}</h3>
                             <p class="vehicle-type">{{ $car->category?->name ?? 'Kendaraan' }} · {{ in_array('self_drive', $availableBookingServices[$car->id] ?? [], true) ? 'Harga lepas kunci' : (in_array('with_driver', $availableBookingServices[$car->id] ?? [], true) ? 'Harga dengan Driver' : 'Tarif belum tersedia') }}</p>
                             @include('vehicles.partials.spec-row', ['car' => $car])
-                            @if (in_array('self_drive', $availableBookingServices[$car->id] ?? [], true) && $car->pricing?->daily_price !== null)
+                            @if (in_array('self_drive', $availableBookingServices[$car->id] ?? [], true) && ($car->pricing?->daily_price ?? 0) > 0)
                                 <p class="starting-price">Mulai <strong>Rp{{ number_format($car->pricing->daily_price, 0, ',', '.') }}</strong><span> / hari</span></p>
-                            @elseif (in_array('self_drive', $availableBookingServices[$car->id] ?? [], true) && $car->pricing?->weekly_price !== null)
+                            @elseif (in_array('self_drive', $availableBookingServices[$car->id] ?? [], true) && ($car->pricing?->weekly_price ?? 0) > 0)
                                 <p class="starting-price">Mulai <strong>Rp{{ number_format($car->pricing->weekly_price, 0, ',', '.') }}</strong><span> / minggu</span></p>
-                            @elseif (in_array('self_drive', $availableBookingServices[$car->id] ?? [], true) && $car->pricing?->monthly_price !== null)
+                            @elseif (in_array('self_drive', $availableBookingServices[$car->id] ?? [], true) && ($car->pricing?->monthly_price ?? 0) > 0)
                                 <p class="starting-price">Mulai <strong>Rp{{ number_format($car->pricing->monthly_price, 0, ',', '.') }}</strong><span> / bulan</span></p>
-                            @elseif (in_array('with_driver', $availableBookingServices[$car->id] ?? [], true) && $car->pricing?->driver_daily_price !== null)
+                            @elseif (in_array('with_driver', $availableBookingServices[$car->id] ?? [], true) && ($car->pricing?->driver_daily_price ?? 0) > 0)
                                 <p class="starting-price">Mulai <strong>Rp{{ number_format($car->pricing->driver_daily_price, 0, ',', '.') }}</strong><span> / hari · dengan Driver</span></p>
-                            @elseif (in_array('with_driver', $availableBookingServices[$car->id] ?? [], true) && $car->pricing?->driver_weekly_price !== null)
+                            @elseif (in_array('with_driver', $availableBookingServices[$car->id] ?? [], true) && ($car->pricing?->driver_weekly_price ?? 0) > 0)
                                 <p class="starting-price">Mulai <strong>Rp{{ number_format($car->pricing->driver_weekly_price, 0, ',', '.') }}</strong><span> / minggu · dengan Driver</span></p>
-                            @elseif (in_array('with_driver', $availableBookingServices[$car->id] ?? [], true) && $car->pricing?->driver_monthly_price !== null)
+                            @elseif (in_array('with_driver', $availableBookingServices[$car->id] ?? [], true) && ($car->pricing?->driver_monthly_price ?? 0) > 0)
                                 <p class="starting-price">Mulai <strong>Rp{{ number_format($car->pricing->driver_monthly_price, 0, ',', '.') }}</strong><span> / bulan · dengan Driver</span></p>
                             @else
                                 <p class="starting-price quote">Hubungi Admin untuk Informasi Harga</p>

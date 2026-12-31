@@ -1,4 +1,4 @@
-<form class="admin-form" method="post" action="{{ $action }}" enctype="multipart/form-data">
+<form id="car-form" class="admin-form" method="post" action="{{ $action }}" enctype="multipart/form-data">
     @csrf
     @if ($editing) @method('PUT') @endif
     @if ($errors->any())<div class="form-error"><ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
@@ -17,7 +17,7 @@
     @if ($editing && $car->images->isNotEmpty())
         <div class="image-admin-grid">@foreach ($car->images as $image)
             <div><img src="{{ Storage::disk('public')->url($image->image_path) }}" alt="{{ $image->alt_text ?: $car->name }}">
-                <form method="post" action="{{ route('admin.cars.images.destroy', $image) }}">@csrf @method('DELETE')<button class="text-link" type="submit">Hapus foto</button></form>
+                <button class="text-link" type="submit" form="delete-car-image-{{ $image->id }}">Hapus foto</button>
             </div>
         @endforeach</div>
     @endif
@@ -26,3 +26,8 @@
     <p class="data-note">Informasi spesifikasi dan tarif tidak diisi dengan data perkiraan. Tarif dapat diatur terpisah pada menu Pengaturan Harga.</p>
     <div class="form-actions"><a class="button button-outline-dark" href="{{ route('admin.cars.index') }}">Kembali</a><button class="button button-gold" type="submit">Simpan kendaraan</button></div>
 </form>
+@if ($editing && $car->images->isNotEmpty())
+    @foreach ($car->images as $image)
+        <form id="delete-car-image-{{ $image->id }}" method="post" action="{{ route('admin.cars.images.destroy', $image) }}" hidden>@csrf @method('DELETE')</form>
+    @endforeach
+@endif

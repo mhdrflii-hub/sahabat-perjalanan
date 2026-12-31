@@ -72,7 +72,7 @@
                     <p>Tarif ditampilkan terpisah untuk layanan lepas kunci dan dengan Driver. Durasi yang dapat dipesan mengikuti tarif yang tersedia.</p>
                     @if ($car->description)
                         <p>{{ $car->description }}</p>
-                    @else
+                    @elseif (! $car->category && ! $car->make && ! $car->model && ! $car->year && ! $car->transmission && ! $car->fuel_type && ! $car->passenger_capacity && ! $car->luggage_capacity)
                         <p>Informasi teknis kendaraan ini belum tersedia. Hubungi admin untuk memastikan detail kendaraan dan ketersediaan sesuai tanggal perjalanan Anda.</p>
                     @endif
                     @if ($car->category || $car->make || $car->model || $car->year || $car->transmission || $car->fuel_type || $car->passenger_capacity || $car->luggage_capacity)
@@ -89,6 +89,9 @@
                     @endif
                     @if ($car->features)<ul class="vehicle-features">@foreach ($car->features as $feature)<li>{{ $feature }}</li>@endforeach</ul>@endif
                     @include('vehicles.partials.pricing-options', ['pricing' => $car->pricing])
+                    @if (($car->pricing?->daily_price ?? 0) <= 0 && ($car->pricing?->weekly_price ?? 0) <= 0 && ($car->pricing?->monthly_price ?? 0) > 0)
+                        <p class="data-note">Booking online kendaraan ini khusus paket bulanan. Untuk harian atau mingguan, hubungi admin.</p>
+                    @endif
                     <div class="detail-actions">
                         @if ($availableBookingServices !== [])
                             <a class="button button-outline-dark" href="{{ route('bookings.create', $car) }}">Booking Sekarang</a>

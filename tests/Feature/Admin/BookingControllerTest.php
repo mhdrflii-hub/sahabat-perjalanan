@@ -35,7 +35,7 @@ class BookingControllerTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_admin_can_approve_booking_for_manual_payment(): void
+    public function test_admin_can_confirm_booking_for_pay_on_site(): void
     {
         $this->travelTo(now()->startOfDay());
         $this->seed(CarSeeder::class);
@@ -56,13 +56,13 @@ class BookingControllerTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin']);
 
         $response = $this->actingAs($admin)->put(route('admin.bookings.status', $booking), [
-            'status' => BookingStatus::AwaitingPayment->value,
+            'status' => BookingStatus::Confirmed->value,
         ]);
 
         $response->assertRedirect(route('admin.bookings.show', $booking));
         $this->assertDatabaseHas('bookings', [
             'id' => $booking->id,
-            'status' => BookingStatus::AwaitingPayment->value,
+            'status' => BookingStatus::Confirmed->value,
             'admin_note' => 'Catatan admin sebelumnya.',
             'admin_note_history' => 'Catatan admin sebelumnya.',
         ]);
@@ -109,7 +109,7 @@ class BookingControllerTest extends TestCase
             ->assertSee($newNote);
     }
 
-    public function test_admin_cannot_skip_booking_review_and_confirm_before_payment(): void
+    public function test_admin_confirms_booking_directly_for_pay_on_site_and_records_payment(): void
     {
         $this->travelTo(now()->startOfDay());
         $this->seed(CarSeeder::class);
@@ -130,10 +130,18 @@ class BookingControllerTest extends TestCase
             'status' => BookingStatus::Confirmed->value,
         ]);
 
-        $response->assertRedirectBackWithErrors(['status']);
+        $response->assertRedirect(route('admin.bookings.show', $booking));
         $this->assertDatabaseHas('bookings', [
             'id' => $booking->id,
-            'status' => BookingStatus::PendingReview->value,
+            'status' => BookingStatus::Confirmed->value,
+        ]);
+
+        $this->put(route('admin.bookings.payment-received', $booking))
+            ->assertRedirect(route('admin.bookings.show', $booking));
+        $this->assertDatabaseHas('payments', [
+            'booking_id' => $booking->id,
+            'proof_path' => null,
+            'status' => PaymentStatus::Verified->value,
         ]);
     }
 

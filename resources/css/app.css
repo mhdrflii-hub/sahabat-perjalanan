@@ -1535,3 +1535,11 @@ body:has(.admin-page) .floating-whatsapp { display: none !important; }
 
 /* Data penyewa: sosmed & kontak darurat */
 .admin-form-section-title { margin: 18px 0 0; padding-top: 16px; border-top: 1px solid #e6ecf3; color: #263852; font-size: 14px; }
+
+/* Latar gelap area foto agar teks putih terbaca sebelum foto termuat */
+.public-site .showcase-card-visual,
+.public-site .home-hero-media,
+.public-site .vehicle-card-image,
+.public-site .vehicle-gallery-main { background-color: #0a1f3a; }
+.public-site .showcase-card-visual img,
+.public-site .home-hero-media img { background-color: #0a1f3a; }

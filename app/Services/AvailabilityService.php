@@ -140,7 +140,14 @@ class AvailabilityService
             $maintenanceUnits = 0;
 
             foreach ($bookings as $booking) {
-                if ($booking->pickup_date->toDateString() > $dateKey || $booking->return_date->toDateString() < $dateKey) {
+                // Tanggal kembali bebas untuk booking berikutnya; booking
+                // hari yang sama (ambil = kembali) tetap memblokir hari itu.
+                $pickupKey = $booking->pickup_date->toDateString();
+                $returnKey = $booking->return_date->toDateString();
+                $blocksDay = $pickupKey === $returnKey
+                    ? $dateKey === $pickupKey
+                    : ($dateKey >= $pickupKey && $dateKey < $returnKey);
+                if (! $blocksDay) {
                     continue;
                 }
 
@@ -211,6 +218,12 @@ class AvailabilityService
             })
             ->when($exceptBookingId !== null, fn (Builder $query): Builder => $query->where('id', '!=', $exceptBookingId))
             ->whereDate('pickup_date', '<=', $endDate->toDateString())
-            ->whereDate('return_date', '>=', $startDate->toDateString());
+            ->where(function (Builder $query) use ($startDate): void {
+                $query->whereDate('return_date', '>', $startDate->toDateString())
+                    ->orWhere(function (Builder $sameDay) use ($startDate): void {
+                        $sameDay->whereColumn('pickup_date', 'return_date')
+                            ->whereDate('return_date', '>=', $startDate->toDateString());
+                    });
+            });
     }
 }

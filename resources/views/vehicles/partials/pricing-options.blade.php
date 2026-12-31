@@ -19,7 +19,7 @@
         @foreach ($rates as $label => $price)
             <div>
                 <span>{{ $label }}</span>
-                @if ($price !== null)
+                @if ($price !== null && $price > 0)
                     <strong>Rp{{ number_format($price, 0, ',', '.') }}</strong>
                 @else
                     <strong class="quote">Hubungi Admin untuk Informasi Harga</strong>

@@ -30,12 +30,12 @@ class PricingController extends Controller
     public function update(Request $request, Pricing $pricing, ActivityLogger $activity): RedirectResponse
     {
         $prices = $request->validate([
-            'daily_price' => ['nullable', 'integer', 'min:0', 'max:999999999'],
-            'weekly_price' => ['nullable', 'integer', 'min:0', 'max:999999999'],
-            'monthly_price' => ['nullable', 'integer', 'min:0', 'max:999999999'],
-            'driver_daily_price' => ['nullable', 'integer', 'min:0', 'max:999999999'],
-            'driver_weekly_price' => ['nullable', 'integer', 'min:0', 'max:999999999'],
-            'driver_monthly_price' => ['nullable', 'integer', 'min:0', 'max:999999999'],
+            'daily_price' => ['nullable', 'integer', 'min:1', 'max:999999999'],
+            'weekly_price' => ['nullable', 'integer', 'min:1', 'max:999999999'],
+            'monthly_price' => ['nullable', 'integer', 'min:1', 'max:999999999'],
+            'driver_daily_price' => ['nullable', 'integer', 'min:1', 'max:999999999'],
+            'driver_weekly_price' => ['nullable', 'integer', 'min:1', 'max:999999999'],
+            'driver_monthly_price' => ['nullable', 'integer', 'min:1', 'max:999999999'],
         ]);
 
         DB::transaction(function () use ($pricing, $prices, $activity): void {

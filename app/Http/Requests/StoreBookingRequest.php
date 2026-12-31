@@ -57,9 +57,9 @@ class StoreBookingRequest extends FormRequest
             'customer_notes' => ['nullable', 'string', 'max:2000'],
             'customer_instagram' => ['nullable', 'string', 'max:30', 'regex:/^[A-Za-z0-9._]+$/'],
             'customer_tiktok' => ['nullable', 'string', 'max:30', 'regex:/^[A-Za-z0-9._]+$/'],
-            'emergency_contact_name' => ['nullable', 'string', 'max:255'],
-            'emergency_contact_relation' => ['nullable', Rule::in(['Saudara kandung', 'Ayah', 'Ibu', 'Suami/Istri', 'Keluarga lainnya'])],
-            'emergency_contact_phone' => ['nullable', 'string', 'max:15', 'regex:/^628\d{8,11}$/'],
+            'emergency_contact_name' => ['nullable', 'required_with:emergency_contact_relation,emergency_contact_phone', 'string', 'max:255'],
+            'emergency_contact_relation' => ['nullable', 'required_with:emergency_contact_name,emergency_contact_phone', Rule::in(['Saudara kandung', 'Ayah', 'Ibu', 'Suami/Istri', 'Keluarga lainnya'])],
+            'emergency_contact_phone' => ['nullable', 'required_with:emergency_contact_name,emergency_contact_relation', 'string', 'max:15', 'regex:/^628\d{8,11}$/'],
             'requirements_confirmed' => ['exclude_unless:service_type,self_drive', 'required', 'accepted'],
         ];
     }
@@ -99,6 +99,9 @@ class StoreBookingRequest extends FormRequest
             'customer_notes.max' => 'Catatan tambahan maksimal 2.000 karakter.',
             'customer_instagram.regex' => 'Username Instagram tidak valid.',
             'customer_tiktok.regex' => 'Username TikTok tidak valid.',
+            'emergency_contact_name.required_with' => 'Kontak darurat harus diisi lengkap: nama, hubungan, dan nomor.',
+            'emergency_contact_relation.required_with' => 'Kontak darurat harus diisi lengkap: nama, hubungan, dan nomor.',
+            'emergency_contact_phone.required_with' => 'Kontak darurat harus diisi lengkap: nama, hubungan, dan nomor.',
             'emergency_contact_phone.regex' => 'Masukkan nomor WhatsApp kontak darurat yang valid.',
             'requirements_confirmed.required' => 'Anda harus menyetujui persyaratan lepas kunci sebelum konfirmasi.',
             'requirements_confirmed.accepted' => 'Anda harus menyetujui persyaratan lepas kunci sebelum konfirmasi.',

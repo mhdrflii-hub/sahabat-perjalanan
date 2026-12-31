@@ -12,8 +12,8 @@
             <tbody>
                 @forelse ($faqs as $faq)
                     <tr>
-                        <td>{{ $faq->question }}</td><td>{{ $faq->sort_order }}</td><td>{{ $faq->is_active ? 'Aktif' : 'Nonaktif' }}</td>
-                        <td><a class="text-link" href="{{ route('admin.faqs.edit', $faq) }}">Ubah</a>
+                        <td data-label="Pertanyaan">{{ $faq->question }}</td><td data-label="Urutan">{{ $faq->sort_order }}</td><td data-label="Status">{{ $faq->is_active ? 'Aktif' : 'Nonaktif' }}</td>
+                        <td data-label="Tindakan"><a class="text-link" href="{{ route('admin.faqs.edit', $faq) }}">Ubah</a>
                             <form class="inline-form" method="post" action="{{ route('admin.faqs.destroy', $faq) }}">@csrf @method('DELETE')<button class="text-link" type="submit">Hapus</button></form>
                         </td>
                     </tr>

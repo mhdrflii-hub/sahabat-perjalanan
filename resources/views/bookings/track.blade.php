@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Lacak Booking - Sahabat Perjalanan')
+@section('title', 'Lacak Booking')
 @section('meta_description', 'Lihat kembali status booking rental mobil Sahabat Perjalanan dengan nomor booking dan nomor WhatsApp Anda.')
 
 @section('content')
@@ -18,7 +18,7 @@
             @csrf
             <div>
                 <label for="reference" class="font-bold text-slate-800">Nomor booking</label>
-                <input id="reference" name="reference" value="{{ old('reference') }}" required maxlength="50" placeholder="Contoh: SP-2026-XXXX" class="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100">
+                <input id="reference" name="reference" value="{{ old('reference') }}" required maxlength="50" placeholder="Contoh: SP-20261231-001" class="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100">
             </div>
             <div>
                 <label for="whatsapp" class="font-bold text-slate-800">Nomor WhatsApp</label>

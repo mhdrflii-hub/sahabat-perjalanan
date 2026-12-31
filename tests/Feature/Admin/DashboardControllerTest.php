@@ -52,8 +52,8 @@ class DashboardControllerTest extends TestCase
 
         $response->assertOk()
             ->assertSee('<meta name="robots" content="noindex,nofollow">', false)
-            ->assertViewHas('vehicleTypeCount', 16)
-            ->assertViewHas('activeVehicleTypeCount', 16)
+            ->assertViewHas('vehicleTypeCount', 24)
+            ->assertViewHas('activeVehicleTypeCount', 24)
             ->assertViewHas('ongoingBookingCount', 1)
             ->assertViewHas('activeBookingCount', 1)
             ->assertViewHas('verifiedRevenue', 400000)

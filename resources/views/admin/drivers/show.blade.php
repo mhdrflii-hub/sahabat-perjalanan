@@ -22,11 +22,11 @@
                     <tbody>
                         @forelse ($bookings as $booking)
                             <tr>
-                                <td><a class="text-link" href="{{ route('admin.bookings.show', $booking) }}">{{ $booking->reference }}</a></td>
-                                <td>{{ $booking->customer_name }}</td>
-                                <td>{{ $booking->car->name }}</td>
-                                <td>{{ $booking->pickup_date->format('d/m/Y') }} – {{ $booking->return_date->format('d/m/Y') }}</td>
-                                <td>{{ $booking->status->label() }}</td>
+                                <td data-label="Kode"><a class="text-link" href="{{ route('admin.bookings.show', $booking) }}">{{ $booking->reference }}</a></td>
+                                <td data-label="Pelanggan">{{ $booking->customer_name }}</td>
+                                <td data-label="Kendaraan">{{ $booking->car->name }}</td>
+                                <td data-label="Periode">{{ $booking->pickup_date->format('d/m/Y') }} – {{ $booking->return_date->format('d/m/Y') }}</td>
+                                <td data-label="Status">{{ $booking->status->label() }}</td>
                             </tr>
                         @empty
                             <tr><td colspan="5">Belum ada riwayat penugasan.</td></tr>

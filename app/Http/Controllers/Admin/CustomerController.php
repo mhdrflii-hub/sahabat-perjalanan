@@ -133,23 +133,41 @@ class CustomerController extends Controller
     private function validated(Request $request, ?Customer $customer = null): array
     {
         $request->merge([
+            'whatsapp' => Customer::normalizeWhatsapp($request->input('whatsapp')),
             'instagram' => Customer::normalizeSocialUsername($request->input('instagram')),
             'tiktok' => Customer::normalizeSocialUsername($request->input('tiktok')),
             'emergency_contact_phone' => $request->filled('emergency_contact_phone')
                 ? Customer::normalizeWhatsapp($request->input('emergency_contact_phone')) : null,
         ]);
-        return $request->validate([
+        $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'whatsapp' => ['required', 'string', 'max:30'],
+            'whatsapp' => ['required', 'string', 'max:15', 'regex:/^628\d{8,11}$/', Rule::unique('customers', 'whatsapp')->ignore($customer?->id)],
             'email' => ['nullable', 'email', 'max:255'],
             'address' => ['nullable', 'string', 'max:1000'],
             'admin_notes' => ['nullable', 'string', 'max:2000'],
             'instagram' => ['nullable', 'string', 'max:30', 'regex:/^[A-Za-z0-9._]+$/'],
             'tiktok' => ['nullable', 'string', 'max:30', 'regex:/^[A-Za-z0-9._]+$/'],
-            'emergency_contact_name' => ['nullable', 'string', 'max:255'],
-            'emergency_contact_relation' => ['nullable', Rule::in(['Saudara kandung', 'Ayah', 'Ibu', 'Suami/Istri', 'Keluarga lainnya'])],
-            'emergency_contact_phone' => ['nullable', 'string', 'max:15', 'regex:/^628\d{8,11}$/'],
+            'emergency_contact_name' => ['nullable', 'required_with:emergency_contact_relation,emergency_contact_phone', 'string', 'max:255'],
+            'emergency_contact_relation' => ['nullable', 'required_with:emergency_contact_name,emergency_contact_phone', Rule::in(['Saudara kandung', 'Ayah', 'Ibu', 'Suami/Istri', 'Keluarga lainnya'])],
+            'emergency_contact_phone' => ['nullable', 'required_with:emergency_contact_name,emergency_contact_relation', 'string', 'max:15', 'regex:/^628\d{8,11}$/'],
+        ], [
+            'whatsapp.regex' => 'Masukkan nomor WhatsApp Indonesia yang valid.',
+            'whatsapp.unique' => 'Nomor WhatsApp ini sudah dipakai data pelanggan lain.',
+            'emergency_contact_name.required_with' => 'Kontak darurat harus diisi lengkap: nama, hubungan, dan nomor.',
+            'emergency_contact_relation.required_with' => 'Kontak darurat harus diisi lengkap: nama, hubungan, dan nomor.',
+            'emergency_contact_phone.required_with' => 'Kontak darurat harus diisi lengkap: nama, hubungan, dan nomor.',
         ]);
+        $duplicate = Customer::query()
+            ->when($customer, fn ($q) => $q->whereKeyNot($customer->id))
+            ->pluck('whatsapp')
+            ->contains(fn ($w) => Customer::normalizeWhatsapp($w) === $validated['whatsapp']);
+        if ($duplicate) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'whatsapp' => 'Nomor WhatsApp ini sudah dipakai data pelanggan lain.',
+            ]);
+        }
+
+        return $validated;
     }
 
     private function linkBookings(Customer $customer): void
