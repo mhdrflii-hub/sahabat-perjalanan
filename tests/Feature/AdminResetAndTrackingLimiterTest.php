@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\ActivityLog;
 use App\Models\Car;
 use App\Models\User;
 use App\Services\BookingService;
@@ -10,6 +11,7 @@ use Database\Seeders\CarSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use RuntimeException;
 use Tests\TestCase;
 
 class AdminResetAndTrackingLimiterTest extends TestCase
@@ -89,6 +91,7 @@ class AdminResetAndTrackingLimiterTest extends TestCase
             'admin.name' => 'Administrator',
             'admin.email' => 'admin@example.com',
             'admin.password' => 'kata-sandi-baru-456',
+            'session.driver' => 'database',
         ]);
         $this->seed(AdminUserSeeder::class);
 
@@ -98,6 +101,17 @@ class AdminResetAndTrackingLimiterTest extends TestCase
         $this->assertNotEmpty($admin->remember_token);
         $this->assertSame(0, DB::table('sessions')->where('user_id', $admin->id)->count());
         $this->assertSame(0, $admin->pushSubscriptions()->count());
+
+        $log = ActivityLog::query()->where('event', 'admin.password_reset')->sole();
+        $this->assertSame($admin->id, $log->subject_id);
+        $this->assertSame('AdminUserSeeder', $log->properties['source']);
+        $this->assertTrue($log->properties['password_reset']);
+        $this->assertSame(1, $log->properties['sessions_revoked']);
+        $this->assertSame(1, $log->properties['push_subscriptions_revoked']);
+        $encodedLog = json_encode([$log->description, $log->properties]);
+        $this->assertStringNotContainsString('admin@example.com', $encodedLog);
+        $this->assertStringNotContainsString('kata-sandi-baru-456', $encodedLog);
+        $this->assertStringNotContainsString('kata-sandi-lama-123', $encodedLog);
 
         // Akun admin lain tidak ikut dicabut.
         $this->assertSame(1, DB::table('sessions')->where('user_id', $otherAdmin->id)->count());
@@ -122,12 +136,85 @@ class AdminResetAndTrackingLimiterTest extends TestCase
         $this->assertSame(1, $admin->pushSubscriptions()->count());
     }
 
-    private function makeAdminWithAccess(string $email, string $password): User
+    public function test_admin_promotion_via_seeder_is_audited_and_revokes_old_access(): void
+    {
+        $user = $this->makeAdminWithAccess('calon-admin@example.com', 'kata-sandi-tetap-123', 'customer');
+
+        config([
+            'admin.name' => 'Administrator',
+            'admin.email' => 'calon-admin@example.com',
+            'admin.password' => 'kata-sandi-tetap-123',
+            'session.driver' => 'database',
+        ]);
+        $this->seed(AdminUserSeeder::class);
+
+        $this->assertSame('admin', $user->fresh()->role);
+        $this->assertSame(0, DB::table('sessions')->where('user_id', $user->id)->count());
+        $this->assertSame(0, $user->pushSubscriptions()->count());
+
+        $log = ActivityLog::query()->where('event', 'admin.promoted')->sole();
+        $this->assertSame($user->id, $log->subject_id);
+        $this->assertSame('customer', $log->properties['previous_role']);
+        $this->assertSame('admin', $log->properties['new_role']);
+        $this->assertFalse($log->properties['password_reset']);
+        $encodedLog = json_encode([$log->description, $log->properties]);
+        $this->assertStringNotContainsString('calon-admin@example.com', $encodedLog);
+        $this->assertStringNotContainsString('kata-sandi-tetap-123', $encodedLog);
+    }
+
+    public function test_admin_creation_via_seeder_is_audited_without_raw_email_or_password(): void
+    {
+        config([
+            'admin.name' => 'Administrator',
+            'admin.email' => 'admin-baru@example.com',
+            'admin.password' => 'kata-sandi-baru-789',
+            'session.driver' => 'array',
+        ]);
+        $this->seed(AdminUserSeeder::class);
+
+        $admin = User::query()->where('email', 'admin-baru@example.com')->sole();
+        $log = ActivityLog::query()->where('event', 'admin.created')->sole();
+        $this->assertSame($admin->id, $log->subject_id);
+        $encodedLog = json_encode([$log->description, $log->properties]);
+        $this->assertStringNotContainsString('admin-baru@example.com', $encodedLog);
+        $this->assertStringNotContainsString('kata-sandi-baru-789', $encodedLog);
+    }
+
+    public function test_admin_reset_fails_hard_without_changing_account_when_session_driver_is_not_database(): void
+    {
+        $admin = $this->makeAdminWithAccess('admin@example.com', 'kata-sandi-lama-123');
+        $rememberToken = $admin->remember_token;
+
+        config([
+            'admin.name' => 'Administrator',
+            'admin.email' => 'admin@example.com',
+            'admin.password' => 'kata-sandi-baru-456',
+            'session.driver' => 'array',
+        ]);
+
+        try {
+            $this->seed(AdminUserSeeder::class);
+            $this->fail('Reset admin dengan SESSION_DRIVER bukan database seharusnya gagal keras.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('SESSION_DRIVER', $exception->getMessage());
+            $this->assertStringContainsString('bukan "database"', $exception->getMessage());
+            $this->assertStringContainsString('akun admin tidak diubah', $exception->getMessage());
+        }
+
+        $admin->refresh();
+        $this->assertTrue(Hash::check('kata-sandi-lama-123', $admin->password));
+        $this->assertSame($rememberToken, $admin->remember_token);
+        $this->assertSame(1, DB::table('sessions')->where('user_id', $admin->id)->count());
+        $this->assertSame(1, $admin->pushSubscriptions()->count());
+        $this->assertDatabaseMissing('activity_logs', ['event' => 'admin.password_reset']);
+    }
+
+    private function makeAdminWithAccess(string $email, string $password, string $role = 'admin'): User
     {
         $admin = User::factory()->create([
             'email' => $email,
             'password' => Hash::make($password),
-            'role' => 'admin',
+            'role' => $role,
         ]);
         $admin->forceFill(['remember_token' => 'remember-token-lama-'.$admin->id])->save();
 

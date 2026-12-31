@@ -48,9 +48,18 @@ backup berlabel waktu di `BACKUP_DIR` (di luar folder web publik):
 Script memakai `set -euo pipefail`, file `.tmp` yang hanya dipindah
 setelah dump/arsip + enkripsi + uji buka-ulang (mode passphrase)
 berhasil, `flock` agar dua cron tidak tumpang tindih, izin `0700` untuk
-folder backup dan `0600` untuk file hasilnya, serta retensi
-`BACKUP_RETENTION_DAYS` (default 14 hari) yang tidak pernah menyisakan
-kurang dari `BACKUP_KEEP_MINIMUM` set terbaru (default 3). Kegagalan
+folder backup dan `0600` untuk file hasilnya. `BACKUP_DIR`
+dikanonisasi dulu (symlink dan komponen `..` diselesaikan) sebelum
+diperiksa terhadap folder `public/` aplikasi, jadi symlink atau path
+berputar ke folder publik tetap ditolak. Retensi dihitung **per
+label**: `daily` dan label lain memakai `BACKUP_RETENTION_DAYS`
+(default 14 hari), `weekly` memakai `BACKUP_WEEKLY_RETENTION_DAYS`
+(default 56 hari), `monthly` memakai
+`BACKUP_MONTHLY_RETENTION_DAYS` (default 372 hari), dan
+`pre-deploy` tidak pernah dihapus otomatis. `BACKUP_KEEP_MINIMUM`
+(default 3) adalah jumlah set terbaru yang selalu disisakan untuk
+setiap label, sehingga backup mingguan/bulanan/pre-deploy tidak ikut
+terhapus oleh retensi harian. Kegagalan
 apa pun membuat script keluar non-nol tanpa file final baru: cron wajib
 meneruskan kegagalan itu ke admin (mis. `MAILTO` atau pemantauan log),
 karena backup hari itu wajib dianggap dan dilaporkan gagal.
@@ -67,6 +76,11 @@ Siapkan sekali di server, di luar folder web dan di luar Git:
 
 ```bash
 install -d -m 700 "$HOME/.config/sahabat-perjalanan"
+# Folder log cron wajib dibuat pada setup ini: pengalihan output cron
+# (>> .../backup.log) tidak membuat foldernya sendiri.
+install -d -m 700 "$HOME/secure-backups"
+touch "$HOME/secure-backups/backup.log"
+chmod 600 "$HOME/secure-backups/backup.log"
 install -m 600 /dev/null "$HOME/.config/sahabat-perjalanan/backup.env"
 install -m 600 /dev/null "$HOME/.config/sahabat-perjalanan/db-password"
 install -m 600 /dev/null "$HOME/.config/sahabat-perjalanan/backup-passphrase"
@@ -89,12 +103,16 @@ server hanya memegang public key sehingga tidak bisa membuka backup-nya
 sendiri; private key tinggal di luar server dan verifikasi buka-ulang
 dilakukan saat uji restore berkala di mesin pemegang private key.
 
-Jadwal cron harian di luar jam ramai — crontab hanya menyebut path file
-konfigurasi, bukan secret apa pun:
+Jadwal cron di luar jam ramai — crontab hanya menyebut path file
+konfigurasi, bukan secret apa pun. Folder `$HOME/secure-backups` dan
+file `backup.log` di dalamnya dibuat pada langkah setup di atas;
+pastikan keduanya sudah ada sebelum cron pertama berjalan:
 
 ```cron
 MAILTO=admin@example.com
 30 2 * * * BACKUP_ENV_FILE=$HOME/.config/sahabat-perjalanan/backup.env /path/ke/aplikasi/scripts/backup-encrypted.sh --label daily >> $HOME/secure-backups/backup.log 2>&1
+45 2 * * 0 BACKUP_ENV_FILE=$HOME/.config/sahabat-perjalanan/backup.env /path/ke/aplikasi/scripts/backup-encrypted.sh --label weekly >> $HOME/secure-backups/backup.log 2>&1
+0 3 1 * * BACKUP_ENV_FILE=$HOME/.config/sahabat-perjalanan/backup.env /path/ke/aplikasi/scripts/backup-encrypted.sh --label monthly >> $HOME/secure-backups/backup.log 2>&1
 ```
 
 Sebelum deploy/migration jalankan manual dengan label khusus:

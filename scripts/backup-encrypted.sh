@@ -26,10 +26,16 @@
 #                            di server, jadi server tidak bisa membuka
 #                            backup-nya sendiri. Ini pilihan teraman
 #                            untuk cron.
-#   BACKUP_RETENTION_DAYS    hapus set backup lebih tua dari ini
-#                            (default 14)
+#   BACKUP_RETENTION_DAYS    retensi label daily dan label lain
+#                            (default 14 hari)
+#   BACKUP_WEEKLY_RETENTION_DAYS
+#                            retensi label weekly (default 56 hari)
+#   BACKUP_MONTHLY_RETENTION_DAYS
+#                            retensi label monthly (default 372 hari)
 #   BACKUP_KEEP_MINIMUM      jangan pernah menyisakan kurang dari sekian
-#                            set backup terbaru (default 3)
+#                            set terbaru untuk setiap label (default 3)
+#                            Label pre-deploy tidak pernah dihapus
+#                            otomatis; hapus manual setelah deploy stabil.
 #
 # Contoh file dan jadwal cron: lihat PANDUAN_BACKUP_RESTORE.md dan
 # scripts/backup.env.example. Kegagalan apa pun membuat script keluar
@@ -101,6 +107,76 @@ require_private_file() {
     [[ "$owner" == "$(id -u)" ]] || fail "$name bukan milik user yang menjalankan script: $path"
 }
 
+# Kanonisasi path absolut yang mungkin belum ada: setiap komponen
+# symlink (termasuk symlink rusak ke folder yang belum ada) diikuti
+# dengan readlink, sedangkan . dan .. dinormalisasi setelah resolusi. Ini mencegah
+# BACKUP_DIR seperti /link-ke-public/backup atau
+# $APP_DIR/public/../public/backup lolos dari pemeriksaan folder publik
+# hanya karena bentuk tulisannya berbeda.
+canonicalize_absolute_path() {
+    local path="$1" component candidate target
+    local -a queue=() parts=() target_components=()
+    local symlink_count=0
+
+    IFS='/' read -ra queue <<< "$path"
+    while [[ "${#queue[@]}" -gt 0 ]]; do
+        component="${queue[0]}"
+        if [[ "${#queue[@]}" -gt 1 ]]; then
+            queue=("${queue[@]:1}")
+        else
+            queue=()
+        fi
+
+        case "$component" in
+            ''|'.')
+                continue
+                ;;
+            '..')
+                if [[ "${#parts[@]}" -gt 0 ]]; then
+                    parts=("${parts[@]:0:${#parts[@]}-1}")
+                fi
+                continue
+                ;;
+        esac
+
+        if [[ "${#parts[@]}" -eq 0 ]]; then
+            candidate="/$component"
+        else
+            local IFS='/'
+            candidate="/${parts[*]}/$component"
+            unset IFS
+        fi
+
+        if [[ -L "$candidate" ]]; then
+            symlink_count=$((symlink_count + 1))
+            if [[ "$symlink_count" -gt 40 ]]; then
+                echo "ERROR: terlalu banyak symlink saat menyelesaikan BACKUP_DIR: $path" >&2
+                return 1
+            fi
+            target="$(readlink "$candidate")"
+            IFS='/' read -ra target_components <<< "$target"
+            case "$target" in
+                /*)
+                    parts=()
+                    ;;
+            esac
+            if [[ "${#target_components[@]}" -gt 0 ]]; then
+                queue=("${target_components[@]}" "${queue[@]+"${queue[@]}"}")
+            fi
+            continue
+        fi
+
+        parts+=("$component")
+    done
+
+    if [[ "${#parts[@]}" -eq 0 ]]; then
+        printf '/\n'
+    else
+        local IFS='/'
+        printf '/%s\n' "${parts[*]}"
+    fi
+}
+
 # Baca file konfigurasi KEY=VALUE tanpa mengeksekusinya sebagai shell:
 # hanya kunci yang dikenal yang diterima, nilai tidak dievaluasi.
 load_env_file() {
@@ -120,7 +196,8 @@ load_env_file() {
             APP_DIR|BACKUP_DIR|DB_HOST|DB_PORT|DB_DATABASE|DB_USERNAME|\
             DB_PASSWORD|DB_PASSWORD_FILE|BACKUP_ENCRYPTION|\
             BACKUP_PASSPHRASE_FILE|BACKUP_GPG_RECIPIENT|\
-            BACKUP_RETENTION_DAYS|BACKUP_KEEP_MINIMUM)
+            BACKUP_RETENTION_DAYS|BACKUP_WEEKLY_RETENTION_DAYS|\
+            BACKUP_MONTHLY_RETENTION_DAYS|BACKUP_KEEP_MINIMUM)
                 # Environment proses menang atas file.
                 if [[ -z "${!key:-}" ]]; then
                     printf -v "$key" '%s' "$value"
@@ -151,6 +228,8 @@ BACKUP_ENCRYPTION="${BACKUP_ENCRYPTION:-openssl}"
 BACKUP_PASSPHRASE_FILE="${BACKUP_PASSPHRASE_FILE:-}"
 BACKUP_GPG_RECIPIENT="${BACKUP_GPG_RECIPIENT:-}"
 BACKUP_RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-14}"
+BACKUP_WEEKLY_RETENTION_DAYS="${BACKUP_WEEKLY_RETENTION_DAYS:-56}"
+BACKUP_MONTHLY_RETENTION_DAYS="${BACKUP_MONTHLY_RETENTION_DAYS:-372}"
 BACKUP_KEEP_MINIMUM="${BACKUP_KEEP_MINIMUM:-3}"
 
 [[ -n "$APP_DIR" ]] || fail "APP_DIR belum diisi"
@@ -159,6 +238,8 @@ BACKUP_KEEP_MINIMUM="${BACKUP_KEEP_MINIMUM:-3}"
 [[ -n "$DB_USERNAME" ]] || fail "DB_USERNAME belum diisi"
 [[ "$DB_PORT" =~ ^[0-9]+$ ]] || fail "DB_PORT harus angka"
 [[ "$BACKUP_RETENTION_DAYS" =~ ^[0-9]+$ ]] || fail "BACKUP_RETENTION_DAYS harus angka"
+[[ "$BACKUP_WEEKLY_RETENTION_DAYS" =~ ^[0-9]+$ ]] || fail "BACKUP_WEEKLY_RETENTION_DAYS harus angka"
+[[ "$BACKUP_MONTHLY_RETENTION_DAYS" =~ ^[0-9]+$ ]] || fail "BACKUP_MONTHLY_RETENTION_DAYS harus angka"
 [[ "$BACKUP_KEEP_MINIMUM" =~ ^[0-9]+$ ]] || fail "BACKUP_KEEP_MINIMUM harus angka"
 [[ -d "$APP_DIR/storage/app/private" ]] || fail "tidak ada $APP_DIR/storage/app/private — APP_DIR salah atau dokumen privat hilang; backup dibatalkan"
 [[ -d "$APP_DIR/storage/app/public" ]] || fail "tidak ada $APP_DIR/storage/app/public — APP_DIR salah; backup dibatalkan"
@@ -170,6 +251,7 @@ case "$BACKUP_DIR" in
     /*) ;;
     *) fail "BACKUP_DIR harus path absolut" ;;
 esac
+BACKUP_DIR="$(canonicalize_absolute_path "$BACKUP_DIR")"
 case "$BACKUP_DIR/" in
     "$app_real/public/"*) fail "BACKUP_DIR tidak boleh di dalam folder publik aplikasi" ;;
 esac
@@ -209,7 +291,7 @@ for tool in tar gzip sha256sum flock find sort; do
 done
 
 if [[ "$dry_run" -eq 1 ]]; then
-    echo "OK: konfigurasi valid (enkripsi=$BACKUP_ENCRYPTION, dump=$dump_bin, tujuan=$BACKUP_DIR, retensi=${BACKUP_RETENTION_DAYS} hari, minimum simpan=$BACKUP_KEEP_MINIMUM set)"
+    echo "OK: konfigurasi valid (enkripsi=$BACKUP_ENCRYPTION, dump=$dump_bin, tujuan=$BACKUP_DIR, retensi daily=${BACKUP_RETENTION_DAYS} hari, weekly=${BACKUP_WEEKLY_RETENTION_DAYS} hari, monthly=${BACKUP_MONTHLY_RETENTION_DAYS} hari, pre-deploy=manual, minimum simpan=$BACKUP_KEEP_MINIMUM set per label)"
     exit 0
 fi
 
@@ -341,20 +423,45 @@ chmod 600 "$db_file" "$storage_file" "$manifest_file"
     chmod 600 "$(basename "$db_file").sha256" "$(basename "$storage_file").sha256"
 )
 
-# Retensi: hapus set (database + storage + manifest + checksum) yang
-# lebih tua dari BACKUP_RETENTION_DAYS, tetapi selalu sisakan
-# BACKUP_KEEP_MINIMUM set terbaru agar kegagalan beruntun tidak
-# menghapus satu-satunya backup yang tersisa.
+# Retensi per label: hapus set (database + storage + manifest +
+# checksum) yang lebih tua dari batas labelnya sendiri, tetapi selalu
+# sisakan BACKUP_KEEP_MINIMUM set terbaru untuk label itu. Set weekly,
+# monthly, dan pre-deploy tidak ikut terhapus oleh retensi daily;
+# pre-deploy tidak pernah dihapus otomatis dan hanya dibersihkan manual
+# setelah deploy dinyatakan stabil.
 mapfile -t manifests < <(
     find "$BACKUP_DIR" -maxdepth 1 -name 'sahabat-*-manifest.txt' -printf '%T@ %p\n' \
         | sort -rn | cut -d' ' -f2-
 )
 now_epoch="$(date +%s)"
-cutoff_epoch=$((now_epoch - BACKUP_RETENTION_DAYS * 86400))
-index=0
+declare -A label_counts=()
 for manifest in "${manifests[@]+"${manifests[@]}"}"; do
-    index=$((index + 1))
-    [[ "$index" -gt "$BACKUP_KEEP_MINIMUM" ]] || continue
+    manifest_name="$(basename "$manifest")"
+    if [[ "$manifest_name" =~ ^sahabat-(.+)-[0-9]{8}-[0-9]{6}-manifest\.txt$ ]]; then
+        set_label="${BASH_REMATCH[1]}"
+    else
+        continue
+    fi
+
+    label_counts["$set_label"]=$(( ${label_counts["$set_label"]:-0} + 1 ))
+
+    case "$set_label" in
+        pre-deploy)
+            continue
+            ;;
+        weekly)
+            retention_days="$BACKUP_WEEKLY_RETENTION_DAYS"
+            ;;
+        monthly)
+            retention_days="$BACKUP_MONTHLY_RETENTION_DAYS"
+            ;;
+        *)
+            retention_days="$BACKUP_RETENTION_DAYS"
+            ;;
+    esac
+
+    [[ "${label_counts["$set_label"]}" -gt "$BACKUP_KEEP_MINIMUM" ]] || continue
+    cutoff_epoch=$((now_epoch - retention_days * 86400))
     mtime="$(stat -c '%Y' "$manifest" 2>/dev/null || stat -f '%m' "$manifest")"
     [[ "$mtime" -lt "$cutoff_epoch" ]] || continue
     set_base="${manifest%-manifest.txt}"

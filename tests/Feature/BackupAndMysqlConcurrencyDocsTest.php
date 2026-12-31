@@ -25,7 +25,11 @@ class BackupAndMysqlConcurrencyDocsTest extends TestCase
             'storage/app/public',
             'sha256sum',
             'BACKUP_RETENTION_DAYS',
+            'BACKUP_WEEKLY_RETENTION_DAYS',
+            'BACKUP_MONTHLY_RETENTION_DAYS',
             'BACKUP_KEEP_MINIMUM',
+            'canonicalize_absolute_path',
+            'Retensi per label',
             'flock -n',
             'mariadb-dump',
             '--set-gtid-purged=OFF',
@@ -49,12 +53,20 @@ class BackupAndMysqlConcurrencyDocsTest extends TestCase
             'openssl enc -d -aes-256-cbc -pbkdf2',
             'gpg --decrypt',
             '--label pre-deploy',
+            '--label weekly',
+            '--label monthly',
+            'install -d -m 700 "$HOME/secure-backups"',
+            'touch "$HOME/secure-backups/backup.log"',
+            'Retensi dihitung **per',
+            'dikanonisasi dulu (symlink dan komponen `..` diselesaikan)',
         ] as $expected) {
             $this->assertStringContainsString($expected, $guide);
         }
 
         $example = file_get_contents(base_path('scripts/backup.env.example'));
         $this->assertStringContainsString('DB_PASSWORD_FILE=', $example);
+        $this->assertStringContainsString('BACKUP_WEEKLY_RETENTION_DAYS=56', $example);
+        $this->assertStringContainsString('BACKUP_MONTHLY_RETENTION_DAYS=372', $example);
         $this->assertStringNotContainsString('DB_PASSWORD=', $example);
     }
 
@@ -96,6 +108,9 @@ class BackupAndMysqlConcurrencyDocsTest extends TestCase
             'performance_schema',
             'vendor/bin/phpunit -c phpunit.mysql.xml',
             'Jangan pernah mengarahkan test ini ke database produksi',
+            "$env:APP_ENV = 'testing'",
+            'APP_ENV=testing DB_CONNECTION=mysql',
+            'DB_URL= DB_SOCKET=',
         ] as $expected) {
             $this->assertStringContainsString($expected, $readme);
         }

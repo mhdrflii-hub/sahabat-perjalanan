@@ -45,11 +45,14 @@ GRANT ALL PRIVILEGES ON sahabat_perjalanan_testing.*
 GRANT SELECT ON performance_schema.* TO 'sahabat_test'@'127.0.0.1';
 ```
 
-Lalu jalankan migration ke database test itu saja. Perhatikan semua
-variabel `DB_*` disebut eksplisit agar tidak menyentuh database di
-`.env`:
+Lalu jalankan migration ke database test itu saja. Perhatikan
+`APP_ENV=testing` dan semua variabel `DB_*` disebut eksplisit agar
+tidak menyentuh database di `.env`. `DB_URL` dan `DB_SOCKET` sengaja
+dikosongkan pada contoh PowerShell maupun bash: URL/socket dari `.env`
+aplikasi dapat mengalahkan host/database test yang disebut di bawah.
 
 ```powershell
+$env:APP_ENV = 'testing'
 $env:DB_CONNECTION = 'mysql'
 $env:DB_HOST = '127.0.0.1'
 $env:DB_PORT = '3306'
@@ -62,7 +65,7 @@ php artisan migrate --force
 ```
 
 ```bash
-DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=3306 \
+APP_ENV=testing DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=3306 \
 DB_DATABASE=sahabat_perjalanan_testing DB_USERNAME=sahabat_test \
 DB_PASSWORD='password-test-lokal' DB_URL= DB_SOCKET= \
 php artisan migrate --force
