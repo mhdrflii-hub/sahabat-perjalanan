@@ -48,7 +48,9 @@ class BookingNotificationService
             });
 
         // Push dikirim setelah response pelanggan selesai, bukan menahan
-        // request booking. afterResponse tetap jalan tanpa queue worker.
-        SendAdminPushNotification::dispatch()->afterResponse();
+        // request booking. Koneksi sync dipaksa: Hostinger tidak punya
+        // queue worker tetap, jadi job database akan mengantre selamanya
+        // dan push tidak pernah terkirim.
+        SendAdminPushNotification::dispatch()->onConnection('sync')->afterResponse();
     }
 }

@@ -67,21 +67,22 @@ Kode saja tidak cukup; tiga hal ini wajib beres sebelum situs dibuka:
 
 1. Restore backup database dan file `storage/app/public` + `storage/app/private` ke tempat terisolasi dulu, uji login/booking/dokumen, baru restore ke produksi saat maintenance mode aktif.
 2. **Jangan** menjalankan `DatabaseSeeder`/`db:seed` umum. Jalankan hanya `php artisan migrate --force`, lalu `AdminUserSeeder` bila akun admin memang perlu dibuat/direset.
-3. Migration susulan memasang unique WhatsApp pelanggan hanya bila duplikat sudah dibersihkan; bila menu Data Pelanggan menampilkan peringatan duplikat, gabungkan/hapus duplikat lalu jalankan migration berikutnya/deploy ulang agar index terpasang.
+3. Migration susulan memasang unique WhatsApp pelanggan hanya bila duplikat sudah dibersihkan. Bila menu Data Pelanggan menampilkan peringatan duplikat, gabungkan/hapus duplikatnya, lalu jalankan perintah yang bisa diulang `php artisan customers:ensure-whatsapp-unique` sampai berhasil — tidak perlu menunggu migration/deploy berikutnya.
 4. Periksa WhatsApp/alamat/email/jam di Pengaturan hasil restore; jangan menimpa nilai client dengan bawaan.
 
 ## Proxy, maintenance mode, dan scheduler
 
 - `TRUSTED_PROXIES`: kosongkan bila aplikasi menerima koneksi langsung. Isi hanya IP/CIDR proxy Hostinger/Cloudflare yang benar-benar berada di depan aplikasi, dipisah koma. **Jangan isi `*`** karena header `X-Forwarded-For` klien bisa dipalsukan dan throttle login/booking jadi tidak berguna. Setelah mengubahnya jalankan `php artisan optimize:clear`, lalu uji IP tercatat dan login.
-- Sebelum migration/restore produksi: `php artisan down --retry=60` (simpan secret bypass hanya untuk admin bila dipakai), kerjakan perubahan, smoke-test, lalu `php artisan up`. Jangan tinggalkan situs dalam maintenance mode.
+- Maintenance mode wajib memakai secret bypass agar smoke-test bisa dilakukan sebelum situs dibuka: buat secret acak panjang baru setiap deploy (jangan di-commit/dikirim lewat chat), jalankan `php artisan down --retry=60 --secret="<secret-acak>"`, lalu buka `https://domain-final/<secret-acak>` sekali di browser admin untuk memasang cookie bypass. Pelanggan tetap melihat halaman maintenance; admin yang memegang secret bisa smoke-test. Setelah lulus jalankan `php artisan up`. Jangan tinggalkan situs dalam maintenance mode dan jangan memakai ulang secret deploy sebelumnya.
 - Cron `php artisan schedule:run` setiap menit wajib: hold booking kedaluwarsa, pruning activity log lama, dan subscription push basi berjalan dari scheduler.
+- `QUEUE_CONNECTION=sync` wajib di Hostinger: tidak ada queue worker tetap, dan push booking dikirim sync setelah response pelanggan selesai. Jangan mengganti ke `database` kecuali cron `php artisan queue:work --stop-when-empty` benar-benar berjalan tiap menit; tanpa worker itu push hanya mengantre dan tidak pernah terkirim.
 
 ## Urutan rilis aman
 
 1. Tinjau diff; pastikan tidak ada `.env`, backup, credential, atau perubahan data tak disengaja ikut terunggah.
 2. Jalankan test, Pint, `composer audit`, `composer install --no-dev --optimize-autoloader` (atau siapkan `vendor/` dari lokal), dan `npm ci` lalu `npm run build` di lokal. Test bersifat mandiri (tanpa `.env` dan tanpa hasil build) — lihat bagian Pemeriksaan lokal di `README.md`.
-3. Unggah kode, `vendor/` (bila Composer tidak dijalankan di server), dan hasil `npm run build` di `public/build/` ke Hostinger; jangan mengunggah `.env` lokal, `node_modules/`, atau backup.
-4. Aktifkan maintenance mode bila situs sudah pernah dibuka (`php artisan down --retry=60`). Buat `.env` di server dari `.env.example`: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` domain HTTPS final, `APP_LOCALE=id`, `SESSION_SECURE_COOKIE=true` (wajib setelah HTTPS aktif, supaya cookie session hanya dikirim lewat HTTPS; jangan aktifkan di lokal HTTP karena login akan gagal), koneksi database Hostinger yang baru, lalu `php artisan key:generate` sekali untuk `APP_KEY` baru (bukan dari hosting lama).
+3. Bila situs sudah pernah dibuka, aktifkan maintenance mode **sebelum** unggah/migration dengan secret bypass baru: `php artisan down --retry=60 --secret="<secret-acak>"`, lalu buka `https://domain-final/<secret-acak>` sekali di browser admin. Pelanggan melihat halaman maintenance, admin bisa smoke-test nanti. Unggah kode, `vendor/` (bila Composer tidak dijalankan di server), dan hasil `npm run build` di `public/build/` ke Hostinger; jangan mengunggah `.env` lokal, `node_modules/`, atau backup.
+4. Buat `.env` di server dari `.env.example`: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` domain HTTPS final, `APP_LOCALE=id`, `SESSION_SECURE_COOKIE=true` (wajib setelah HTTPS aktif, supaya cookie session hanya dikirim lewat HTTPS; jangan aktifkan di lokal HTTP karena login akan gagal), `QUEUE_CONNECTION=sync`, koneksi database Hostinger yang baru, lalu `php artisan key:generate` sekali untuk `APP_KEY` baru (bukan dari hosting lama).
 5. Jalankan hanya migration forward setelah koneksi database dan backup terverifikasi:
 
    ```bash
@@ -97,10 +98,10 @@ Kode saja tidak cukup; tiga hal ini wajib beres sebelum situs dibuka:
 
    Perintah itu hanya membuat/memperbarui akun admin dan tidak menyentuh armada, harga, kategori, atau pengaturan. **Jangan** menjalankan `php artisan db:seed` (DatabaseSeeder) ke database berisi data: seeder armada/harga/kategori/pengaturan di dalamnya dapat menimpa editan admin. DatabaseSeeder hanya untuk instalasi baru dari database kosong yang isinya sudah ditinjau. Setelah akun admin dibuat, hapus `ADMIN_PASSWORD` dari `.env`.
 7. Jalankan `php artisan storage:link` bila tautan file publik belum ada, pastikan izin tulis `storage/` dan `bootstrap/cache/` seperti bagian di atas, lalu bersihkan/refresh cache konfigurasi dan view (`php artisan optimize:clear`).
-8. Aktifkan cron `schedule:run` setiap menit dan pastikan benar-benar berjalan.
-9. Smoke-test: beranda, armada dan filter harga, detail kendaraan, formulir booking sampai tercatat, **Lacak Booking** dengan nomor booking + WhatsApp, login admin mendarat di Ringkasan, dashboard, pembayaran, kalender armada, upload foto, dan log server.
+8. Aktifkan cron `schedule:run` setiap menit dan pastikan benar-benar berjalan. Bila ada peringatan duplikat WhatsApp pelanggan, bersihkan duplikatnya lalu jalankan `php artisan customers:ensure-whatsapp-unique`.
+9. Smoke-test **selagi maintenance mode masih aktif** lewat browser admin yang sudah membuka URL secret bypass pada langkah 3: beranda, armada dan filter harga, detail kendaraan, formulir booking sampai tercatat, **Lacak Booking** dengan nomor booking + WhatsApp, login admin mendarat di Ringkasan, dashboard, pembayaran, kalender armada, upload foto, dan log server.
 10. Aktifkan Web Push dari dashboard admin (perangkat mendaftar ulang karena `APP_KEY`/VAPID baru) dan kirim notifikasi uji sebelum menyatakan Push aktif.
-11. Jalankan `php artisan up` setelah smoke-test lulus. Setelah hosting permanen stabil, matikan preview/hosting sementara agar pelanggan tidak membuka alamat lama.
+11. Jalankan `php artisan up` hanya setelah smoke-test lulus; sesudah itu buka situs sebagai pelanggan tanpa cookie bypass untuk memastikan halaman maintenance sudah hilang. Setelah hosting permanen stabil, matikan preview/hosting sementara agar pelanggan tidak membuka alamat lama.
 
 ## Rollback
 

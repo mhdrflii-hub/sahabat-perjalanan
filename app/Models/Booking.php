@@ -40,6 +40,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 ])]
 class Booking extends Model
 {
+    protected $hidden = ['customer_whatsapp_normalized'];
+
+    protected static function booted(): void
+    {
+        static::saving(function (Booking $booking): void {
+            $normalized = Customer::normalizeWhatsapp($booking->customer_whatsapp);
+            $booking->customer_whatsapp_normalized = $normalized === '' ? null : $normalized;
+        });
+    }
+
     /** Status tampil: hold yang lewat expires_at dianggap kedaluwarsa walau scheduler belum jalan. */
     public function effectiveStatus(): BookingStatus
     {

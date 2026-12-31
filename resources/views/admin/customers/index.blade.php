@@ -10,7 +10,7 @@
 </div>
 @if(session('status'))<p class="success-message">{{ session('status') }}</p>@endif
 @if(($duplicateWhatsapp ?? collect())->isNotEmpty())
-    <p class="form-error" role="alert">Peringatan: ada nomor WhatsApp pelanggan yang duplikat ({{ $duplicateWhatsapp->implode(', ') }}). Gabungkan/hapus duplikatnya agar pengaman unik nomor dapat dipasang penuh.</p>
+    <p class="form-error" role="alert">Peringatan: ada nomor WhatsApp pelanggan yang duplikat ({{ $duplicateWhatsapp->implode(', ') }}). Gabungkan/hapus duplikatnya, lalu pengelola menjalankan perintah customers:ensure-whatsapp-unique agar pengaman unik nomor terpasang penuh.</p>
 @endif
 <form method="GET" action="{{ route('admin.customers.index') }}" class="admin-inline-search">
     <input type="search" name="q" value="{{ $search }}" placeholder="Cari nama atau nomor WhatsApp" aria-label="Cari nama atau nomor WhatsApp">
@@ -48,7 +48,7 @@
     </table>
 </div>
 {{ $customers->links() }}
-@if($derivedCustomers->isNotEmpty())
+@if($derivedCustomers->total() > 0)
     <h2 class="admin-section-title">Pelanggan dari Booking (belum tersimpan)</h2>
     <div class="admin-table-wrap">
         <table class="admin-table">
@@ -68,5 +68,6 @@
             </tbody>
         </table>
     </div>
+    {{ $derivedCustomers->links() }}
 @endif
 @endsection

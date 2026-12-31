@@ -201,6 +201,33 @@ if (bookingEstimateForm) {
     // pengajuan sebelumnya), bukan menunggu perubahan tanggal.
     updateEstimate();
 
+
+    // Draft diperbarui saat isian diubah (debounce), khusus mobil ini dan
+    // berumur pendek di server. Kegagalan autosave tidak mengganggu form;
+    // isian terakhir tetap diselamatkan server bila submit kena 419/429.
+    let draftTimeout;
+    const saveDraft = () => {
+        window.clearTimeout(draftTimeout);
+        draftTimeout = window.setTimeout(() => {
+            const data = new FormData(bookingEstimateForm);
+            data.delete('_token');
+            data.delete('idempotency_key');
+            data.delete('car_id');
+            fetch(bookingEstimateForm.dataset.draftUrl, {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': bookingEstimateForm.querySelector('input[name="_token"]')?.value || '',
+                },
+                credentials: 'same-origin',
+                body: data,
+                keepalive: true,
+            }).catch(() => {});
+        }, 600);
+    };
+    bookingEstimateForm.addEventListener('input', saveDraft);
+    bookingEstimateForm.addEventListener('change', saveDraft);
+
     // Cegah klik ganda: tombol kirim nonaktif setelah klik pertama yang valid.
     const bookingSubmitButton = bookingEstimateForm.querySelector('button[type="submit"]');
     const bookingSubmitLabel = bookingSubmitButton?.textContent;

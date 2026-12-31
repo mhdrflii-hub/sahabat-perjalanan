@@ -3,6 +3,8 @@
 namespace App\Http\Requests;
 
 use App\Models\Customer;
+use App\Services\BookingDraftService;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -50,6 +52,14 @@ class StoreBookingRequest extends FormRequest
         }
 
         $this->merge(['customer_whatsapp' => $normalizedWhatsapp]);
+    }
+
+    protected function failedValidation(Validator $validator): void
+    {
+        // Perbarui draft mobil ini dengan isian terakhir sebelum kembali
+        // ke form, supaya refresh sesudah error tidak mengosongkan form.
+        app(BookingDraftService::class)->rememberFromRequest($this);
+        parent::failedValidation($validator);
     }
 
     public function authorize(): bool

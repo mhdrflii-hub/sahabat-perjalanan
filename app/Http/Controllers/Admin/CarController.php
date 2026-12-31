@@ -72,7 +72,7 @@ class CarController extends Controller
                     'is_active',
                 ]));
 
-                $car->pricing()->create([
+                $car->pricing()->firstOrCreate([], [
                     'daily_price' => null,
                     'weekly_price' => null,
                     'monthly_price' => null,

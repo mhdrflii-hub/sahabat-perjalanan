@@ -13,10 +13,11 @@
     @endphp
     <section class="page-hero"><div class="container"><p class="eyebrow">AJUKAN BOOKING</p><h1>{{ $car->name }}</h1><p>Isi data perjalanan dan penyewa. Pengajuan menahan tanggal sementara maksimal 24 jam, tetapi belum mengonfirmasi kendaraan. Admin akan memeriksa ketersediaan dan menghubungi Anda melalui WhatsApp secara manual.</p></div></section>
     <section class="section"><div class="container booking-layout">
-        <form class="booking-form" method="post" action="{{ route('bookings.store') }}" data-booking-estimate data-estimate-url="{{ route('bookings.estimate') }}" data-whatsapp-url="{{ $businessWhatsappUrl }}" data-car-name="{{ $car->name }}">
+        <form class="booking-form" method="post" action="{{ route('bookings.store') }}" data-booking-estimate data-estimate-url="{{ route('bookings.estimate') }}" data-whatsapp-url="{{ $businessWhatsappUrl }}" data-car-name="{{ $car->name }}" data-draft-url="{{ route('bookings.draft', $car) }}">
             @csrf
             <input type="hidden" name="car_id" value="{{ $car->id }}">
             <input type="hidden" name="idempotency_key" value="{{ $idempotencyKey }}">
+            @if (session('booking_error'))<div class="form-error" tabindex="-1" role="alert" data-form-errors><p>{{ session('booking_error') }}</p></div>@endif
             @if ($errors->any())<div class="form-error" id="booking-form-errors" tabindex="-1" role="alert" data-form-errors><p>Periksa kembali informasi berikut:</p><ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
             <div class="booking-section"><p class="eyebrow">01 · RENCANA PERJALANAN</p>
                 <label for="service_type">Jenis layanan *</label>

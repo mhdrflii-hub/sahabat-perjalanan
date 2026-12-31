@@ -47,18 +47,8 @@ class Pricing extends Model
             if ($car === null) {
                 return;
             }
-            if ($car->slug === 'alphard-g' || $car->name === 'Alphard G') {
-                $pricing->daily_price = null;
-                $pricing->weekly_price = null;
-                $pricing->monthly_price = 45000000;
-                $pricing->driver_daily_price = null;
-                $pricing->driver_weekly_price = null;
-                $pricing->driver_monthly_price = null;
-            }
-            if ($car->slug === 'hiace' || $car->name === 'Hiace') {
-                foreach (self::PRICE_FIELDS as $field) {
-                    $pricing->{$field} = null;
-                }
+            foreach ($car->enforcedPricing() ?? [] as $field => $value) {
+                $pricing->{$field} = $value;
             }
         });
     }

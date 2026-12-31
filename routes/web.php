@@ -43,6 +43,9 @@ Route::get('/booking/estimasi', [BookingController::class, 'estimate'])
     ->middleware('throttle:30,1')
     ->name('bookings.estimate');
 Route::get('/booking/{car:slug}', [BookingController::class, 'create'])->name('bookings.create');
+Route::post('/booking/{car:slug}/draft', [BookingController::class, 'saveDraft'])
+    ->middleware('throttle:60,1')
+    ->name('bookings.draft');
 Route::post('/booking', [BookingController::class, 'store'])->middleware('throttle:5,1')->name('bookings.store');
 Route::get('/booking/{reference}/dibuat', [BookingController::class, 'created'])->name('bookings.created');
 Route::post('/booking/{reference}/pembayaran', [PaymentController::class, 'store'])

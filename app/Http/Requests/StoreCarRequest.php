@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Car;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class StoreCarRequest extends FormRequest
@@ -10,6 +12,24 @@ class StoreCarRequest extends FormRequest
     public function authorize(): bool
     {
         return $this->user()?->isAdmin() ?? false;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $name = $this->input('name');
+        $slug = $this->input('slug');
+        if (! is_string($name) && ! is_string($slug)) {
+            return;
+        }
+        // Kanonikkan sebelum aturan unik slug, supaya varian huruf
+        // besar/kecil tidak lolos lalu bertabrakan saat disimpan.
+        if (Car::isAlphardIdentity(is_string($name) ? $name : null, is_string($slug) ? $slug : null)) {
+            $this->merge(['name' => 'Alphard G', 'slug' => 'alphard-g']);
+        } elseif (Car::isHiaceIdentity(is_string($name) ? $name : null, is_string($slug) ? $slug : null)) {
+            $this->merge(['name' => 'Hiace', 'slug' => 'hiace']);
+        } elseif (is_string($slug)) {
+            $this->merge(['slug' => Str::lower(trim($slug))]);
+        }
     }
 
     public function rules(): array

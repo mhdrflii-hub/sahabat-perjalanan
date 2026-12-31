@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Customer;
 use App\Services\ActivityLogger;
+use App\Services\DerivedCustomerService;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -15,18 +16,20 @@ class ExportController extends Controller
     public function bookings(Request $request, ActivityLogger $activity): StreamedResponse
     {
         $filters = $request->validate([
-            'search' => ['nullable', 'string', 'max:100'],
+            'search' => ['nullable', 'string', 'max:80'],
             'status' => ['nullable', 'string', 'in:'.implode(',', array_column(BookingStatus::cases(), 'value'))],
         ]);
         $query = Booking::query()->with('car')->latest('id')
             ->when(! empty($filters['search']), function ($q) use ($filters): void {
+                // Sama persis dengan pencarian halaman Booking, termasuk
+                // nomor format lokal 08... untuk nomor tersimpan 628...
                 $search = trim($filters['search']);
-                $digits = preg_replace('/\D+/', '', $search);
-                $q->where(function ($w) use ($search, $digits): void {
+                $q->where(function ($w) use ($search): void {
                     $w->where('reference', 'like', "%{$search}%")
                         ->orWhere('customer_name', 'like', "%{$search}%");
-                    if ($digits !== '') {
-                        $w->orWhere('customer_whatsapp', 'like', "%{$digits}%");
+                    foreach (Customer::whatsappSearchVariants($search) as $variant) {
+                        $w->orWhere('customer_whatsapp', 'like', "%{$variant}%")
+                            ->orWhere('customer_whatsapp_normalized', 'like', "%{$variant}%");
                     }
                 });
             })
@@ -56,30 +59,37 @@ class ExportController extends Controller
         });
     }
 
-    public function customers(Request $request, ActivityLogger $activity): StreamedResponse
+    public function customers(Request $request, ActivityLogger $activity, DerivedCustomerService $derived): StreamedResponse
     {
         $filters = $request->validate(['q' => ['nullable', 'string', 'max:100']]);
         $search = trim((string) ($filters['q'] ?? ''));
+        $variants = Customer::whatsappSearchVariants($search);
         $query = Customer::query()->with('documents:id,customer_id,document_type')
             ->withCount('bookings')->latest('id')
-            ->when($search !== '', function ($q) use ($search): void {
-                $digits = preg_replace('/\D+/', '', $search);
-                $q->where(function ($w) use ($search, $digits): void {
+            ->when($search !== '', function ($q) use ($search, $variants): void {
+                // Sama persis dengan pencarian halaman Data Pelanggan.
+                $q->where(function ($w) use ($search, $variants): void {
                     $w->where('name', 'like', "%{$search}%");
-                    if ($digits !== '') {
-                        $w->orWhere('whatsapp', 'like', "%{$digits}%");
+                    foreach ($variants as $variant) {
+                        $w->orWhere('whatsapp', 'like', "%{$variant}%");
+                    }
+                    if ($variants === []) {
+                        $w->orWhere('whatsapp', 'like', "%{$search}%");
                     }
                 });
             });
+        $derivedCount = $derived->paginate($search, 1)->total();
         $activity->record('customer.exported', 'Data pelanggan diekspor ke CSV.', null, [
-            'row_count' => (clone $query)->count(),
+            'row_count' => (clone $query)->count() + $derivedCount,
+            'derived_row_count' => $derivedCount,
             'has_search' => $search !== '',
         ]);
 
         return $this->csv('data-pelanggan.csv', [
             'Nama', 'WhatsApp', 'Email', 'Alamat', 'Instagram', 'TikTok', 'Kontak Darurat',
             'Hubungan Darurat', 'Nomor Darurat', 'Jumlah Booking', 'Dokumen KTP', 'Dokumen SIM', 'Dokumen KK',
-        ], function () use ($query): iterable {
+            'Sumber',
+        ], function () use ($query, $derived, $search): iterable {
             foreach ($query->lazy(500) as $customer) {
                 $types = $customer->documents->pluck('document_type');
                 yield [
@@ -90,6 +100,19 @@ class ExportController extends Controller
                     $types->contains('KTP') ? 'Ada' : 'Belum ada',
                     $types->contains('SIM') ? 'Ada' : 'Belum ada',
                     $types->contains('KK') ? 'Ada' : 'Belum ada',
+                    'Data pelanggan tersimpan',
+                ];
+            }
+            // Pelanggan dari booking yang tampil di halaman tidak hilang
+            // diam-diam dari CSV; yang sudah disembunyikan tetap tidak ikut.
+            foreach ($derived->cursor($search) as $booking) {
+                yield [
+                    $booking->customer_name, $booking->customer_whatsapp, $booking->customer_email, null,
+                    $booking->customer_instagram, $booking->customer_tiktok,
+                    $booking->emergency_contact_name, $booking->emergency_contact_relation,
+                    $booking->emergency_contact_phone, (string) $booking->bookings_count,
+                    'Belum ada', 'Belum ada', 'Belum ada',
+                    'Pelanggan dari booking (belum tersimpan)',
                 ];
             }
         });

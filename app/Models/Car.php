@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Str;
 
 #[Fillable([
     'name',
@@ -27,6 +28,78 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 ])]
 class Car extends Model
 {
+    /**
+     * Identitas armada khusus stabil dan case-insensitive: "ALPHARD G",
+     * "alphard-g", dan "Alphard  G" adalah mobil yang sama. Nama/slug
+     * dikanonikkan setiap mobil disimpan dan tarifnya ditegakkan lagi,
+     * jadi edit admin tidak bisa membuka tarif yang dilarang.
+     */
+    public static function identityKey(?string $value): string
+    {
+        return trim(preg_replace('/[^a-z0-9]+/', '-', Str::lower(trim((string) $value))) ?? '', '-');
+    }
+
+    public static function isAlphardIdentity(?string $name, ?string $slug): bool
+    {
+        return array_intersect(
+            [self::identityKey($slug), self::identityKey($name)],
+            ['alphard', 'alphard-g'],
+        ) !== [];
+    }
+
+    public static function isHiaceIdentity(?string $name, ?string $slug): bool
+    {
+        return array_intersect(
+            [self::identityKey($slug), self::identityKey($name)],
+            ['hiace', 'toyota-hiace'],
+        ) !== [];
+    }
+
+    public function isAlphardG(): bool
+    {
+        return self::isAlphardIdentity($this->name, $this->slug);
+    }
+
+    public function isHiace(): bool
+    {
+        return self::isHiaceIdentity($this->name, $this->slug);
+    }
+
+    /** @return array<string, ?int>|null */
+    public function enforcedPricing(): ?array
+    {
+        $nullPrices = array_fill_keys(Pricing::PRICE_FIELDS, null);
+        if ($this->isAlphardG()) {
+            return [...$nullPrices, 'monthly_price' => 45000000];
+        }
+        if ($this->isHiace()) {
+            return $nullPrices;
+        }
+
+        return null;
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (Car $car): void {
+            if ($car->isAlphardG()) {
+                $car->name = 'Alphard G';
+                $car->slug = 'alphard-g';
+            } elseif ($car->isHiace()) {
+                $car->name = 'Hiace';
+                $car->slug = 'hiace';
+            } elseif (is_string($car->slug)) {
+                $car->slug = Str::lower(trim($car->slug));
+            }
+        });
+        static::saved(function (Car $car): void {
+            $prices = $car->enforcedPricing();
+            if ($prices !== null) {
+                $car->pricing()->updateOrCreate([], $prices);
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return [

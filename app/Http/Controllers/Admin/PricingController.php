@@ -39,15 +39,7 @@ class PricingController extends Controller
         ]);
 
         $car = $pricing->loadMissing('car')->car;
-        if ($car->slug === 'alphard-g' || $car->name === 'Alphard G') {
-            $prices = array_merge($prices, [
-                'daily_price' => null, 'weekly_price' => null, 'monthly_price' => 45000000,
-                'driver_daily_price' => null, 'driver_weekly_price' => null, 'driver_monthly_price' => null,
-            ]);
-        }
-        if ($car->slug === 'hiace' || $car->name === 'Hiace') {
-            $prices = array_fill_keys(array_keys($prices), null);
-        }
+        $prices = array_merge($prices, $car->enforcedPricing() ?? []);
 
         DB::transaction(function () use ($pricing, $prices, $activity): void {
             $lockedPricing = Pricing::query()->whereKey($pricing->id)->lockForUpdate()->firstOrFail();

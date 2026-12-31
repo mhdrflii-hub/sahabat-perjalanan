@@ -21,7 +21,7 @@ class AuditRoundEightTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_booking_input_survives_car_deactivation_and_fills_other_car_form(): void
+    public function test_booking_input_survives_car_deactivation_only_for_same_car_form(): void
     {
         $this->travelTo(now()->startOfDay());
         $this->seed(CarSeeder::class);
@@ -43,10 +43,14 @@ class AuditRoundEightTest extends TestCase
             ->assertSessionHas('booking_error');
         $this->assertDatabaseCount('bookings', 0);
 
-        // Flash input biasa sudah habis setelah halaman armada dibuka;
-        // draft session harus tetap mengisi form mobil lain.
+        // Draft berisi data pribadi: hanya form mobil terkait yang diisi,
+        // form mobil lain tidak boleh ikut terisi.
         $this->get(route('vehicles.index'))->assertOk();
         $this->get(route('bookings.create', $other))
+            ->assertOk()
+            ->assertDontSee('Nama Draft Uji');
+        $inactive->update(['is_active' => true]);
+        $this->get(route('bookings.create', $inactive))
             ->assertOk()
             ->assertSee('value="Nama Draft Uji"', false)
             ->assertSee('value="Lokasi Draft Ambil"', false)
@@ -55,7 +59,7 @@ class AuditRoundEightTest extends TestCase
             ->assertSee('Catatan draft uji');
 
         // Booking berhasil tercatat: draft dibersihkan.
-        $this->post(route('bookings.store'), array_merge($data, ['car_id' => $other->id]))
+        $this->post(route('bookings.store'), $data)
             ->assertRedirect();
         $this->assertDatabaseCount('bookings', 1);
         $this->get(route('bookings.create', $third))
