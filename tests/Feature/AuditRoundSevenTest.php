@@ -202,8 +202,13 @@ class AuditRoundSevenTest extends TestCase
             ->assertSee('value="Nama Berubah"', false)
             ->assertSee('value="Driver Lain"', false);
 
-        $category = Category::query()->create(['name' => 'MPV Keluarga', 'slug' => 'mpv-keluarga']);
-        Category::query()->create(['name' => 'SUV', 'slug' => 'suv']);
+        // Kategori bawaan sudah dibuat migration; pakai baris yang ada
+        // supaya tidak tabrakan unique name/slug.
+        $category = Category::query()->firstOrCreate(
+            ['slug' => 'mpv-keluarga'],
+            ['name' => 'MPV Keluarga'],
+        );
+        Category::query()->firstOrCreate(['slug' => 'suv'], ['name' => 'SUV']);
 
         $this->actingAs($admin)
             ->followingRedirects()

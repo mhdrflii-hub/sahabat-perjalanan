@@ -151,7 +151,7 @@ class CarController extends Controller
                     $peak = $lockedCar->peakActiveBookingUnits();
                     if ($newUnitCount < $peak) {
                         throw \Illuminate\Validation\ValidationException::withMessages([
-                            'unit_count' => 'Jumlah unit tidak dapat diturunkan di bawah '.$peak.' karena ada booking aktif/terkonfirmasi yang memakai unit bersamaan.',
+                            'unit_count' => 'Jumlah unit tidak dapat diturunkan di bawah '.$peak.' karena ada booking aktif/terkonfirmasi atau jadwal perawatan yang memakai unit bersamaan.',
                         ]);
                     }
                 }

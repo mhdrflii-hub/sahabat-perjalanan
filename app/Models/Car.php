@@ -95,10 +95,25 @@ class Car extends Model
         return $this->activeFutureBookings()->count();
     }
 
-    /** Jumlah unit terbanyak yang terpakai bersamaan pada satu hari. */
+    /**
+     * Jumlah unit terbanyak yang terpakai bersamaan pada satu hari,
+     * termasuk unit yang sedang perawatan: menurunkan unit_count di
+     * bawah angka ini membuat booking/perawatan yang sudah terjadwal
+     * tidak muat.
+     */
     public function peakActiveBookingUnits(): int
     {
         $events = [];
+        foreach ($this->maintenancePeriods()
+            ->whereDate('end_date', '>=', today())
+            ->get(['start_date', 'end_date', 'unit_count']) as $period) {
+            $start = $period->start_date->copy()->startOfDay();
+            // Perawatan inklusif sampai end_date, jadi bebas hari sesudahnya.
+            $end = $period->end_date->copy()->startOfDay()->addDay();
+            $units = max(1, (int) $period->unit_count);
+            $events[] = [$start->timestamp, $units];
+            $events[] = [$end->timestamp, -$units];
+        }
         foreach ($this->activeFutureBookings() as $booking) {
             $start = $booking->pickup_date->copy()->startOfDay();
             $end = $booking->return_date->copy()->startOfDay();

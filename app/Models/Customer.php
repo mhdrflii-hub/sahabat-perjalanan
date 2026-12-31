@@ -2,12 +2,23 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Customer extends Model
 {
     protected $fillable = ['name', 'whatsapp', 'email', 'address', 'admin_notes', 'instagram', 'tiktok', 'emergency_contact_name', 'emergency_contact_relation', 'emergency_contact_phone'];
+
+    /** Nomor WhatsApp selalu tersimpan ternormalisasi 628... . */
+    protected function whatsapp(): Attribute
+    {
+        return Attribute::make(
+            set: fn ($value): ?string => $value === null || $value === ''
+                ? $value
+                : (self::normalizeWhatsapp($value) ?: $value),
+        );
+    }
 
     public function documents(): HasMany
     {

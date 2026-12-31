@@ -6,6 +6,7 @@ use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\Payment;
+use App\Services\ActivityLogger;
 use App\Services\PaymentService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -45,9 +46,20 @@ class PaymentController extends Controller
         ]);
     }
 
-    public function proof(Payment $payment, PaymentService $payments): StreamedResponse|Response
+    public function proof(Payment $payment, PaymentService $payments, ActivityLogger $activity): StreamedResponse|Response
     {
-        return $payments->proofResponse($payment);
+        $response = $payments->proofResponse($payment);
+
+        if ($response->getStatusCode() === 200) {
+            $activity->record(
+                'payment.proof_viewed',
+                'Bukti pembayaran #'.$payment->id.' dibuka.',
+                $payment,
+                ['payment_id' => $payment->id, 'booking_id' => $payment->booking_id],
+            );
+        }
+
+        return $response;
     }
 
     public function verify(Request $request, Payment $payment, PaymentService $payments): RedirectResponse

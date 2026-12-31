@@ -8,6 +8,7 @@ use App\Models\Customer;
 use App\Models\CustomerDocument;
 use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -104,6 +105,7 @@ class CustomerController extends Controller
 
         try {
             $customer = DB::transaction(function () use ($validated, $documentFiles, $activity, &$storedPaths, &$replacedPaths): Customer {
+                $this->ensureWhatsappAvailable($validated['whatsapp']);
                 $customer = Customer::create($validated);
                 $savedDocuments = [];
                 foreach ($documentFiles as $type => $file) {
@@ -121,6 +123,16 @@ class CustomerController extends Controller
 
                 return $customer;
             });
+        } catch (QueryException $exception) {
+            Storage::disk('private')->delete($storedPaths);
+            // Balapan dua submit nomor sama: unique index yang menang,
+            // tampilkan sebagai error validasi, bukan 500.
+            if ($this->isWhatsappUniqueViolation($exception)) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'whatsapp' => 'Nomor WhatsApp ini sudah dipakai data pelanggan lain.',
+                ]);
+            }
+            throw $exception;
         } catch (Throwable $exception) {
             Storage::disk('private')->delete($storedPaths);
             throw $exception;
@@ -151,34 +163,44 @@ class CustomerController extends Controller
     {
         $validated = $this->validated($request, $customer);
 
-        DB::transaction(function () use ($customer, $validated, $activity): void {
-            $locked = Customer::query()->whereKey($customer->id)->lockForUpdate()->firstOrFail();
-            $before = $locked->only(self::AUDIT_FIELDS);
-            $locked->update($validated);
-            // Ganti nomor WhatsApp: booking lama yang nomornya tidak cocok
-            // lagi dilepas tautannya supaya riwayat tidak campur antar orang.
-            $newWhatsapp = Customer::normalizeWhatsapp($locked->whatsapp);
-            $mismatchedIds = Booking::query()
-                ->where('customer_id', $locked->id)
-                ->get(['id', 'customer_whatsapp'])
-                ->filter(fn ($booking): bool => Customer::normalizeWhatsapp($booking->customer_whatsapp) !== $newWhatsapp)
-                ->pluck('id');
-            if ($mismatchedIds->isNotEmpty()) {
-                Booking::query()->whereIn('id', $mismatchedIds)->update(['customer_id' => null]);
+        try {
+            DB::transaction(function () use ($customer, $validated, $activity): void {
+                $locked = Customer::query()->whereKey($customer->id)->lockForUpdate()->firstOrFail();
+                $this->ensureWhatsappAvailable($validated['whatsapp'], $locked->id);
+                $before = $locked->only(self::AUDIT_FIELDS);
+                $locked->update($validated);
+                // Ganti nomor WhatsApp: booking lama yang nomornya tidak cocok
+                // lagi dilepas tautannya supaya riwayat tidak campur antar orang.
+                $newWhatsapp = Customer::normalizeWhatsapp($locked->whatsapp);
+                $mismatchedIds = Booking::query()
+                    ->where('customer_id', $locked->id)
+                    ->get(['id', 'customer_whatsapp'])
+                    ->filter(fn ($booking): bool => Customer::normalizeWhatsapp($booking->customer_whatsapp) !== $newWhatsapp)
+                    ->pluck('id');
+                if ($mismatchedIds->isNotEmpty()) {
+                    Booking::query()->whereIn('id', $mismatchedIds)->update(['customer_id' => null]);
+                }
+                $this->linkBookings($locked);
+                $after = $locked->fresh()->only(self::AUDIT_FIELDS);
+                $changedFields = array_values(array_filter(
+                    self::AUDIT_FIELDS,
+                    fn (string $field): bool => ($before[$field] ?? null) !== ($after[$field] ?? null),
+                ));
+                $activity->record('customer.updated', 'Data pelanggan #'.$locked->id.' diperbarui.', $locked, [
+                    'before' => $this->auditSnapshot($before),
+                    'after' => $this->auditSnapshot($after),
+                    'changed_fields' => $changedFields,
+                ]);
+                $customer->refresh();
+            });
+        } catch (QueryException $exception) {
+            if ($this->isWhatsappUniqueViolation($exception)) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'whatsapp' => 'Nomor WhatsApp ini sudah dipakai data pelanggan lain.',
+                ]);
             }
-            $this->linkBookings($locked);
-            $after = $locked->fresh()->only(self::AUDIT_FIELDS);
-            $changedFields = array_values(array_filter(
-                self::AUDIT_FIELDS,
-                fn (string $field): bool => ($before[$field] ?? null) !== ($after[$field] ?? null),
-            ));
-            $activity->record('customer.updated', 'Data pelanggan #'.$locked->id.' diperbarui.', $locked, [
-                'before' => $this->auditSnapshot($before),
-                'after' => $this->auditSnapshot($after),
-                'changed_fields' => $changedFields,
-            ]);
-            $customer->refresh();
-        });
+            throw $exception;
+        }
 
         return redirect()->route('admin.customers.show', $customer)->with('status', 'Data pelanggan berhasil diperbarui.');
     }
@@ -218,10 +240,16 @@ class CustomerController extends Controller
         return back()->with('status', 'Dokumen '.$validated['document_type'].' berhasil diunggah.');
     }
 
-    public function showDocument(Customer $customer, CustomerDocument $document): StreamedResponse
+    public function showDocument(Customer $customer, CustomerDocument $document, ActivityLogger $activity): StreamedResponse
     {
         abort_unless($document->customer_id === $customer->id, 404);
         abort_unless(Storage::disk('private')->exists($document->path), 404);
+        $activity->record(
+            'customer.document_viewed',
+            'Dokumen '.$document->document_type.' pelanggan #'.$customer->id.' dibuka.',
+            $customer,
+            ['customer_id' => $customer->id, 'document_type' => $document->document_type, 'document_id' => $document->id],
+        );
         $mime = Storage::disk('private')->mimeType($document->path) ?: 'application/octet-stream';
         return Storage::disk('private')->response($document->path, $document->original_name, [
             'Content-Type' => $mime,
@@ -361,6 +389,33 @@ class CustomerController extends Controller
                 'replaced_count' => $saved['replaced_count'],
             ],
         );
+    }
+
+    /**
+     * Cek ulang di dalam transaksi dengan baris terkunci: dua submit
+     * bersamaan nomor sama (format apa pun) tidak sama-sama lolos.
+     */
+    private function ensureWhatsappAvailable(string $whatsapp, ?int $ignoreId = null): void
+    {
+        $normalized = Customer::normalizeWhatsapp($whatsapp);
+        $duplicate = Customer::query()
+            ->when($ignoreId !== null, fn ($q) => $q->whereKeyNot($ignoreId))
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->pluck('whatsapp')
+            ->contains(fn ($stored): bool => Customer::normalizeWhatsapp($stored) === $normalized);
+
+        if ($duplicate) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'whatsapp' => 'Nomor WhatsApp ini sudah dipakai data pelanggan lain.',
+            ]);
+        }
+    }
+
+    private function isWhatsappUniqueViolation(QueryException $exception): bool
+    {
+        return str_contains($exception->getMessage(), 'customers_whatsapp_unique')
+            || str_contains($exception->getMessage(), 'customers.whatsapp');
     }
 
     private function validated(Request $request, ?Customer $customer = null): array

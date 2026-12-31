@@ -6,6 +6,7 @@ use App\Models\Booking;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
 
 class BookingTrackingController extends Controller
@@ -17,10 +18,27 @@ class BookingTrackingController extends Controller
 
     public function lookup(Request $request): View|RedirectResponse
     {
-        $validated = $request->validate([
+        $validator = Validator::make($request->all(), [
             'reference' => ['required', 'string', 'max:50'],
             'whatsapp' => ['required', 'string', 'max:30'],
+        ], [
+            'reference.required' => 'Nomor booking wajib diisi.',
+            'reference.string' => 'Nomor booking tidak valid.',
+            'reference.max' => 'Nomor booking terlalu panjang.',
+            'whatsapp.required' => 'Nomor WhatsApp wajib diisi.',
+            'whatsapp.string' => 'Nomor WhatsApp tidak valid.',
+            'whatsapp.max' => 'Nomor WhatsApp terlalu panjang.',
         ]);
+
+        if ($validator->fails()) {
+            // Selalu kembali ke halaman Lacak (bukan halaman asal lain)
+            // dengan error terlihat dan isian tidak hilang.
+            return redirect()->route('booking.track')
+                ->withErrors($validator)
+                ->withInput($request->only('reference', 'whatsapp'));
+        }
+
+        $validated = $validator->validated();
 
         $reference = strtoupper(trim($validated['reference']));
         $whatsapp = $this->normalizePhone($validated['whatsapp']);

@@ -7,6 +7,7 @@ use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Payment;
+use App\Services\ActivityLogger;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -64,7 +65,7 @@ class ReportController extends Controller
         ]);
     }
 
-    public function export(Request $request): StreamedResponse
+    public function export(Request $request, ActivityLogger $activity): StreamedResponse
     {
         $filters = $request->validate([
             'period' => ['nullable', 'in:daily,monthly,yearly,custom'],
@@ -73,6 +74,12 @@ class ReportController extends Controller
         ]);
         [$from, $to] = $this->period($filters);
         $payments = $this->payments($from, $to)->with('booking.car')->latest('id');
+        $activity->record('report.exported', 'Laporan pembayaran diekspor ke CSV.', null, [
+            'period' => $filters['period'] ?? 'monthly',
+            'from' => $from?->toDateString(),
+            'to' => $to?->toDateString(),
+            'row_count' => (clone $payments)->count(),
+        ]);
 
         return response()->streamDownload(function () use ($payments): void {
             $stream = fopen('php://output', 'w');

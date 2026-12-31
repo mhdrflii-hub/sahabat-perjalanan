@@ -67,7 +67,13 @@ Kode saja tidak cukup; tiga hal ini wajib beres sebelum situs dibuka:
    ```
 
    Jangan jalankan `migrate:fresh`, `migrate:refresh`, `db:wipe`, `DROP DATABASE`, atau `TRUNCATE` pada database berisi data.
-6. Buat akun admin baru lewat seeder dengan `ADMIN_*` di environment, lalu hapus `ADMIN_PASSWORD` dari `.env`. Jangan menjalankan seeder harga/armada ke database berisi data tanpa meninjau dampaknya.
+6. Buat akun admin baru dengan `ADMIN_NAME`/`ADMIN_EMAIL`/`ADMIN_PASSWORD` di environment, lalu jalankan **seeder admin saja**:
+
+   ```bash
+   php artisan db:seed --class=AdminUserSeeder --force
+   ```
+
+   Perintah itu hanya membuat/memperbarui akun admin dan tidak menyentuh armada, harga, kategori, atau pengaturan. **Jangan** menjalankan `php artisan db:seed` (DatabaseSeeder) ke database berisi data: seeder armada/harga/kategori/pengaturan di dalamnya dapat menimpa editan admin. DatabaseSeeder hanya untuk instalasi baru dari database kosong yang isinya sudah ditinjau. Setelah akun admin dibuat, hapus `ADMIN_PASSWORD` dari `.env`.
 7. Jalankan `php artisan storage:link` bila tautan file publik belum ada, pastikan izin tulis `storage/` dan `bootstrap/cache/` seperti bagian di atas, lalu bersihkan/refresh cache konfigurasi dan view (`php artisan optimize:clear`).
 8. Aktifkan cron `schedule:run` setiap menit dan pastikan benar-benar berjalan.
 9. Smoke-test: beranda, armada dan filter harga, detail kendaraan, formulir booking sampai tercatat, **Lacak Booking** dengan nomor booking + WhatsApp, login admin mendarat di Ringkasan, dashboard, pembayaran, kalender armada, upload foto, dan log server.

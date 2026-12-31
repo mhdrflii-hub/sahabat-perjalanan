@@ -10,19 +10,22 @@
         <h1 class="mt-2 text-3xl font-black text-slate-950">Lihat kembali order Anda</h1>
         <p class="mt-3 text-slate-600">Masukkan nomor booking dan nomor WhatsApp yang dipakai saat booking.</p>
 
-        @if (session('track_error'))
-            <div class="mt-6 rounded-2xl bg-red-50 px-4 py-3 font-semibold text-red-700 ring-1 ring-red-200">{{ session('track_error') }}</div>
+        @if ($errors->any() || session('track_error'))
+            <div id="track-form-errors" tabindex="-1" role="alert" data-form-errors class="form-error mt-6 rounded-2xl bg-red-50 px-4 py-3 font-semibold text-red-700 ring-1 ring-red-200">
+                @if (session('track_error'))<p>{{ session('track_error') }}</p>@endif
+                @if ($errors->any())<p>Periksa kembali informasi berikut:</p><ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>@endif
+            </div>
         @endif
 
         <form method="POST" action="{{ route('booking.track.lookup') }}" class="mt-6 grid gap-4 sm:grid-cols-2">
             @csrf
             <div>
                 <label for="reference" class="font-bold text-slate-800">Nomor booking *</label>
-                <input id="reference" name="reference" value="{{ old('reference') }}" required maxlength="50" placeholder="Contoh: SP-20261231-001-AB12" class="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100">
+                <input id="reference" name="reference" value="{{ old('reference') }}" required maxlength="50" placeholder="Contoh: SP-20261231-001-AB12" @if ($errors->has('reference') || session('track_error')) aria-invalid="true" aria-describedby="reference-error" @endif class="mt-2 w-full rounded-xl border px-4 py-3 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100 {{ $errors->has('reference') || session('track_error') ? 'border-red-500' : 'border-slate-300' }}">@error('reference')<p class="field-error" id="reference-error" role="alert">{{ $message }}</p>@elseif (session('track_error'))<p class="field-error" id="reference-error" role="alert">Periksa nomor booking yang Anda masukkan.</p>@enderror
             </div>
             <div>
                 <label for="whatsapp" class="font-bold text-slate-800">Nomor WhatsApp *</label>
-                <input id="whatsapp" name="whatsapp" value="{{ old('whatsapp') }}"  type="tel" required maxlength="30" placeholder="Contoh: 08xxxxxxxxxx" class="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100">
+                <input id="whatsapp" name="whatsapp" value="{{ old('whatsapp') }}" type="tel" inputmode="tel" autocomplete="tel" required maxlength="30" placeholder="Contoh: 08xxxxxxxxxx" @if ($errors->has('whatsapp') || session('track_error')) aria-invalid="true" aria-describedby="whatsapp-error" @endif class="mt-2 w-full rounded-xl border px-4 py-3 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100 {{ $errors->has('whatsapp') || session('track_error') ? 'border-red-500' : 'border-slate-300' }}">@error('whatsapp')<p class="field-error" id="whatsapp-error" role="alert">{{ $message }}</p>@elseif (session('track_error'))<p class="field-error" id="whatsapp-error" role="alert">Periksa nomor WhatsApp yang dipakai saat booking.</p>@enderror
             </div>
             <button class="rounded-xl bg-deep-navy px-5 py-3 font-black text-white hover:bg-midnight-navy sm:col-span-2">Lacak Booking</button>
         </form>
