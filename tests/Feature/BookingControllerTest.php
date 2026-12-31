@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\Car;
+use App\Models\CarMaintenancePeriod;
+use App\Models\User;
 use App\Models\Pricing;
 use App\Services\AvailabilityService;
 use App\Services\BookingService;
@@ -503,6 +505,49 @@ class BookingControllerTest extends TestCase
             'return_date' => today()->addDays(3)->toDateString(),
         ]))->assertRedirect();
         $this->assertDatabaseCount('bookings', 2);
+    }
+
+    public function test_availability_is_half_open_in_both_directions_and_admin_can_confirm_both(): void
+    {
+        $this->travelTo(now()->startOfDay());
+        $this->seed(CarSeeder::class);
+        $car = Car::query()->where('slug', 'avanza-grand-at')->firstOrFail();
+        // Booking belakangan dibuat lebih dulu: 3-5, lalu 1-3 harus sah.
+        $later = app(BookingService::class)->create($this->bookingData($car, [
+            'pickup_date' => today()->addDays(3)->toDateString(),
+            'return_date' => today()->addDays(5)->toDateString(),
+        ]))['booking'];
+        $earlier = app(BookingService::class)->create($this->bookingData($car, [
+            'pickup_date' => today()->addDay()->toDateString(),
+            'return_date' => today()->addDays(3)->toDateString(),
+        ]))['booking'];
+        $admin = User::factory()->create(['role' => 'admin']);
+        foreach ([$earlier, $later] as $booking) {
+            $this->actingAs($admin)->put(route('admin.bookings.status', $booking), [
+                'status' => BookingStatus::Confirmed->value,
+            ])->assertRedirect(route('admin.bookings.show', $booking));
+            $this->assertDatabaseHas('bookings', ['id' => $booking->id, 'status' => BookingStatus::Confirmed->value]);
+        }
+        // Hari yang sama tetap terblokir.
+        $this->assertFalse(app(AvailabilityService::class)->isAvailable(
+            $car->id, today()->addDays(3), today()->addDays(3),
+        ));
+    }
+
+    public function test_maintenance_starting_on_return_day_does_not_block_booking(): void
+    {
+        $this->travelTo(now()->startOfDay());
+        $this->seed(CarSeeder::class);
+        $car = Car::query()->where('slug', 'avanza-grand-at')->firstOrFail();
+        CarMaintenancePeriod::query()->create([
+            'car_id' => $car->id,
+            'start_date' => today()->addDays(2)->toDateString(),
+            'end_date' => today()->addDays(4)->toDateString(),
+            'unit_count' => 1,
+        ]);
+        $this->assertTrue(app(AvailabilityService::class)->isAvailable(
+            $car->id, today(), today()->addDays(2),
+        ));
     }
 
     public function test_booking_without_emergency_contact_is_rejected(): void

@@ -13,7 +13,17 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->trustProxies(at: '*');
+        // Hanya proxy yang dinyatakan eksplisit yang dipercaya. Kosong =
+        // tidak percaya header X-Forwarded-* dari klien (aman untuk
+        // throttle). Di Railway/Hostinger isi TRUSTED_PROXIES dengan
+        // IP/CIDR proxy platform bila tersedia.
+        $trustedProxies = array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env('TRUSTED_PROXIES', '')),
+        )));
+        if ($trustedProxies !== []) {
+            $middleware->trustProxies(at: $trustedProxies);
+        }
 
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,

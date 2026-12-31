@@ -14,7 +14,7 @@
                     <td data-label="Aktivitas booking hari ini">{{ ! $car->is_active ? 'Jenis nonaktif' : ($car->current_booking_count > 0 ? 'Ada booking untuk jenis ini hari ini' : 'Tidak ada booking untuk jenis ini hari ini') }}</td>
                     <td data-label="Tindakan"><a class="text-link" href="{{ route('admin.cars.edit', $car) }}">Ubah</a>
                         @if ($car->pricing)<span> · </span><a class="text-link" href="{{ route('admin.pricing.edit', $car->pricing) }}">Harga</a>@else<span>·</span><form class="inline-form" method="post" action="{{ route('admin.pricing.store', $car) }}">@csrf<button type="submit">Tambah harga</button></form>@endif
-                        @if ($car->is_active)<form class="inline-form" method="post" action="{{ route('admin.cars.deactivate', $car) }}">@csrf @method('DELETE')<button class="text-link" type="submit">Nonaktifkan</button></form>@endif
+                        @if ($car->is_active)<form class="inline-form" method="post" action="{{ route('admin.cars.deactivate', $car) }}" onsubmit="return confirm(@js('Nonaktifkan armada ' . $car->name . '? Mobil tidak akan tampil untuk booking.'))">@csrf @method('DELETE')<button class="text-link" type="submit">Nonaktifkan</button></form>@endif
                     </td>
                 </tr>
             @empty

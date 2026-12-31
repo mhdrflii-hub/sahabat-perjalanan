@@ -90,7 +90,7 @@
                     @if ($car->features)<ul class="vehicle-features">@foreach ($car->features as $feature)<li>{{ $feature }}</li>@endforeach</ul>@endif
                     @include('vehicles.partials.pricing-options', ['pricing' => $car->pricing])
                     @if (($car->pricing?->daily_price ?? 0) <= 0 && ($car->pricing?->weekly_price ?? 0) <= 0 && ($car->pricing?->monthly_price ?? 0) > 0)
-                        <p class="data-note">Booking online kendaraan ini khusus paket bulanan. Untuk harian atau mingguan, hubungi admin.</p>
+                        <p class="data-note">Booking online kendaraan ini khusus kelipatan 30 hari. Untuk durasi lain, hubungi admin.</p>
                     @endif
                     <div class="detail-actions">
                         @if ($availableBookingServices !== [])
@@ -98,7 +98,7 @@
                         @endif
                         <a class="button button-gold" href="{{ $businessWhatsappUrl }}?text={{ rawurlencode('Halo Sahabat Perjalanan, saya ingin bertanya tentang ' . $car->name . '.') }}" target="_blank" rel="noopener">{{ $availableBookingServices !== [] ? 'Tanya via WhatsApp' : 'Hubungi Admin untuk Informasi Harga' }}</a>
                     </div>
-                    <p class="data-note detail-availability-note">Pengajuan booking menahan tanggal sementara maksimal 24 jam, tetapi kendaraan belum dikonfirmasi. Admin akan memeriksa ketersediaan dan menghubungi Anda melalui WhatsApp secara manual.</p>
+                    @if ($availableBookingServices !== [])<p class="data-note detail-availability-note">Pengajuan booking menahan tanggal sementara maksimal 24 jam, tetapi kendaraan belum dikonfirmasi. Admin akan memeriksa ketersediaan dan menghubungi Anda melalui WhatsApp secara manual.</p>@endif
                 </div>
             </div>
         </div>

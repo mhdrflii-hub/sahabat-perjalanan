@@ -1553,3 +1553,19 @@ body:has(.admin-page) .floating-whatsapp { display: none !important; }
 @media (max-width: 768px) {
     .admin-form input[type=file] { width: 100%; min-height: 46px; font-size: 16px; }
 }
+
+
+/* Kalender admin HP: matriks tanggal scroll horizontal, bukan kartu bertumpuk. */
+@media (max-width: 768px) {
+    .calendar-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .calendar-table { display: table; min-width: max-content; width: max-content; }
+    .calendar-table thead { display: table-header-group; }
+    .calendar-table tbody { display: table-row-group; }
+    .calendar-table tbody tr { display: table-row; padding: 0; border: 0; }
+    .calendar-table th, .calendar-table td { display: table-cell; min-width: 42px; padding: 8px 4px; white-space: nowrap; }
+    .calendar-table td::before { content: none !important; }
+    .calendar-table thead th:first-child, .calendar-table tbody th { position: sticky; left: 0; z-index: 2; min-width: 130px; background: #fff; box-shadow: 4px 0 8px rgba(8,23,43,.08); }
+}
+/* Nama mobil kartu beranda tetap terbaca di atas foto terang. */
+.public-site .showcase-card-heading { padding: 6px 8px; border-radius: 10px; background: linear-gradient(90deg, rgba(8,23,43,.82), rgba(8,23,43,.35)); }
+.public-site .showcase-card-heading h3 { text-shadow: 0 1px 3px #08172b, 0 2px 10px #08172b; }

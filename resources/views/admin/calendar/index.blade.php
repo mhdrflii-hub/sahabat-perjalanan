@@ -37,7 +37,7 @@
                             <th scope="row"><a class="text-link" href="{{ route('admin.cars.edit', $car) }}">{{ $car->name }}</a><small>{{ $car->unit_count }} unit</small></th>
                             @foreach ($dates as $date)
                                 @php($day = $availability[$car->id][$date->toDateString()])
-                                <td data-label="Tanggal"><span class="calendar-cell calendar-status-{{ $day['status'] }}" aria-label="{{ $car->name }}, {{ $date->format('d-m-Y') }}: {{ $day['available_units'] }} dari {{ $day['total_units'] }} unit tersedia">{{ $day['available_units'] }}/{{ $day['total_units'] }}</span></td>
+                                <td><span class="calendar-cell calendar-status-{{ $day['status'] }}" aria-label="{{ $car->name }}, {{ $date->format('d-m-Y') }}: {{ $day['available_units'] }} dari {{ $day['total_units'] }} unit tersedia">{{ $day['available_units'] }}/{{ $day['total_units'] }}</span></td>
                             @endforeach
                         </tr>
                     @empty

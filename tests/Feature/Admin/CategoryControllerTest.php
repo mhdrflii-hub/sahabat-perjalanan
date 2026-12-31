@@ -17,13 +17,13 @@ class CategoryControllerTest extends TestCase
 
     public function test_admin_can_update_a_category_without_changing_its_name(): void
     {
-        $category = Category::query()->create(['name' => 'SUV', 'slug' => 'suv']);
+        $category = Category::query()->create(['name' => 'Kategori Uji SUV', 'slug' => 'kategori-uji-suv']);
         $admin = User::factory()->create(['role' => 'admin']);
 
         $this->actingAs($admin)
             ->put(route('admin.categories.update', $category), [
-                'name' => 'SUV',
-                'slug' => 'suv',
+                'name' => 'Kategori Uji SUV',
+                'slug' => 'kategori-uji-suv',
             ])
             ->assertRedirect();
 
@@ -41,28 +41,28 @@ class CategoryControllerTest extends TestCase
         $response = $this->actingAs($admin)
             ->from(route('admin.categories.index'))
             ->post(route('admin.categories.store'), [
-                'name' => 'MPV',
-                'slug' => 'mpv',
+                'name' => 'Kategori Uji MPV',
+                'slug' => 'kategori-uji-mpv',
             ]);
-        $category = Category::query()->where('slug', 'mpv')->firstOrFail();
+        $category = Category::query()->where('slug', 'kategori-uji-mpv')->firstOrFail();
         $activity = ActivityLog::query()
             ->where('event', 'category.created')
             ->where('subject_id', $category->id)
             ->firstOrFail();
 
         $response->assertRedirect(route('admin.categories.index'));
-        $this->assertSame(['name' => 'MPV', 'slug' => 'mpv'], $activity->properties['after']);
+        $this->assertSame(['name' => 'Kategori Uji MPV', 'slug' => 'kategori-uji-mpv'], $activity->properties['after']);
     }
 
     public function test_category_update_logs_persisted_before_and_after_snapshots(): void
     {
-        $category = Category::query()->create(['name' => 'SUV', 'slug' => 'suv']);
+        $category = Category::query()->create(['name' => 'Kategori Uji SUV', 'slug' => 'kategori-uji-suv']);
         $admin = User::factory()->create(['role' => 'admin']);
 
         $response = $this->actingAs($admin)
             ->put(route('admin.categories.update', $category), [
-                'name' => 'MPV',
-                'slug' => 'mpv',
+                'name' => 'Kategori Uji MPV',
+                'slug' => 'kategori-uji-mpv',
             ]);
         $activity = ActivityLog::query()
             ->where('event', 'category.updated')
@@ -70,13 +70,13 @@ class CategoryControllerTest extends TestCase
             ->firstOrFail();
 
         $response->assertRedirect();
-        $this->assertSame(['name' => 'SUV', 'slug' => 'suv'], $activity->properties['before']);
-        $this->assertSame(['name' => 'MPV', 'slug' => 'mpv'], $activity->properties['after']);
+        $this->assertSame(['name' => 'Kategori Uji SUV', 'slug' => 'kategori-uji-suv'], $activity->properties['before']);
+        $this->assertSame(['name' => 'Kategori Uji MPV', 'slug' => 'kategori-uji-mpv'], $activity->properties['after']);
     }
 
     public function test_category_delete_records_before_snapshot_and_displays_deleted_state(): void
     {
-        $category = Category::query()->create(['name' => 'SUV', 'slug' => 'suv']);
+        $category = Category::query()->create(['name' => 'Kategori Uji SUV', 'slug' => 'kategori-uji-suv']);
         $admin = User::factory()->create(['role' => 'admin']);
 
         $response = $this->actingAs($admin)
@@ -89,7 +89,7 @@ class CategoryControllerTest extends TestCase
 
         $response->assertRedirect(route('admin.categories.index'));
         $this->assertDatabaseMissing('categories', ['id' => $category->id]);
-        $this->assertSame(['name' => 'SUV', 'slug' => 'suv'], $activity->properties['before']);
+        $this->assertSame(['name' => 'Kategori Uji SUV', 'slug' => 'kategori-uji-suv'], $activity->properties['before']);
         $this->assertSame([], $activity->properties['after']);
 
         $this->actingAs($admin)
@@ -101,7 +101,7 @@ class CategoryControllerTest extends TestCase
 
     public function test_category_update_rolls_back_when_activity_logging_fails(): void
     {
-        $category = Category::query()->create(['name' => 'SUV', 'slug' => 'suv']);
+        $category = Category::query()->create(['name' => 'Kategori Uji SUV', 'slug' => 'kategori-uji-suv']);
         $admin = User::factory()->create(['role' => 'admin']);
         $activity = Mockery::mock(ActivityLogger::class);
         $activity->shouldReceive('record')->once()->andThrow(new RuntimeException('Activity log failed.'));
@@ -109,8 +109,8 @@ class CategoryControllerTest extends TestCase
 
         $response = $this->actingAs($admin)
             ->put(route('admin.categories.update', $category), [
-                'name' => 'MPV',
-                'slug' => 'mpv',
+                'name' => 'Kategori Uji MPV',
+                'slug' => 'kategori-uji-mpv',
             ]);
 
         $response->assertServerError();
@@ -133,7 +133,7 @@ class CategoryControllerTest extends TestCase
             ->post(route('admin.categories.store'), ['name' => 'Kategori Baru'])
             ->assertSee('Slug kategori sudah digunakan.');
 
-        $this->assertDatabaseCount('categories', 1);
+        $this->assertSame(1, Category::query()->where('slug', 'kategori-baru')->count());
     }
 
     public function test_category_page_renders_every_validation_error_in_indonesian(): void

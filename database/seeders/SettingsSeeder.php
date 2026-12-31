@@ -12,8 +12,8 @@ class SettingsSeeder extends Seeder
         $settings = [
             ['whatsapp', config('business.whatsapp'), 'contact'],
             ['business_address', config('business.address'), 'contact'],
-            ['business_email', null, 'contact'],
-            ['business_hours', null, 'contact'],
+            ['business_email', config('business.email'), 'contact'],
+            ['business_hours', config('business.hours'), 'contact'],
             ['bank_name', null, 'payment'],
             ['bank_account_number', null, 'payment'],
             ['bank_account_holder', null, 'payment'],

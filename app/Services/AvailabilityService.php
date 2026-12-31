@@ -21,7 +21,13 @@ class AvailabilityService
         ?int $exceptBookingId = null,
     ): bool {
         $car = Car::query()->findOrFail($carId);
-        $availability = $this->availabilityForRange($car, $pickupDate, $returnDate, $exceptBookingId);
+        // Setengah-terbuka [ambil, kembali): hari kembali bebas untuk
+        // booking berikutnya, dari arah mana pun booking dibuat.
+        // Booking hari yang sama tetap memblokir hari itu.
+        $lastBlockedDay = $returnDate->copy()->startOfDay()->gt($pickupDate->copy()->startOfDay())
+            ? $returnDate->copy()->startOfDay()->subDay()
+            : $pickupDate->copy()->startOfDay();
+        $availability = $this->availabilityForRange($car, $pickupDate, $lastBlockedDay, $exceptBookingId);
 
         foreach ($availability as $day) {
             if ($day['available_units'] < 1) {

@@ -32,7 +32,7 @@
                     <a href="{{ route('admin.customers.show', $customer) }}">Detail</a>
                     <a href="{{ route('admin.customers.edit', $customer) }}">Edit</a>
                     <a href="{{ route('admin.customers.edit', $customer) }}#dokumen">Dokumen KTP/SIM/KK</a>
-                    <form method="POST" action="{{ route('admin.customers.destroy', $customer) }}" onsubmit="return confirm('Hapus pelanggan ini? Dokumen privatnya ikut dihapus permanen. Booking terkait tetap tersimpan tanpa tautan pelanggan.')">@csrf @method('DELETE')<button type="submit">Hapus</button></form>
+                    <form method="POST" action="{{ route('admin.customers.destroy', $customer) }}" onsubmit="return confirm(@js('Hapus pelanggan ' . $customer->name . '? Dokumen privatnya ikut dihapus permanen. Booking terkait tetap tersimpan tanpa tautan pelanggan.'))">@csrf @method('DELETE')<button type="submit">Hapus</button></form>
                 </div></td>
             </tr>
         @empty

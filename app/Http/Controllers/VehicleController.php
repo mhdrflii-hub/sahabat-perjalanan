@@ -70,13 +70,14 @@ class VehicleController extends Controller
 
         if (! empty($filters['sort'])) {
             $direction = $filters['sort'] === 'price_asc' ? 'asc' : 'desc';
-            $query->orderBy(
-                Pricing::query()
-                    ->select($priceField)
-                    ->whereColumn('pricings.car_id', 'cars.id')
-                    ->limit(1),
-                $direction,
-            );
+            $priceSubquery = Pricing::query()
+                ->select($priceField)
+                ->whereColumn('pricings.car_id', 'cars.id')
+                ->limit(1);
+            // Mobil tanpa harga harian (Alphard/Hiace) selalu di belakang,
+            // bukan dianggap termurah karena NULL.
+            $query->orderByRaw('CASE WHEN ('.$priceSubquery->toSql().') IS NULL OR ('.$priceSubquery->toSql().') <= 0 THEN 1 ELSE 0 END')
+                ->orderBy($priceSubquery, $direction);
         } else {
             $query->orderBy('id');
         }

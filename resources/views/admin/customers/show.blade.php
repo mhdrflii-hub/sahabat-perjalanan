@@ -16,7 +16,7 @@
 </dl>
 <div class="admin-row-actions admin-page-actions">
     <a href="{{ route('admin.customers.edit', $customer) }}">Edit Data Pelanggan</a>
-    <form method="POST" action="{{ route('admin.customers.destroy', $customer) }}" onsubmit="return confirm('Hapus pelanggan ini? Dokumen privatnya ikut dihapus permanen. Booking terkait tetap tersimpan tanpa tautan pelanggan.')">@csrf @method('DELETE')<button type="submit">Hapus Pelanggan</button></form>
+    <form method="POST" action="{{ route('admin.customers.destroy', $customer) }}" onsubmit="return confirm(@js('Hapus pelanggan ' . $customer->name . '? Dokumen privatnya ikut dihapus permanen. Booking terkait tetap tersimpan tanpa tautan pelanggan.'))">@csrf @method('DELETE')<button type="submit">Hapus Pelanggan</button></form>
 </div>
 @include('admin.customers._document-slots')
 <h2 class="admin-section-title">Riwayat Booking</h2>

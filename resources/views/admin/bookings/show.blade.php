@@ -48,40 +48,40 @@
             <section class="admin-detail-card admin-action-card">
                 <h2>Perbarui status booking</h2>
                 @if ($booking->status === \App\Enums\BookingStatus::PendingReview)
-                    <form method="post" action="{{ route('admin.bookings.status', $booking) }}" class="admin-filters">
+                    <form method="post" action="{{ route('admin.bookings.status', $booking) }}" class="admin-filters" onsubmit="return confirm(@js('Terima order ' . $booking->reference . ' untuk ' . $booking->customer_name . '?'))">
                         @csrf
                         @method('PUT')
                         <input type="hidden" name="status" value="confirmed">
                         <button class="button button-gold" type="submit">Terima Order</button>
                     </form>
-                    <form method="post" action="{{ route('admin.bookings.status', $booking) }}" class="admin-filters">
+                    <form method="post" action="{{ route('admin.bookings.status', $booking) }}" class="admin-filters" onsubmit="return confirm(@js('Tolak order ' . $booking->reference . ' untuk ' . $booking->customer_name . '?'))">
                         @csrf
                         @method('PUT')
                         <input type="hidden" name="status" value="rejected">
                         <input name="admin_note" value="{{ old('admin_note') }}" maxlength="1000" placeholder="Alasan penolakan (wajib)" aria-label="Alasan penolakan" required>
                         <button class="button" type="submit">Tolak</button>
                     </form>
-                    <form method="post" action="{{ route('admin.bookings.status', $booking) }}" class="admin-filters">
+                    <form method="post" action="{{ route('admin.bookings.status', $booking) }}" class="admin-filters" onsubmit="return confirm(@js('Batalkan booking ' . $booking->reference . ' untuk ' . $booking->customer_name . '?'))">
                         @csrf
                         @method('PUT')
                         <input type="hidden" name="status" value="cancelled">
                         <button class="button" type="submit">Batalkan</button>
                     </form>
                 @elseif ($booking->status === \App\Enums\BookingStatus::Confirmed)
-                    <form method="post" action="{{ route('admin.bookings.status', $booking) }}" class="admin-filters">
+                    <form method="post" action="{{ route('admin.bookings.status', $booking) }}" class="admin-filters" onsubmit="return confirm(@js('Mulai sewa ' . $booking->reference . ' untuk ' . $booking->customer_name . '?'))">
                         @csrf
                         @method('PUT')
                         <input type="hidden" name="status" value="ongoing">
                         <button class="button button-gold" type="submit">Mulai Sewa</button>
                     </form>
-                    <form method="post" action="{{ route('admin.bookings.status', $booking) }}" class="admin-filters">
+                    <form method="post" action="{{ route('admin.bookings.status', $booking) }}" class="admin-filters" onsubmit="return confirm(@js('Batalkan booking ' . $booking->reference . ' untuk ' . $booking->customer_name . '?'))">
                         @csrf
                         @method('PUT')
                         <input type="hidden" name="status" value="cancelled">
                         <button class="button" type="submit">Batalkan</button>
                     </form>
                 @elseif ($booking->status === \App\Enums\BookingStatus::Ongoing)
-                    <form method="post" action="{{ route('admin.bookings.status', $booking) }}" class="admin-filters">
+                    <form method="post" action="{{ route('admin.bookings.status', $booking) }}" class="admin-filters" onsubmit="return confirm(@js('Selesaikan sewa ' . $booking->reference . ' untuk ' . $booking->customer_name . '?'))">
                         @csrf
                         @method('PUT')
                         <input type="hidden" name="status" value="completed">
@@ -98,7 +98,7 @@
                 @if ($verifiedPayment)
                     <p class="success-message">Pembayaran sudah diterima: Rp{{ number_format($verifiedPayment->amount, 0, ',', '.') }} · {{ $verifiedPayment->status->label() }}@if ($verifiedPayment->verified_at) · {{ $verifiedPayment->verified_at->format('d/m/Y H:i') }}@endif</p>
                 @else
-                    <form method="post" action="{{ route('admin.bookings.payment-received', $booking) }}" class="admin-filters">
+                    <form method="post" action="{{ route('admin.bookings.payment-received', $booking) }}" class="admin-filters" onsubmit="return confirm(@js('Catat pembayaran diterima di tempat untuk booking ' . $booking->reference . '? Pastikan dana sudah diterima.'))">
                         @csrf
                         @method('PUT')
                         <button class="button button-gold" type="submit">Pembayaran Diterima di Tempat</button>

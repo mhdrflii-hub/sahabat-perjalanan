@@ -28,7 +28,7 @@
             </form>
             @if($slotDocument)
                 <div class="admin-row-actions">
-                    <form method="POST" action="{{ route('admin.customers.documents.destroy', [$customer, $slotDocument]) }}" onsubmit="return confirm('Hapus {{ $slotLabel }} ini?')">@csrf @method('DELETE')<button type="submit">Hapus {{ $slotType }}</button></form>
+                    <form method="POST" action="{{ route('admin.customers.documents.destroy', [$customer, $slotDocument]) }}" onsubmit="return confirm(@js('Hapus ' . $slotLabel . ' milik ' . $customer->name . '?'))">@csrf @method('DELETE')<button type="submit">Hapus {{ $slotType }}</button></form>
                 </div>
             @endif
         </section>
@@ -45,7 +45,7 @@
                     <td data-label="Jenis">{{ $document->document_type }}</td>
                     <td data-label="File"><a href="{{ route('admin.customers.documents.show', [$customer, $document]) }}" target="_blank" rel="noopener">{{ $document->original_name }}</a></td>
                     <td data-label="Diunggah">{{ $document->created_at->format('d/m/Y H:i') }}</td>
-                    <td data-label="Tindakan"><div class="admin-row-actions"><form method="POST" action="{{ route('admin.customers.documents.destroy', [$customer, $document]) }}" onsubmit="return confirm('Hapus dokumen ini?')">@csrf @method('DELETE')<button type="submit">Hapus</button></form></div></td>
+                    <td data-label="Tindakan"><div class="admin-row-actions"><form method="POST" action="{{ route('admin.customers.documents.destroy', [$customer, $document]) }}" onsubmit="return confirm(@js('Hapus dokumen ' . $document->document_type . ' milik ' . $customer->name . '?'))">@csrf @method('DELETE')<button type="submit">Hapus</button></form></div></td>
                 </tr>
             @endforeach
             </tbody>

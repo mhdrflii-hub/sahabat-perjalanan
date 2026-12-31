@@ -24,13 +24,20 @@ class CustomerController extends Controller
             ->withCount('bookings')
             ->latest()->paginate(20)->withQueryString();
         $savedWhatsapp = Customer::query()->pluck('whatsapp')->map(fn ($w) => Customer::normalizeWhatsapp($w))->all();
+        // Sosmed/kontak darurat diambil dari booking TERBARU orang itu,
+        // bukan MAX per kolom yang bisa mencampur antar-booking.
         $derivedCustomers = Booking::query()
-            ->selectRaw('customer_name, customer_whatsapp, COUNT(*) as bookings_count, MAX(created_at) as last_booking_at, MAX(customer_instagram) as customer_instagram, MAX(customer_tiktok) as customer_tiktok, MAX(emergency_contact_name) as emergency_contact_name, MAX(emergency_contact_relation) as emergency_contact_relation, MAX(emergency_contact_phone) as emergency_contact_phone')
             ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('customer_name', 'like', "%{$search}%")->orWhere('customer_whatsapp', 'like', "%{$search}%")))
-            ->groupBy('customer_name', 'customer_whatsapp')
-            ->orderByDesc('last_booking_at')->limit(100)->get()
+            ->latest()->limit(500)->get()
+            ->groupBy(fn ($b) => $b->customer_name.'|'.$b->customer_whatsapp)
+            ->map(function ($group) {
+                $latest = $group->first();
+                $latest->bookings_count = $group->count();
+                $latest->last_booking_at = $latest->created_at;
+                return $latest;
+            })
             ->reject(fn ($b) => in_array(Customer::normalizeWhatsapp($b->customer_whatsapp), $savedWhatsapp, true))
-            ->take(20);
+            ->take(20)->values();
         return view('admin.customers.index', compact('customers', 'derivedCustomers', 'search'));
     }
 
@@ -105,8 +112,10 @@ class CustomerController extends Controller
     {
         abort_unless($document->customer_id === $customer->id, 404);
         abort_unless(Storage::disk('private')->exists($document->path), 404);
+        $mime = Storage::disk('private')->mimeType($document->path) ?: 'application/octet-stream';
         return Storage::disk('private')->response($document->path, $document->original_name, [
-            'Content-Type' => $document->mime_type ?: 'application/octet-stream',
+            'Content-Type' => $mime,
+            'Cache-Control' => 'no-store, private',
             'X-Content-Type-Options' => 'nosniff',
         ]);
     }
@@ -152,7 +161,7 @@ class CustomerController extends Controller
             'document_type' => $type,
             'original_name' => $file->getClientOriginalName(),
             'path' => $path,
-            'mime_type' => $file->getClientMimeType(),
+            'mime_type' => $file->getMimeType() ?: 'application/octet-stream',
             'size' => $file->getSize(),
         ]);
         if ($replaceSlot && in_array($type, ['KTP', 'SIM', 'KK'], true)) {

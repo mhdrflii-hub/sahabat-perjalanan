@@ -138,7 +138,7 @@ if (bookingEstimateForm) {
                 if (!response.ok) {
                     const validationMessage = Object.values(result.errors || {})[0]?.[0];
                     const error = new Error(validationMessage || result.message || 'Estimasi belum dapat dihitung. Periksa kembali jadwal Anda.');
-                    error.showWhatsApp = Boolean(result.errors?.service_type);
+                    error.showWhatsApp = Boolean(result.errors?.service_type) || /hubungi admin/i.test(validationMessage || '');
 
                     if (error.showWhatsApp) {
                         updateWhatsappLink(bookingEstimateForm.dataset.carName, serviceTypeInput.value);

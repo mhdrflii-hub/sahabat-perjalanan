@@ -86,7 +86,7 @@ class BookingController extends Controller
                 && ($car->pricing->monthly_price ?? 0) > 0;
             throw ValidationException::withMessages([
                 'return_date' => $monthlyOnly
-                    ? 'Booking online kendaraan ini khusus paket bulanan (minimal 30 hari). Untuk durasi lain, hubungi admin.'
+                    ? 'Booking online kendaraan ini khusus kelipatan 30 hari. Untuk durasi lain, hubungi admin.'
                     : 'Tarif untuk layanan atau durasi ini belum tersedia. Silakan hubungi admin.',
             ]);
         }

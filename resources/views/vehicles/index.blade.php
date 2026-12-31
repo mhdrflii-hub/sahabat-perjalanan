@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Rental Mobil Depok')
+@section('title', 'Armada')
 @section('description', 'Lihat pilihan armada dan tarif rental mobil Sahabat Perjalanan di Depok.')
 
 @section('content')

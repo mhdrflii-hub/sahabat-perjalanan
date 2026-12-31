@@ -14,7 +14,7 @@
                     <tr>
                         <td data-label="Pertanyaan">{{ $faq->question }}</td><td data-label="Urutan">{{ $faq->sort_order }}</td><td data-label="Status">{{ $faq->is_active ? 'Aktif' : 'Nonaktif' }}</td>
                         <td data-label="Tindakan"><a class="text-link" href="{{ route('admin.faqs.edit', $faq) }}">Ubah</a>
-                            <form class="inline-form" method="post" action="{{ route('admin.faqs.destroy', $faq) }}">@csrf @method('DELETE')<button class="text-link" type="submit">Hapus</button></form>
+                            <form class="inline-form" method="post" action="{{ route('admin.faqs.destroy', $faq) }}" onsubmit="return confirm(@js('Hapus FAQ "' . $faq->question . '"? Tindakan ini tidak dapat dibatalkan.'))">@csrf @method('DELETE')<button class="text-link" type="submit">Hapus</button></form>
                         </td>
                     </tr>
                 @empty

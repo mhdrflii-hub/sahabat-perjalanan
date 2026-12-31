@@ -55,7 +55,7 @@
                                     </form>
                                 </details>
                                 @if ($driver->bookings_count === 0)
-                                    <form method="post" action="{{ route('admin.drivers.destroy', $driver) }}" class="inline-form">@csrf @method('DELETE')<button class="text-link" type="submit">Hapus</button></form>
+                                    <form method="post" action="{{ route('admin.drivers.destroy', $driver) }}" class="inline-form" onsubmit="return confirm(@js('Hapus driver ' . $driver->name . '? Tindakan ini tidak dapat dibatalkan.'))">@csrf @method('DELETE')<button class="text-link" type="submit">Hapus</button></form>
                                 @else
                                     <span class="data-note">Data berisi riwayat</span>
                                 @endif
