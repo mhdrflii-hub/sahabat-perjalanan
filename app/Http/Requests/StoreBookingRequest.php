@@ -13,16 +13,31 @@ class StoreBookingRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $whatsapp = (string) $this->input('customer_whatsapp', '');
+        // Input array dibiarkan apa adanya supaya gagal aturan string
+        // dengan pesan validasi, bukan 500 karena cast/normalisasi.
+        $whatsappInput = $this->input('customer_whatsapp', '');
+        $whatsapp = is_string($whatsappInput) ? $whatsappInput : '';
 
-        $this->merge([
-            'customer_instagram' => Customer::normalizeSocialUsername($this->input('customer_instagram')),
-            'customer_tiktok' => Customer::normalizeSocialUsername($this->input('customer_tiktok')),
-            'emergency_contact_phone' => $this->filled('emergency_contact_phone')
-                ? Customer::normalizeWhatsapp($this->input('emergency_contact_phone')) : null,
-        ]);
+        $merge = [];
+        if (is_string($this->input('customer_instagram')) || $this->input('customer_instagram') === null) {
+            $merge['customer_instagram'] = Customer::normalizeSocialUsername($this->input('customer_instagram'), 'instagram');
+        }
+        if (is_string($this->input('customer_tiktok')) || $this->input('customer_tiktok') === null) {
+            $merge['customer_tiktok'] = Customer::normalizeSocialUsername($this->input('customer_tiktok'), 'tiktok');
+        }
+        if (is_string($this->input('emergency_contact_phone'))) {
+            $merge['emergency_contact_phone'] = $this->filled('emergency_contact_phone')
+                && preg_match('/^\+?[0-9\s().-]+$/', trim($this->input('emergency_contact_phone'))) === 1
+                ? Customer::normalizeWhatsapp($this->input('emergency_contact_phone'))
+                : ($this->filled('emergency_contact_phone') ? $this->input('emergency_contact_phone') : null);
+        } elseif ($this->input('emergency_contact_phone') === null) {
+            $merge['emergency_contact_phone'] = null;
+        }
+        $this->merge($merge);
 
-        if (preg_match('/^\+?[0-9\s()-]+$/', $whatsapp) !== 1) {
+        // Titik diterima sebagai pemisah, sama seperti kontak darurat,
+        // data pelanggan admin, dan pengaturan WhatsApp bisnis.
+        if (! is_string($whatsappInput) || preg_match('/^\+?[0-9\s().-]+$/', $whatsapp) !== 1) {
             return;
         }
 

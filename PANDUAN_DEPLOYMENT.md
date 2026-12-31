@@ -26,12 +26,40 @@ Nilai rahasia tidak pernah ditulis di dokumen ini, `.env.example`, Git, atau cha
 - Backup database dan file (`storage/app/public`, `storage/app/private`) dari sumber data yang akan dipindahkan, dan restore sudah diuji ke tempat terisolasi sebelum data produksi disentuh. Bila mulai dari database kosong, seeder armada/harga harus ditinjau isinya terhadap data client yang berlaku sebelum dijalankan.
 - Scheduler/cron Hostinger dapat menjalankan `php artisan schedule:run` setiap menit agar hold booking kedaluwarsa diproses sesuai jadwal.
 
+## Dependency, build, dan izin folder
+
+Kode saja tidak cukup; tiga hal ini wajib beres sebelum situs dibuka:
+
+1. **Dependency PHP** — jalankan di server (SSH/terminal Hostinger) dari folder aplikasi:
+
+   ```bash
+   composer install --no-dev --optimize-autoloader
+   ```
+
+   Gunakan `composer install` (mengikuti `composer.lock`), **bukan** `composer update`. Bila paket Hostinger tidak menyediakan Composer/SSH, jalankan perintah yang sama di lokal dengan versi PHP yang sama dengan server, lalu unggah folder `vendor/` hasilnya bersama kode. Tanpa `vendor/` yang sesuai, aplikasi error 500.
+2. **Aset frontend** — di lokal jalankan:
+
+   ```bash
+   npm ci
+   npm run build
+   ```
+
+   Unggah hasil build di `public/build/` bersama kode. `node_modules/` tidak perlu diunggah dan Node tidak perlu ada di server produksi.
+3. **Izin tulis** — user web server harus bisa menulis folder `storage/` (termasuk `storage/app/private`, `storage/framework/*`, `storage/logs`) dan `bootstrap/cache/`. Di server Linux:
+
+   ```bash
+   find storage bootstrap/cache -type d -exec chmod 775 {} +
+   find storage bootstrap/cache -type f -exec chmod 664 {} +
+   ```
+
+   Sesuaikan kepemilikan (owner/group) dengan user PHP/web server Hostinger bila panel memintanya. Jangan memakai `chmod 777`. Gejala izin salah: error 500 saat login/session, upload foto/dokumen gagal, atau log tidak tertulis.
+
 ## Urutan rilis aman
 
 1. Tinjau diff; pastikan tidak ada `.env`, backup, credential, atau perubahan data tak disengaja ikut terunggah.
-2. Jalankan test, Pint, `composer audit`, dan `npm run build` di lokal. Test bersifat mandiri (tanpa `.env` dan tanpa hasil build) — lihat bagian Pemeriksaan lokal di `README.md`.
-3. Unggah kode dan hasil build ke Hostinger; jangan mengunggah `.env` lokal.
-4. Buat `.env` di server dari `.env.example`: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` domain HTTPS final, `APP_LOCALE=id`, koneksi database Hostinger yang baru, lalu `php artisan key:generate` sekali untuk `APP_KEY` baru (bukan dari hosting lama).
+2. Jalankan test, Pint, `composer audit`, `composer install --no-dev --optimize-autoloader` (atau siapkan `vendor/` dari lokal), dan `npm ci` lalu `npm run build` di lokal. Test bersifat mandiri (tanpa `.env` dan tanpa hasil build) — lihat bagian Pemeriksaan lokal di `README.md`.
+3. Unggah kode, `vendor/` (bila Composer tidak dijalankan di server), dan hasil `npm run build` di `public/build/` ke Hostinger; jangan mengunggah `.env` lokal, `node_modules/`, atau backup.
+4. Buat `.env` di server dari `.env.example`: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` domain HTTPS final, `APP_LOCALE=id`, `SESSION_SECURE_COOKIE=true` (wajib setelah HTTPS aktif, supaya cookie session hanya dikirim lewat HTTPS; jangan aktifkan di lokal HTTP karena login akan gagal), koneksi database Hostinger yang baru, lalu `php artisan key:generate` sekali untuk `APP_KEY` baru (bukan dari hosting lama).
 5. Jalankan hanya migration forward setelah koneksi database dan backup terverifikasi:
 
    ```bash
@@ -40,7 +68,7 @@ Nilai rahasia tidak pernah ditulis di dokumen ini, `.env.example`, Git, atau cha
 
    Jangan jalankan `migrate:fresh`, `migrate:refresh`, `db:wipe`, `DROP DATABASE`, atau `TRUNCATE` pada database berisi data.
 6. Buat akun admin baru lewat seeder dengan `ADMIN_*` di environment, lalu hapus `ADMIN_PASSWORD` dari `.env`. Jangan menjalankan seeder harga/armada ke database berisi data tanpa meninjau dampaknya.
-7. Jalankan `php artisan storage:link` bila tautan file publik belum ada, lalu bersihkan/refresh cache konfigurasi dan view (`php artisan optimize:clear`).
+7. Jalankan `php artisan storage:link` bila tautan file publik belum ada, pastikan izin tulis `storage/` dan `bootstrap/cache/` seperti bagian di atas, lalu bersihkan/refresh cache konfigurasi dan view (`php artisan optimize:clear`).
 8. Aktifkan cron `schedule:run` setiap menit dan pastikan benar-benar berjalan.
 9. Smoke-test: beranda, armada dan filter harga, detail kendaraan, formulir booking sampai tercatat, **Lacak Booking** dengan nomor booking + WhatsApp, login admin mendarat di Ringkasan, dashboard, pembayaran, kalender armada, upload foto, dan log server.
 10. Aktifkan Web Push dari dashboard admin (perangkat mendaftar ulang karena `APP_KEY`/VAPID baru) dan kirim notifikasi uji sebelum menyatakan Push aktif.

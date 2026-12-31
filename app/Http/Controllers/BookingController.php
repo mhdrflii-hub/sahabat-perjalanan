@@ -17,18 +17,53 @@ use Illuminate\Validation\ValidationException;
 
 class BookingController extends Controller
 {
+    /** Isian form yang diselamatkan saat mobil tujuan dinonaktifkan. */
+    private const DRAFT_SESSION_KEY = 'booking_draft_input';
+
+    private const DRAFT_TTL_MINUTES = 120;
+
+    /** @var list<string> */
+    private const DRAFT_FIELDS = [
+        'service_type', 'pickup_date', 'return_date', 'pickup_location',
+        'return_location', 'customer_name', 'customer_whatsapp',
+        'customer_email', 'customer_instagram', 'customer_tiktok',
+        'emergency_contact_name', 'emergency_contact_relation',
+        'emergency_contact_phone', 'customer_notes', 'requirements_confirmed',
+    ];
+
     public function create(Request $request, Car $car, PricingService $pricing): View|RedirectResponse
     {
         if (! $car->is_active) {
+            // Form yang baru gagal validasi mendarat di sini dengan old
+            // input; selamatkan ke draft session sebelum flash-nya habis,
+            // supaya isian tetap terbawa ke form mobil lain.
+            $this->rememberDraft($request, $request->session()->getOldInput());
+            $message = $this->draftInput($request) !== null
+                ? 'Kendaraan '.$car->name.' saat ini tidak tersedia untuk dipesan. Isian Anda kami simpan sementara — silakan pilih kendaraan lain, lalu periksa kembali data sebelum mengirim.'
+                : 'Kendaraan '.$car->name.' saat ini tidak tersedia untuk dipesan. Silakan pilih kendaraan lain atau hubungi admin.';
+
             return redirect()->route('vehicles.index')
-                ->with('booking_error', 'Kendaraan '.$car->name.' saat ini tidak tersedia untuk dipesan. Silakan pilih kendaraan lain atau hubungi admin.');
+                ->with('booking_error', $message);
         }
         $car->load('pricing');
 
         $availableBookingServices = $pricing->availableServiceTypes($car->pricing);
 
         if ($availableBookingServices === []) {
+            $this->rememberDraft($request, $request->session()->getOldInput());
+
             return redirect()->route('vehicles.show', $car);
+        }
+
+        // Isi form mobil lain dengan draft tersimpan (flash input biasa
+        // hanya hidup satu request, jadi hilang begitu pelanggan membuka
+        // daftar armada lalu memilih mobil lain). Old input dari error
+        // validasi terakhir tidak ditimpa.
+        if ($request->session()->getOldInput() === []) {
+            $draft = $this->draftInput($request);
+            if ($draft !== null) {
+                $request->session()->flashInput($draft);
+            }
         }
 
         // Kunci idempotensi per mobil di session: dua tab form yang sama
@@ -142,6 +177,7 @@ class BookingController extends Controller
                 if (! empty($previous['tracking_token'])) {
                     $request->session()->put('booking_tracking_tokens.'.$previous['reference'], $previous['tracking_token']);
                 }
+                $request->session()->forget(self::DRAFT_SESSION_KEY);
 
                 return redirect()
                     ->route('bookings.created', $previous['reference'])
@@ -164,6 +200,8 @@ class BookingController extends Controller
             // dengan penjelasan; isian lama tetap terbawa ke form mobil lain.
             $carStillActive = Car::query()->whereKey($data['car_id'])->where('is_active', true)->exists();
             if (! $carStillActive) {
+                $this->rememberDraft($request, $request->except(['_token', 'idempotency_key', 'car_id']));
+
                 return redirect()->route('vehicles.index')
                     ->withInput($request->except(['_token', 'idempotency_key']))
                     ->with('booking_error', 'Kendaraan yang dipilih baru saja tidak tersedia untuk dipesan. Isian Anda kami simpan sementara — silakan pilih kendaraan lain, lalu periksa kembali data sebelum mengirim.');
@@ -171,6 +209,8 @@ class BookingController extends Controller
             throw $exception;
         }
         $booking = $result['booking'];
+        // Booking tercatat: draft isian tidak diperlukan lagi.
+        $request->session()->forget(self::DRAFT_SESSION_KEY);
 
         if (is_string($idempotencyKey) && $idempotencyKey !== '') {
             $request->session()->put('booking_idempotency_results.'.$idempotencyKey, [
@@ -199,8 +239,9 @@ class BookingController extends Controller
     {
         $booking = Booking::query()->with(['car', 'payments'])->where('reference', $reference)->first();
 
-        $token = (string) ($request->query('token')
-            ?? $request->session()->get('booking_tracking_tokens.'.$reference, ''));
+        $queryToken = $request->query('token');
+        $sessionToken = $request->session()->get('booking_tracking_tokens.'.$reference, '');
+        $token = is_string($queryToken) ? $queryToken : (is_string($sessionToken) ? $sessionToken : '');
 
         if ($booking === null || $token === '' || ! $booking->hasValidTrackingToken($token)) {
             return redirect()->route('booking.track')
@@ -208,5 +249,53 @@ class BookingController extends Controller
         }
 
         return view('bookings.created', compact('booking'));
+    }
+
+    /**
+     * Simpan isian form (hanya field booking bernilai skalar) di session
+     * agar bisa mengisi form mobil lain. Draft kedaluwarsa sendiri dan
+     * dihapus begitu booking berhasil tercatat.
+     *
+     * @param  array<string, mixed>  $input
+     */
+    private function rememberDraft(Request $request, array $input): void
+    {
+        $draft = [];
+        foreach (self::DRAFT_FIELDS as $field) {
+            $value = $input[$field] ?? null;
+            if (is_scalar($value) && $value !== '') {
+                $draft[$field] = $value;
+            }
+        }
+        if ($draft === []) {
+            return;
+        }
+
+        $request->session()->put(self::DRAFT_SESSION_KEY, [
+            'input' => $draft,
+            'saved_at' => now()->timestamp,
+        ]);
+    }
+
+    /** @return array<string, mixed>|null */
+    private function draftInput(Request $request): ?array
+    {
+        $stored = $request->session()->get(self::DRAFT_SESSION_KEY);
+        if (! is_array($stored) || ! is_array($stored['input'] ?? null)) {
+            return null;
+        }
+        $savedAt = $stored['saved_at'] ?? null;
+        if (! is_int($savedAt) || $savedAt < now()->subMinutes(self::DRAFT_TTL_MINUTES)->timestamp) {
+            $request->session()->forget(self::DRAFT_SESSION_KEY);
+
+            return null;
+        }
+
+        $draft = array_filter(
+            array_intersect_key($stored['input'], array_flip(self::DRAFT_FIELDS)),
+            fn ($value): bool => is_scalar($value),
+        );
+
+        return $draft === [] ? null : $draft;
     }
 }

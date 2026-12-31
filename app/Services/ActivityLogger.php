@@ -23,7 +23,7 @@ class ActivityLogger
             'subject_type' => $subject?->getMorphClass(),
             'subject_id' => $subject?->getKey(),
             'description' => $description,
-            'properties' => $this->redact($properties),
+            'properties' => $this->redact($properties, $event),
             'ip_address' => request()->ip(),
         ]);
     }
@@ -35,14 +35,18 @@ class ActivityLogger
      * @param  array<string, mixed>  $properties
      * @return array<string, mixed>
      */
-    private function redact(array $properties): array
+    private function redact(array $properties, string $event = ''): array
     {
         foreach ($properties as $key => $value) {
             if (is_array($value)) {
-                $properties[$key] = $this->redact($value);
+                $properties[$key] = $this->redact($value, $event);
             } elseif (is_string($key)
-                && preg_match('/bank|password|token|secret|license_number|whatsapp|admin_notes|phone|email|ktp|sim_|nik|address|proof/i', $key) === 1
-                && $value !== null && $value !== '') {
+                && preg_match('/bank|password|token|secret|license_number|whatsapp|admin_notes|phone|email|ktp|sim_|nik|address|proof|instagram|tiktok|emergency_contact|customer_name|original_name/i', $key) === 1
+                && $value !== null && $value !== ''
+                // Kontak bisnis yang memang publik di website boleh
+                // tercatat apa adanya pada log perubahan pengaturan.
+                && ! ($event === 'settings.updated'
+                    && in_array($key, ['whatsapp', 'business_address', 'business_email'], true))) {
                 $properties[$key] = '[disembunyikan]';
             }
         }

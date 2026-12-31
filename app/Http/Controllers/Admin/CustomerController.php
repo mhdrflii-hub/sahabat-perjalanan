@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Customer;
 use App\Models\CustomerDocument;
+use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -17,9 +18,17 @@ use Throwable;
 
 class CustomerController extends Controller
 {
+    /** @var list<string> */
+    private const AUDIT_FIELDS = [
+        'name', 'whatsapp', 'email', 'address', 'admin_notes', 'instagram',
+        'tiktok', 'emergency_contact_name', 'emergency_contact_relation',
+        'emergency_contact_phone',
+    ];
+
     public function index(Request $request): View
     {
-        $search = trim((string) $request->query('q', ''));
+        $searchInput = $request->query('q', '');
+        $search = is_string($searchInput) ? trim($searchInput) : '';
         $searchDigits = preg_replace('/\D+/', '', $search);
         $searchNormalized = $searchDigits !== '' ? Customer::normalizeWhatsapp($searchDigits) : '';
         $searchLocal = str_starts_with($searchNormalized, '62') ? '0'.substr($searchNormalized, 2) : $searchNormalized;
@@ -69,8 +78,9 @@ class CustomerController extends Controller
     {
         // Data pribadi tidak dibawa lewat URL: link hanya membawa booking_id,
         // server mengambil data penyewa dari booking itu.
-        $booking = $request->filled('booking_id')
-            ? Booking::query()->find($request->integer('booking_id'))
+        $bookingId = $request->query('booking_id');
+        $booking = is_string($bookingId) && ctype_digit($bookingId)
+            ? Booking::query()->find((int) $bookingId)
             : null;
 
         return view('admin.customers.create', ['customer' => new Customer([
@@ -85,7 +95,7 @@ class CustomerController extends Controller
         ])]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, ActivityLogger $activity): RedirectResponse
     {
         $validated = $this->validated($request);
         $documentFiles = $this->validatedDocumentFiles($request);
@@ -93,12 +103,21 @@ class CustomerController extends Controller
         $replacedPaths = [];
 
         try {
-            $customer = DB::transaction(function () use ($validated, $documentFiles, &$storedPaths, &$replacedPaths): Customer {
+            $customer = DB::transaction(function () use ($validated, $documentFiles, $activity, &$storedPaths, &$replacedPaths): Customer {
                 $customer = Customer::create($validated);
+                $savedDocuments = [];
                 foreach ($documentFiles as $type => $file) {
-                    $this->saveDocumentSlot($customer, $type, $file, true, $storedPaths, $replacedPaths);
+                    $savedDocuments[] = $this->saveDocumentSlot($customer, $type, $file, true, $storedPaths, $replacedPaths);
                 }
                 $this->linkBookings($customer);
+                $activity->record('customer.created', 'Data pelanggan #'.$customer->id.' ditambahkan.', $customer, [
+                    'before' => [],
+                    'after' => $this->auditSnapshot($customer->only(self::AUDIT_FIELDS)),
+                    'document_types' => array_keys($documentFiles),
+                ]);
+                foreach ($savedDocuments as $saved) {
+                    $this->recordDocumentActivity($activity, $customer, $saved);
+                }
 
                 return $customer;
             });
@@ -128,12 +147,13 @@ class CustomerController extends Controller
         return view('admin.customers.edit', compact('customer'));
     }
 
-    public function update(Request $request, Customer $customer): RedirectResponse
+    public function update(Request $request, Customer $customer, ActivityLogger $activity): RedirectResponse
     {
         $validated = $this->validated($request, $customer);
 
-        DB::transaction(function () use ($customer, $validated): void {
+        DB::transaction(function () use ($customer, $validated, $activity): void {
             $locked = Customer::query()->whereKey($customer->id)->lockForUpdate()->firstOrFail();
+            $before = $locked->only(self::AUDIT_FIELDS);
             $locked->update($validated);
             // Ganti nomor WhatsApp: booking lama yang nomornya tidak cocok
             // lagi dilepas tautannya supaya riwayat tidak campur antar orang.
@@ -147,13 +167,23 @@ class CustomerController extends Controller
                 Booking::query()->whereIn('id', $mismatchedIds)->update(['customer_id' => null]);
             }
             $this->linkBookings($locked);
+            $after = $locked->fresh()->only(self::AUDIT_FIELDS);
+            $changedFields = array_values(array_filter(
+                self::AUDIT_FIELDS,
+                fn (string $field): bool => ($before[$field] ?? null) !== ($after[$field] ?? null),
+            ));
+            $activity->record('customer.updated', 'Data pelanggan #'.$locked->id.' diperbarui.', $locked, [
+                'before' => $this->auditSnapshot($before),
+                'after' => $this->auditSnapshot($after),
+                'changed_fields' => $changedFields,
+            ]);
             $customer->refresh();
         });
 
         return redirect()->route('admin.customers.show', $customer)->with('status', 'Data pelanggan berhasil diperbarui.');
     }
 
-    public function storeDocument(Request $request, Customer $customer): RedirectResponse
+    public function storeDocument(Request $request, Customer $customer, ActivityLogger $activity): RedirectResponse
     {
         // Slot terpisah KTP/SIM/KK mengirim satu file di field "document";
         // field lama "documents[]" tetap diterima agar form lama tidak rusak.
@@ -172,10 +202,11 @@ class CustomerController extends Controller
         $storedPaths = [];
         $replacedPaths = [];
         try {
-            DB::transaction(function () use ($customer, $validated, $files, $request, &$storedPaths, &$replacedPaths): void {
+            DB::transaction(function () use ($customer, $validated, $files, $request, $activity, &$storedPaths, &$replacedPaths): void {
                 $locked = Customer::query()->whereKey($customer->id)->lockForUpdate()->firstOrFail();
                 foreach ($files as $file) {
-                    $this->saveDocumentSlot($locked, $validated['document_type'], $file, $request->hasFile('document'), $storedPaths, $replacedPaths);
+                    $saved = $this->saveDocumentSlot($locked, $validated['document_type'], $file, $request->hasFile('document'), $storedPaths, $replacedPaths);
+                    $this->recordDocumentActivity($activity, $locked, $saved);
                 }
             });
         } catch (Throwable $exception) {
@@ -199,14 +230,28 @@ class CustomerController extends Controller
         ]);
     }
 
-    public function destroyDocument(Customer $customer, CustomerDocument $document): RedirectResponse
+    public function destroyDocument(Customer $customer, CustomerDocument $document, ActivityLogger $activity): RedirectResponse
     {
         abort_unless($document->customer_id === $customer->id, 404);
-        $path = DB::transaction(function () use ($customer, $document): string {
+        $path = DB::transaction(function () use ($customer, $document, $activity): string {
             $locked = CustomerDocument::query()->whereKey($document->id)
                 ->where('customer_id', $customer->id)->lockForUpdate()->firstOrFail();
             $path = $locked->path;
+            $documentType = $locked->document_type;
+            $documentId = $locked->id;
             $locked->delete();
+            $activity->record(
+                'customer.document_deleted',
+                'Dokumen '.$documentType.' pelanggan #'.$customer->id.' dihapus.',
+                $customer,
+                [
+                    'before' => ['document_type' => $documentType, 'document_id' => $documentId],
+                    'after' => [],
+                    'customer_id' => $customer->id,
+                    'document_type' => $documentType,
+                    'document_id' => $documentId,
+                ],
+            );
 
             return $path;
         });
@@ -247,21 +292,23 @@ class CustomerController extends Controller
      *
      * @param  list<string>  $storedPaths
      * @param  list<string>  $replacedPaths
+     * @return array{document: CustomerDocument, replaced_count: int}
      */
-    private function saveDocumentSlot(Customer $customer, string $type, $file, bool $replaceSlot = true, array &$storedPaths = [], array &$replacedPaths = []): void
+    private function saveDocumentSlot(Customer $customer, string $type, $file, bool $replaceSlot = true, array &$storedPaths = [], array &$replacedPaths = []): array
     {
         $path = $file->store("customer-documents/{$customer->id}", 'private');
         if (! is_string($path) || $path === '') {
             throw new \RuntimeException('Dokumen pelanggan gagal disimpan.');
         }
         $storedPaths[] = $path;
-        $customer->documents()->create([
+        $document = $customer->documents()->create([
             'document_type' => $type,
             'original_name' => $file->getClientOriginalName(),
             'path' => $path,
             'mime_type' => $file->getMimeType() ?: 'application/octet-stream',
             'size' => $file->getSize(),
         ]);
+        $replacedCount = 0;
         if ($replaceSlot && in_array($type, ['KTP', 'SIM', 'KK'], true)) {
             $replaced = $customer->documents()
                 ->where('document_type', $type)
@@ -269,19 +316,76 @@ class CustomerController extends Controller
             foreach ($replaced as $old) {
                 $replacedPaths[] = $old->path;
                 $old->delete();
+                $replacedCount++;
             }
         }
+
+        return ['document' => $document, 'replaced_count' => $replacedCount];
+    }
+
+    /**
+     * Snapshot audit pelanggan: hanya menandai field terisi/kosong.
+     * Nilai PII mentah (nama, WhatsApp, email, alamat, sosmed, kontak
+     * darurat, catatan admin) tidak pernah masuk activity log.
+     *
+     * @param  array<string, mixed>  $values
+     * @return array<string, ?string>
+     */
+    private function auditSnapshot(array $values): array
+    {
+        $snapshot = [];
+        foreach (self::AUDIT_FIELDS as $field) {
+            $value = $values[$field] ?? null;
+            $snapshot[$field] = $value === null || $value === '' ? null : '[disembunyikan]';
+        }
+
+        return $snapshot;
+    }
+
+    /** @param array{document: CustomerDocument, replaced_count: int} $saved */
+    private function recordDocumentActivity(ActivityLogger $activity, Customer $customer, array $saved): void
+    {
+        $document = $saved['document'];
+        $replaced = $saved['replaced_count'] > 0;
+        // Nama file asli dan path privat sengaja tidak dicatat.
+        $activity->record(
+            $replaced ? 'customer.document_replaced' : 'customer.document_uploaded',
+            'Dokumen '.$document->document_type.' pelanggan #'.$customer->id.($replaced ? ' diganti.' : ' diunggah.'),
+            $customer,
+            [
+                'before' => $replaced ? ['document_type' => $document->document_type] : [],
+                'after' => ['document_type' => $document->document_type, 'document_id' => $document->id],
+                'customer_id' => $customer->id,
+                'document_type' => $document->document_type,
+                'document_id' => $document->id,
+                'replaced_count' => $saved['replaced_count'],
+            ],
+        );
     }
 
     private function validated(Request $request, ?Customer $customer = null): array
     {
-        $request->merge([
-            'whatsapp' => Customer::normalizeWhatsapp($request->input('whatsapp')),
-            'instagram' => Customer::normalizeSocialUsername($request->input('instagram')),
-            'tiktok' => Customer::normalizeSocialUsername($request->input('tiktok')),
-            'emergency_contact_phone' => $request->filled('emergency_contact_phone')
-                ? Customer::normalizeWhatsapp($request->input('emergency_contact_phone')) : null,
-        ]);
+        // Input array dibiarkan gagal aturan string, bukan 500.
+        $merge = [];
+        if (is_string($request->input('whatsapp'))
+            && preg_match('/^\+?[0-9\s().-]+$/', trim($request->input('whatsapp'))) === 1) {
+            $merge['whatsapp'] = Customer::normalizeWhatsapp($request->input('whatsapp'));
+        }
+        if (is_string($request->input('instagram')) || $request->input('instagram') === null) {
+            $merge['instagram'] = Customer::normalizeSocialUsername($request->input('instagram'), 'instagram');
+        }
+        if (is_string($request->input('tiktok')) || $request->input('tiktok') === null) {
+            $merge['tiktok'] = Customer::normalizeSocialUsername($request->input('tiktok'), 'tiktok');
+        }
+        if (is_string($request->input('emergency_contact_phone'))) {
+            $merge['emergency_contact_phone'] = $request->filled('emergency_contact_phone')
+                && preg_match('/^\+?[0-9\s().-]+$/', trim($request->input('emergency_contact_phone'))) === 1
+                ? Customer::normalizeWhatsapp($request->input('emergency_contact_phone'))
+                : ($request->filled('emergency_contact_phone') ? $request->input('emergency_contact_phone') : null);
+        } elseif ($request->input('emergency_contact_phone') === null) {
+            $merge['emergency_contact_phone'] = null;
+        }
+        $request->merge($merge);
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'whatsapp' => ['required', 'string', 'max:15', 'regex:/^628\d{8,11}$/', Rule::unique('customers', 'whatsapp')->ignore($customer?->id)],
@@ -320,15 +424,26 @@ class CustomerController extends Controller
         Booking::query()->whereIn('customer_whatsapp', $customer->whatsappVariants())
             ->whereNull('customer_id')->update(['customer_id' => $customer->id]);
     }
-    public function destroy(Customer $customer): RedirectResponse
+    public function destroy(Customer $customer, ActivityLogger $activity): RedirectResponse
     {
-        $documentPaths = DB::transaction(function () use ($customer): array {
+        $documentPaths = DB::transaction(function () use ($customer, $activity): array {
             $locked = Customer::query()->whereKey($customer->id)->lockForUpdate()->firstOrFail();
-            $documentPaths = $locked->documents()->pluck('path')->all();
+            $before = $this->auditSnapshot($locked->only(self::AUDIT_FIELDS));
+            $documents = $locked->documents()->get(['id', 'document_type', 'path']);
+            $documentPaths = $documents->pluck('path')->all();
+            $linkedBookingCount = Booking::query()->where('customer_id', $locked->id)->count();
+            $customerId = $locked->id;
 
             Booking::query()->where('customer_id', $locked->id)->update(['customer_id' => null]);
             $locked->documents()->delete();
             $locked->delete();
+            $activity->record('customer.deleted', 'Data pelanggan #'.$customerId.' dihapus.', $locked, [
+                'before' => $before,
+                'after' => [],
+                'document_types' => $documents->pluck('document_type')->unique()->values()->all(),
+                'document_count' => $documents->count(),
+                'unlinked_booking_count' => $linkedBookingCount,
+            ]);
 
             return $documentPaths;
         });

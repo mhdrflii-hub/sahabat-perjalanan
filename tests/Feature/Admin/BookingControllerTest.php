@@ -257,7 +257,7 @@ class BookingControllerTest extends TestCase
             ->get(route('admin.bookings.show', $booking))
             ->assertOk()
             ->assertSee('Perbarui status booking')
-            ->assertSee('Snapshot harga saat booking')
+            ->assertSee('Rincian tarif saat booking')
             ->assertSee('Riwayat pembayaran')
             ->assertDontSee('Penugasan Driver');
     }

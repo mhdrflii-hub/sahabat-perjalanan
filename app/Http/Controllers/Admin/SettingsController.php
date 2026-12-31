@@ -40,7 +40,8 @@ class SettingsController extends Controller
         }
         // Format 8xxx/08xxx/+62xxx diterima lalu disimpan ternormalisasi
         // 628xxx; selain itu ditolak supaya tombol wa.me tidak rusak.
-        if (is_string($request->input('whatsapp')) && trim($request->input('whatsapp')) !== '') {
+        if (is_string($request->input('whatsapp')) && trim($request->input('whatsapp')) !== ''
+            && preg_match('/^\+?[0-9\s().-]+$/', trim($request->input('whatsapp'))) === 1) {
             $request->merge([
                 'whatsapp' => Customer::normalizeWhatsapp($request->input('whatsapp')),
             ]);

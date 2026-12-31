@@ -19,8 +19,11 @@ class Customer extends Model
         return $this->hasMany(Booking::class)->latest();
     }
 
-    public static function normalizeWhatsapp(?string $phone): string
+    public static function normalizeWhatsapp(mixed $phone): string
     {
+        if (! is_string($phone) && ! is_numeric($phone)) {
+            return '';
+        }
         $digits = preg_replace('/\D+/', '', (string) $phone);
         if (str_starts_with($digits, '0')) {
             return '62'.substr($digits, 1);
@@ -31,16 +34,60 @@ class Customer extends Model
         return $digits;
     }
 
-    public static function normalizeSocialUsername(?string $username): ?string
+    /**
+     * Terima username polos/@username atau tautan PROFIL platform yang
+     * sesuai. Tautan non-profil (postingan, reel, video, explore, login,
+     * domain lain, platform tertukar) dikembalikan sebagai nilai yang
+     * pasti gagal regex username, supaya ditolak validasi — bukan
+     * diam-diam berubah jadi username salah seperti "p" atau "reel".
+     */
+    public static function normalizeSocialUsername(mixed $username, ?string $platform = null): ?string
     {
-        $value = trim((string) $username);
+        if ($username === null) {
+            return null;
+        }
+        if (! is_string($username)) {
+            return 'invalid/input';
+        }
+        $value = trim($username);
         if ($value === '') {
             return null;
         }
-        if (preg_match('#(?:instagram\.com|tiktok\.com)/@?([A-Za-z0-9._]+)#i', $value, $m) === 1) {
-            $value = $m[1];
+
+        if (preg_match('#^(?:https?://)?(?:www\.|m\.)?(instagram\.com|tiktok\.com)(/.*)?$#i', $value, $m) === 1) {
+            $hostPlatform = strtolower($m[1]) === 'instagram.com' ? 'instagram' : 'tiktok';
+            if ($platform !== null && $platform !== $hostPlatform) {
+                return 'invalid/platform';
+            }
+            $path = strtok($m[2] ?? '', '?#');
+            $segments = array_values(array_filter(
+                explode('/', trim((string) $path, '/')),
+                fn (string $segment): bool => $segment !== '',
+            ));
+            // Profil = tepat satu segmen. Lebih dari itu berarti
+            // postingan/video/stories, bukan profil.
+            if (count($segments) !== 1) {
+                return 'invalid/profile';
+            }
+            $value = ltrim(urldecode($segments[0]), '@');
+        } elseif (preg_match('#[/\\\\:?#\s]#', $value) === 1) {
+            return 'invalid/profile';
+        } else {
+            $value = ltrim($value, '@');
         }
-        $value = ltrim($value, '@');
+
+        $reserved = [
+            'instagram' => ['p', 'reel', 'reels', 'explore', 'accounts', 'account', 'stories', 'story', 'direct', 'tv', 'about', 'developer', 'legal', 'privacy', 'terms', 'help', 'support', 'api', 'graphql', 'web', 'static', 'emails', 'challenge', 'login', 'signup', 'instagram'],
+            'tiktok' => ['discover', 'following', 'followers', 'video', 'photo', 'live', 'search', 'upload', 'login', 'signup', 'about', 'legal', 'privacy', 'terms', 'help', 'support', 'api', 'embed', 'share', 'tag', 'music', 'effect', 'place', 'foryou', 'for-you', 'explore', 'creators', 'setting', 'settings', 'inbox', 'profile', 'shop', 'download', 'feedback', 'business', 'ads', 'developers', 'passport', 'sso', 'auth', 'account', 'accounts', 'user', 'users', 'channel', 'channels', 'home', 'tiktok'],
+        ];
+        $reservedForPlatform = $platform !== null
+            ? ($reserved[$platform] ?? [])
+            : array_merge($reserved['instagram'], $reserved['tiktok']);
+        if (in_array(strtolower($value), $reservedForPlatform, true)
+            || preg_match('/^\.|\.\.|\.$/', $value) === 1) {
+            return 'invalid/profile';
+        }
+
         return $value === '' ? null : $value;
     }
 

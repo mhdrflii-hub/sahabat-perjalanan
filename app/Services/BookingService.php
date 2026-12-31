@@ -222,7 +222,10 @@ class BookingService
                 $value = Customer::normalizeWhatsapp($value);
             }
             if (in_array($field, ['customer_instagram', 'customer_tiktok'], true) && is_string($value)) {
-                $value = Customer::normalizeSocialUsername($value);
+                $value = Customer::normalizeSocialUsername(
+                    $value,
+                    $field === 'customer_instagram' ? 'instagram' : 'tiktok',
+                );
             }
             $canonical[$field] = $value;
         }

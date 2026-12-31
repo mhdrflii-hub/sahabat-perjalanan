@@ -48,11 +48,33 @@ class CalendarController extends Controller
     ): RedirectResponse {
         $validated = $request->validate([
             'car_id' => ['required', 'integer', 'exists:cars,id'],
-            'start_date' => ['required', 'date_format:Y-m-d'],
-            'end_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:start_date'],
+            // Batas wajar: perawatan tidak dijadwalkan bertahun-tahun
+            // ke belakang/depan, dan rentang raksasa tidak boleh membuat
+            // perhitungan ketersediaan per hari berjalan tanpa batas.
+            'start_date' => [
+                'required', 'date_format:Y-m-d',
+                'after_or_equal:'.today()->subYear()->toDateString(),
+                'before_or_equal:'.today()->addYear()->toDateString(),
+            ],
+            'end_date' => [
+                'required', 'date_format:Y-m-d', 'after_or_equal:start_date',
+                'before_or_equal:'.today()->addYears(2)->toDateString(),
+            ],
             'unit_count' => ['required', 'integer', 'min:1', 'max:100'],
             'note' => ['nullable', 'string', 'max:255'],
+        ], [
+            'start_date.after_or_equal' => 'Tanggal mulai perawatan tidak boleh lebih dari 1 tahun yang lalu.',
+            'start_date.before_or_equal' => 'Tanggal mulai perawatan maksimal 1 tahun dari hari ini.',
+            'end_date.before_or_equal' => 'Tanggal selesai perawatan terlalu jauh. Periksa kembali rentangnya.',
         ]);
+
+        $maintenanceDays = Carbon::parse($validated['start_date'])
+            ->diffInDays(Carbon::parse($validated['end_date'])) + 1;
+        if ($maintenanceDays > 366) {
+            throw ValidationException::withMessages([
+                'end_date' => 'Rentang perawatan maksimal 366 hari. Untuk perawatan lebih lama, buat jadwal baru setelah jadwal ini selesai.',
+            ]);
+        }
 
         DB::transaction(function () use ($validated, $availability, $activity): void {
             $car = Car::query()->whereKey($validated['car_id'])->lockForUpdate()->firstOrFail();

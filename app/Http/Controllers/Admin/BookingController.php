@@ -9,6 +9,7 @@ use App\Models\Booking;
 use App\Models\Customer;
 use App\Models\Driver;
 use App\Models\Payment;
+use App\Services\ActivityLogger;
 use App\Services\BookingStatusService;
 use App\Services\DriverAssignmentService;
 use Illuminate\Contracts\View\View;
@@ -56,9 +57,9 @@ class BookingController extends Controller
         ]);
     }
 
-    public function paymentReceived(Request $request, Booking $booking): RedirectResponse
+    public function paymentReceived(Request $request, Booking $booking, ActivityLogger $activity): RedirectResponse
     {
-        $recorded = DB::transaction(function () use ($request, $booking): bool {
+        $recorded = DB::transaction(function () use ($request, $booking, $activity): bool {
             $lockedBooking = Booking::query()->lockForUpdate()->findOrFail($booking->id);
 
             if (! in_array($lockedBooking->status, [BookingStatus::Confirmed, BookingStatus::Ongoing], true)) {
@@ -75,7 +76,7 @@ class BookingController extends Controller
                 return false;
             }
 
-            Payment::create([
+            $payment = Payment::create([
                 'booking_id' => $lockedBooking->id,
                 'amount' => $lockedBooking->total_price,
                 'proof_path' => null,
@@ -84,6 +85,24 @@ class BookingController extends Controller
                 'verified_by' => $request->user()->id,
                 'verified_at' => now(),
             ]);
+            $activity->record(
+                'payment.received_on_site',
+                'Pembayaran diterima di tempat untuk booking '.$lockedBooking->reference.' dicatat.',
+                $payment,
+                [
+                    'before' => [
+                        'booking_status' => $lockedBooking->status->value,
+                        'payment_status' => null,
+                    ],
+                    'after' => [
+                        'booking_status' => $lockedBooking->status->value,
+                        'payment_status' => $payment->status->value,
+                        'amount' => $payment->amount,
+                        'method' => 'on_site',
+                    ],
+                    'booking_reference' => $lockedBooking->reference,
+                ],
+            );
 
             return true;
         });

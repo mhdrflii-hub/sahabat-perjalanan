@@ -6,13 +6,16 @@
 - [ ] Database produksi telah diidentifikasi dan koneksi diverifikasi.
 - [ ] Backup database dan `storage/app/public` serta `storage/app/private` berhasil dan restore sudah diuji.
 - [ ] Semua kredensial baru di Hostinger: `APP_KEY` dibuat baru di server (bukan salinan dari Wasmer lama), database dan password-nya baru, akun admin dengan password baru, dan pasangan VAPID baru bila Push diaktifkan.
-- [ ] `APP_DEBUG=false`, HTTPS, dan akses environment secret diverifikasi di hosting.
+- [ ] `APP_DEBUG=false`, HTTPS, `SESSION_SECURE_COOKIE=true`, dan akses environment secret diverifikasi di hosting.
 - [ ] Tidak ada `.env`, key, credential, database dump, atau file bukti pembayaran dalam artifact deploy.
 
 ## Rilis dan operasi
 
 - [ ] Review seluruh diff; pastikan hanya file yang dimaksud ikut dirilis.
 - [ ] `composer audit`, PHPUnit, Pint, serta `npm run build` lulus.
+- [ ] `composer install --no-dev --optimize-autoloader` dijalankan di server (atau `vendor/` hasil perintah itu dari lokal dengan PHP sama diunggah); bukan `composer update`.
+- [ ] Hasil `npm run build` di `public/build/` ikut terunggah; `node_modules/` tidak diunggah.
+- [ ] Folder `storage/` dan `bootstrap/cache/` dapat ditulis user web server (folder 775, file 664, bukan 777).
 - [ ] Runtime PHP dan extension memenuhi dependency yang benar-benar terpasang.
 - [ ] Migration forward ditinjau, diuji pada salinan database, dan dijalankan hanya setelah backup.
 - [ ] Tidak ada perintah `migrate:fresh`, `migrate:refresh`, `db:wipe`, `DROP`, atau `TRUNCATE`.

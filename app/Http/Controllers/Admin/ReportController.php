@@ -100,7 +100,14 @@ class ReportController extends Controller
             }
 
             fclose($stream);
-        }, 'laporan-pembayaran.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+        }, 'laporan-pembayaran.csv', [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            // Ekspor berisi nama pelanggan dan nominal: jangan di-cache.
+            'Cache-Control' => 'no-store, private, max-age=0',
+            'Pragma' => 'no-cache',
+            'Expires' => '0',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     /**

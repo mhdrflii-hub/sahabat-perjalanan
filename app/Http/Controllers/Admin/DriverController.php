@@ -119,9 +119,18 @@ class DriverController extends Controller
      */
     private function validated(Request $request): array
     {
+        // Pemisah titik/spasi/strip diterima, tetapi disimpan tanpa
+        // pemisah supaya pencarian nomor admin tetap menemukan driver.
+        $whatsapp = $request->input('whatsapp');
+        if (is_string($whatsapp) && preg_match('/^\+?[0-9\s().-]+$/', trim($whatsapp)) === 1) {
+            $request->merge([
+                'whatsapp' => preg_replace('/[\s().-]+/', '', trim($whatsapp)),
+            ]);
+        }
+
         return $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'whatsapp' => ['required', 'string', 'max:25', 'regex:/^(?=(?:\D*\d){9,15}\D*$)\+?[0-9\s()-]+$/'],
+            'whatsapp' => ['required', 'string', 'max:25', 'regex:/^(?=(?:\D*\d){9,15}\D*$)\+?[0-9\s().-]+$/'],
             'license_number' => ['nullable', 'string', 'max:100'],
             'availability_status' => ['required', Rule::in(['available', 'unavailable'])],
             'admin_notes' => ['nullable', 'string', 'max:1000'],
