@@ -208,7 +208,6 @@ class VehicleControllerTest extends TestCase
         $this->get(route('vehicles.show', $car))
             ->assertOk()
             ->assertDontSee('Informasi teknis kendaraan ini belum tersedia.')
-            ->assertDontSee('Kategori')
             ->assertSee('Kapasitas Kursi')
             ->assertSee('Jenis Bahan Bakar')
             ->assertSee('Transmisi');

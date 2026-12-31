@@ -36,6 +36,9 @@ if (bookingEstimateForm) {
     const estimateDetails = document.querySelector('[data-estimate-details]');
     const estimateError = document.querySelector('[data-estimate-error]');
     const whatsappLink = document.querySelector('[data-estimate-whatsapp]');
+    const stickyEstimate = document.querySelector('[data-estimate-sticky]');
+    const stickyEstimateText = document.querySelector('[data-estimate-sticky-text]');
+    const stickyWhatsappLink = document.querySelector('[data-estimate-sticky-whatsapp]');
     const pickupEstimateInput = bookingEstimateForm.querySelector('#pickup_date');
     const returnEstimateInput = bookingEstimateForm.querySelector('#return_date');
     let estimateTimeout;
@@ -61,6 +64,14 @@ if (bookingEstimateForm) {
 
         whatsappUrl.searchParams.set('text', message);
         whatsappLink.href = whatsappUrl.toString();
+        if (stickyWhatsappLink) stickyWhatsappLink.href = whatsappUrl.toString();
+    };
+
+    const showStickyEstimate = (text, showWhatsapp = false) => {
+        if (!stickyEstimate || !stickyEstimateText) return;
+        stickyEstimateText.textContent = text;
+        stickyEstimate.hidden = false;
+        if (stickyWhatsappLink) stickyWhatsappLink.hidden = !showWhatsapp;
     };
 
     const clearEstimate = (message) => {
@@ -68,6 +79,7 @@ if (bookingEstimateForm) {
         estimateDetails.hidden = true;
         estimateError.hidden = true;
         whatsappLink.hidden = true;
+        if (stickyEstimate) stickyEstimate.hidden = true;
     };
 
     const renderEstimate = (estimate) => {
@@ -97,6 +109,7 @@ if (bookingEstimateForm) {
         estimateError.hidden = true;
         estimateDetails.hidden = false;
         whatsappLink.hidden = true;
+        showStickyEstimate(`Total estimasi ${estimate.days} hari: ${formatCurrency(estimate.total)}`);
     };
 
     const updateEstimate = async () => {
@@ -160,6 +173,7 @@ if (bookingEstimateForm) {
                 estimateError.hidden = false;
                 estimateDetails.hidden = true;
                 whatsappLink.hidden = !error.showWhatsApp;
+                showStickyEstimate(estimateError.textContent, Boolean(error.showWhatsApp));
                 console.error('Estimasi booking tidak dapat dimuat.', error);
             }
         }, 250);

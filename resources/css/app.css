@@ -14,6 +14,11 @@
     --color-ice-white: #f5f7fb;
     --color-pure-white: #ffffff;
     --color-dark-text: #15243a;
+    --color-brand-50: #f5f7fb;
+    --color-brand-100: #e3e9f2;
+    --color-brand-600: #203a56;
+    --color-brand-700: #101c2c;
+    --color-brand-800: #08172b;
 }
 
 :root {
@@ -1569,3 +1574,18 @@ body:has(.admin-page) .floating-whatsapp { display: none !important; }
 /* Nama mobil kartu beranda tetap terbaca di atas foto terang. */
 .public-site .showcase-card-heading { padding: 6px 8px; border-radius: 10px; background: linear-gradient(90deg, rgba(8,23,43,.82), rgba(8,23,43,.35)); }
 .public-site .showcase-card-heading h3 { text-shadow: 0 1px 3px #08172b, 0 2px 10px #08172b; }
+
+
+/* Audit putaran ketiga: ringkasan estimasi ringkas sticky di HP */
+.booking-estimate-sticky { display: none; }
+@media (max-width: 768px) {
+    .public-site .booking-estimate-sticky:not([hidden]) {
+        position: sticky; bottom: calc(68px + env(safe-area-inset-bottom)); z-index: 7;
+        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        margin: 18px 0; padding: 13px 15px; border: 1px solid #d6b779; border-radius: 12px;
+        color: #101c2c; background: #fff8e8; box-shadow: 0 10px 28px rgba(8, 23, 43, .18);
+        font-size: 13px; font-weight: 800; line-height: 1.45;
+    }
+    .public-site .booking-estimate-sticky a { flex: 0 0 auto; color: #117447; text-decoration: underline; }
+    .public-site .booking-form { padding-bottom: 24px; }
+}

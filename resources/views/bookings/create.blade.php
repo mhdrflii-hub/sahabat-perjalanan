@@ -18,19 +18,23 @@
             <input type="hidden" name="car_id" value="{{ $car->id }}">
             @if ($errors->any())<div class="form-error"><p>Periksa kembali informasi berikut:</p><ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
             <div class="booking-section"><p class="eyebrow">01 · RENCANA PERJALANAN</p>
-                <label for="service_type">Jenis layanan</label>
+                <label for="service_type">Jenis layanan *</label>
                 <select id="service_type" name="service_type" required>
                     <option value="self_drive" @selected($selectedServiceType === 'self_drive') @disabled(! in_array('self_drive', $availableBookingServices, true))>Lepas kunci{{ in_array('self_drive', $availableBookingServices, true) ? '' : ' — tarif belum tersedia' }}</option>
                     <option value="with_driver" @selected($selectedServiceType === 'with_driver') @disabled(! in_array('with_driver', $availableBookingServices, true))>Dengan Driver{{ in_array('with_driver', $availableBookingServices, true) ? '' : ' — tarif belum tersedia' }}</option>
                 </select>
-                <div class="form-row"><div><label for="pickup_date">Tanggal pengambilan</label><input id="pickup_date" name="pickup_date" type="date" min="{{ now()->toDateString() }}" value="{{ old('pickup_date') }}" required></div>
-                <div><label for="return_date">Tanggal pengembalian</label><input id="return_date" name="return_date" type="date" min="{{ old('pickup_date', now()->toDateString()) }}" max="{{ today()->addDays(365)->toDateString() }}" value="{{ old('return_date') }}" required></div></div>
-                <div class="form-row"><div><label for="pickup_location">Lokasi pengambilan</label><input id="pickup_location" name="pickup_location" value="{{ old('pickup_location') }}" maxlength="255" required></div>
-                <div><label for="return_location">Lokasi pengembalian</label><input id="return_location" name="return_location" value="{{ old('return_location') }}" maxlength="255" required></div></div>
+                <div class="form-row"><div><label for="pickup_date">Tanggal pengambilan *</label><input id="pickup_date" name="pickup_date" type="date" min="{{ now()->toDateString() }}" value="{{ old('pickup_date') }}" required></div>
+                <div><label for="return_date">Tanggal pengembalian *</label><input id="return_date" name="return_date" type="date" min="{{ old('pickup_date', now()->toDateString()) }}" max="{{ today()->addDays(365)->toDateString() }}" value="{{ old('return_date') }}" required></div></div>
+                <div class="form-row"><div><label for="pickup_location">Lokasi pengambilan *</label><input id="pickup_location" name="pickup_location" value="{{ old('pickup_location') }}" maxlength="255" required></div>
+                <div><label for="return_location">Lokasi pengembalian *</label><input id="return_location" name="return_location" value="{{ old('return_location') }}" maxlength="255" required></div></div>
+            </div>
+            <div class="booking-estimate-sticky" data-estimate-sticky aria-live="polite" hidden>
+                <span data-estimate-sticky-text></span>
+                <a data-estimate-sticky-whatsapp href="{{ $businessWhatsappUrl }}" target="_blank" rel="noopener" hidden>Hubungi Admin</a>
             </div>
             <div class="booking-section"><p class="eyebrow">02 · DATA PENYEWA</p>
-                <label for="customer_name">Nama lengkap</label><input id="customer_name" name="customer_name" value="{{ old('customer_name') }}" maxlength="255" required autocomplete="name">
-                <label for="customer_whatsapp">Nomor WhatsApp</label><input id="customer_whatsapp" name="customer_whatsapp" value="{{ old('customer_whatsapp') }}" maxlength="25" required autocomplete="tel" placeholder="Contoh: 0812 3456 7890">
+                <label for="customer_name">Nama lengkap *</label><input id="customer_name" name="customer_name" value="{{ old('customer_name') }}" maxlength="255" required autocomplete="name">
+                <label for="customer_whatsapp">Nomor WhatsApp *</label><input id="customer_whatsapp" name="customer_whatsapp" value="{{ old('customer_whatsapp') }}" maxlength="25" required autocomplete="tel" placeholder="Contoh: 0812 3456 7890">
                 <label for="customer_email">Email (opsional)</label><input id="customer_email" name="customer_email" type="email" value="{{ old('customer_email') }}" maxlength="255" autocomplete="email">
                 <label for="customer_instagram">Instagram (opsional)</label><input id="customer_instagram" name="customer_instagram" value="{{ old('customer_instagram') }}" maxlength="30" placeholder="Contoh: @namaakun">
                 <label for="customer_tiktok">TikTok (opsional)</label><input id="customer_tiktok" name="customer_tiktok" value="{{ old('customer_tiktok') }}" maxlength="30" placeholder="Contoh: @namaakun">

@@ -110,6 +110,7 @@ class ReportController extends Controller
     {
         return Payment::query()
             ->where('status', PaymentStatus::Verified)
+            ->whereHas('booking', fn ($q) => $q->where('status', '!=', BookingStatus::Cancelled))
             ->when($from, fn ($query) => $query->whereDate('verified_at', '>=', $from))
             ->when($to, fn ($query) => $query->whereDate('verified_at', '<=', $to));
     }

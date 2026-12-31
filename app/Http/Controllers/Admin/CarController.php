@@ -232,6 +232,7 @@ class CarController extends Controller
     private function storeImages(Car $car, array $images, array &$storedPaths): void
     {
         foreach ($images as $image) {
+            $this->stripExif($image);
             $path = $image->store('cars', 'public');
             if (! is_string($path) || $path === '') {
                 throw new RuntimeException('Foto kendaraan gagal disimpan.');
@@ -243,5 +244,51 @@ class CarController extends Controller
                 'alt_text' => $car->name,
             ]);
         }
+    }
+
+    /** Tulis ulang gambar via GD agar metadata EXIF (termasuk lokasi) tidak ikut tersimpan. */
+    private function stripExif(UploadedFile $image): void
+    {
+        if (! extension_loaded('gd')) {
+            return;
+        }
+        $path = $image->getRealPath();
+        $mime = $image->getMimeType();
+        $resource = match ($mime) {
+            'image/jpeg' => @imagecreatefromjpeg($path),
+            'image/png' => @imagecreatefrompng($path),
+            'image/webp' => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($path) : false,
+            default => false,
+        };
+        if ($resource === false) {
+            return;
+        }
+        if ($mime === 'image/jpeg' && function_exists('exif_read_data')) {
+            $exif = @exif_read_data($path);
+            $angle = match ((int) ($exif['Orientation'] ?? 1)) {
+                3 => 180,
+                6 => -90,
+                8 => 90,
+                default => 0,
+            };
+            if ($angle !== 0) {
+                $rotated = imagerotate($resource, $angle, 0);
+                if ($rotated !== false) {
+                    imagedestroy($resource);
+                    $resource = $rotated;
+                }
+            }
+        }
+        if (in_array($mime, ['image/png', 'image/webp'], true)) {
+            imagealphablending($resource, false);
+            imagesavealpha($resource, true);
+        }
+        match ($mime) {
+            'image/jpeg' => imagejpeg($resource, $path, 90),
+            'image/png' => imagepng($resource, $path),
+            'image/webp' => function_exists('imagewebp') ? imagewebp($resource, $path, 90) : false,
+            default => false,
+        };
+        imagedestroy($resource);
     }
 }

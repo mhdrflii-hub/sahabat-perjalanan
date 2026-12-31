@@ -37,8 +37,8 @@
                             <td data-label="Tindakan">
                                 @if ($payment->status === \App\Enums\PaymentStatus::Pending)
                                     <div class="payment-actions">
-                                        <form method="post" action="{{ route('admin.payments.verify', $payment) }}">@csrf @method('PUT')<button class="button button-gold" type="submit">Verifikasi</button></form>
-                                        <form method="post" action="{{ route('admin.payments.reject', $payment) }}">@csrf @method('PUT')<input name="admin_note" required maxlength="1000" placeholder="Alasan penolakan" aria-label="Alasan penolakan"><button class="button button-outline-dark" type="submit">Tolak</button></form>
+                                        <form method="post" action="{{ route('admin.payments.verify', $payment) }}" onsubmit="return confirm(@js('Verifikasi pembayaran booking ' . $payment->booking->reference . '? Pastikan dana sudah diterima.'))">@csrf @method('PUT')<button class="button button-gold" type="submit">Verifikasi</button></form>
+                                        <form method="post" action="{{ route('admin.payments.reject', $payment) }}" onsubmit="return confirm(@js('Tolak pembayaran booking ' . $payment->booking->reference . '?'))">@csrf @method('PUT')<input name="admin_note" required maxlength="1000" placeholder="Alasan penolakan" aria-label="Alasan penolakan"><button class="button button-outline-dark" type="submit">Tolak</button></form>
                                     </div>
                                 @elseif ($payment->admin_note)
                                     {{ $payment->admin_note }}

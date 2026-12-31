@@ -18,8 +18,21 @@ class CustomerController extends Controller
     public function index(Request $request): View
     {
         $search = trim((string) $request->query('q', ''));
+        $searchDigits = preg_replace('/\D+/', '', $search);
+        $searchNormalized = $searchDigits !== '' ? Customer::normalizeWhatsapp($searchDigits) : '';
+        $searchLocal = str_starts_with($searchNormalized, '62') ? '0'.substr($searchNormalized, 2) : $searchNormalized;
+        $matchesSearch = function ($w) use ($search, $searchNormalized, $searchLocal, $searchDigits) {
+            $w->where('name', 'like', "%{$search}%");
+            if ($searchDigits !== '') {
+                $w->orWhere('whatsapp', 'like', "%{$searchDigits}%")
+                    ->orWhere('whatsapp', 'like', "%{$searchNormalized}%")
+                    ->orWhere('whatsapp', 'like', "%{$searchLocal}%");
+            } else {
+                $w->orWhere('whatsapp', 'like', "%{$search}%");
+            }
+        };
         $customers = Customer::query()
-            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', "%{$search}%")->orWhere('whatsapp', 'like', "%{$search}%")))
+            ->when($search !== '', fn ($q) => $q->where($matchesSearch))
             ->with('documents:id,customer_id,document_type')
             ->withCount('bookings')
             ->latest()->paginate(20)->withQueryString();
@@ -27,9 +40,18 @@ class CustomerController extends Controller
         // Sosmed/kontak darurat diambil dari booking TERBARU orang itu,
         // bukan MAX per kolom yang bisa mencampur antar-booking.
         $derivedCustomers = Booking::query()
-            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('customer_name', 'like', "%{$search}%")->orWhere('customer_whatsapp', 'like', "%{$search}%")))
+            ->when($search !== '', fn ($q) => $q->where(function ($w) use ($search, $searchDigits, $searchNormalized, $searchLocal) {
+                $w->where('customer_name', 'like', "%{$search}%");
+                if ($searchDigits !== '') {
+                    $w->orWhere('customer_whatsapp', 'like', "%{$searchDigits}%")
+                        ->orWhere('customer_whatsapp', 'like', "%{$searchNormalized}%")
+                        ->orWhere('customer_whatsapp', 'like', "%{$searchLocal}%");
+                } else {
+                    $w->orWhere('customer_whatsapp', 'like', "%{$search}%");
+                }
+            }))
             ->latest()->limit(500)->get()
-            ->groupBy(fn ($b) => $b->customer_name.'|'.$b->customer_whatsapp)
+            ->groupBy(fn ($b) => Customer::normalizeWhatsapp($b->customer_whatsapp))
             ->map(function ($group) {
                 $latest = $group->first();
                 $latest->bookings_count = $group->count();
@@ -194,14 +216,15 @@ class CustomerController extends Controller
             'tiktok' => ['nullable', 'string', 'max:30', 'regex:/^[A-Za-z0-9._]+$/'],
             'emergency_contact_name' => ['required', 'string', 'max:255'],
             'emergency_contact_relation' => ['required', Rule::in(['Saudara kandung', 'Ayah', 'Ibu', 'Suami/Istri', 'Keluarga lainnya'])],
-            'emergency_contact_phone' => ['required', 'string', 'max:15', 'regex:/^628\d{8,11}$/'],
+            'emergency_contact_phone' => ['required', 'string', 'max:15', 'regex:/^628\d{8,11}$/', 'different:whatsapp'],
         ], [
             'whatsapp.regex' => 'Masukkan nomor WhatsApp Indonesia yang valid.',
             'whatsapp.unique' => 'Nomor WhatsApp ini sudah dipakai data pelanggan lain.',
             'emergency_contact_name.required' => 'Nama kontak darurat wajib diisi.',
             'emergency_contact_relation.required' => 'Hubungan kontak darurat wajib dipilih.',
-            'emergency_contact_phone.required' => 'Nomor WhatsApp/HP kontak darurat wajib diisi.'
+            'emergency_contact_phone.required' => 'Nomor WhatsApp/HP kontak darurat wajib diisi.',
             'emergency_contact_phone.regex' => 'Masukkan nomor WhatsApp kontak darurat yang valid.',
+            'emergency_contact_phone.different' => 'Nomor kontak darurat tidak boleh sama dengan nomor WhatsApp penyewa.',
         ]);
         $duplicate = Customer::query()
             ->when($customer, fn ($q) => $q->whereKeyNot($customer->id))

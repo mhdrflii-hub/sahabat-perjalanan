@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\Car;
+use App\Models\Customer;
 use App\Models\CarMaintenancePeriod;
 use App\Models\User;
 use App\Models\Pricing;
@@ -575,6 +576,37 @@ class BookingControllerTest extends TestCase
                 'emergency_contact_phone' => '',
             ]))
             ->assertRedirectBackWithErrors(['emergency_contact_relation', 'emergency_contact_phone']);
+    }
+
+    public function test_emergency_contact_cannot_use_renter_number_and_booking_links_saved_customer(): void
+    {
+        $this->seed(CarSeeder::class);
+        $car = Car::query()->where('slug', 'avanza-grand-at')->firstOrFail();
+        $customer = Customer::query()->create([
+            'name' => 'Pelanggan Uji', 'whatsapp' => '081234567890',
+            'emergency_contact_name' => 'Lama', 'emergency_contact_relation' => 'Ayah',
+            'emergency_contact_phone' => '6281200000000',
+        ]);
+        $this->from(route('bookings.create', $car))
+            ->post(route('bookings.store'), $this->bookingData($car, [
+                'emergency_contact_phone' => '081234567890',
+            ]))->assertRedirectBackWithErrors(['emergency_contact_phone']);
+        $this->post(route('bookings.store'), $this->bookingData($car, [
+            'customer_instagram' => '@baru.uji',
+        ]))->assertSessionHasNoErrors();
+        $booking = Booking::query()->firstOrFail();
+        $this->assertSame($customer->id, $booking->customer_id);
+        $this->assertSame('baru.uji', $customer->fresh()->instagram);
+        $this->assertSame('6281398765432', $customer->fresh()->emergency_contact_phone);
+    }
+
+    public function test_expired_hold_label_without_scheduler(): void
+    {
+        $this->seed(CarSeeder::class);
+        $car = Car::query()->where('slug', 'avanza-grand-at')->firstOrFail();
+        $booking = app(BookingService::class)->create($this->bookingData($car))['booking'];
+        $booking->update(['expires_at' => now()->subMinute()]);
+        $this->assertSame('Kedaluwarsa', $booking->fresh()->customerStatusLabel());
     }
 
     private function bookingData(Car $car, array $overrides = []): array

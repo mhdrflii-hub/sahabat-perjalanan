@@ -13,7 +13,7 @@
     <p class="data-note">Pastikan jumlah unit sesuai armada fisik. Nilai awal 1 digunakan sebagai batas aman dan perlu dikonfirmasi.</p>
     <label for="description">Deskripsi</label><textarea id="description" name="description" rows="4" maxlength="5000">{{ old('description', $car->description) }}</textarea>
     <label for="features">Fasilitas (satu item per baris)</label><textarea id="features" name="features" rows="4" maxlength="3000">{{ old('features', is_array($car->features) ? implode("\n", $car->features) : '') }}</textarea>
-    <label for="images">Foto kendaraan (maks. 10 foto, JPG/PNG/WebP, 5 MB per file)</label><input id="images" name="images[]" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple>
+    <label for="images">Foto kendaraan (maks. 10 foto, JPG/PNG/WebP, 5 MB per file; metadata lokasi/EXIF dibersihkan otomatis)</label><input id="images" name="images[]" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple>
     @if ($editing && $car->images->isNotEmpty())
         <div class="image-admin-grid">@foreach ($car->images as $image)
             <div><img src="{{ Storage::disk('public')->url($image->image_path) }}" alt="{{ $image->alt_text ?: $car->name }}">
@@ -28,6 +28,6 @@
 </form>
 @if ($editing && $car->images->isNotEmpty())
     @foreach ($car->images as $image)
-        <form id="delete-car-image-{{ $image->id }}" method="post" action="{{ route('admin.cars.images.destroy', $image) }}" hidden>@csrf @method('DELETE')</form>
+        <form id="delete-car-image-{{ $image->id }}" method="post" action="{{ route('admin.cars.images.destroy', $image) }}" hidden onsubmit="return confirm(@js('Hapus foto armada ' . $car->name . ' ini? Tindakan ini tidak dapat dibatalkan.'))">@csrf @method('DELETE')</form>
     @endforeach
 @endif

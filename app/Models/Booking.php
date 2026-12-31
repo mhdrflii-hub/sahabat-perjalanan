@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable([
     'reference',
     'car_id',
+    'customer_id',
     'driver_id',
     'service_type',
     'pickup_date',
@@ -36,6 +37,22 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 ])]
 class Booking extends Model
 {
+    /** Status tampil: hold yang lewat expires_at dianggap kedaluwarsa walau scheduler belum jalan. */
+    public function effectiveStatus(): BookingStatus
+    {
+        if (in_array($this->status, [BookingStatus::PendingReview, BookingStatus::AwaitingPayment], true)
+            && $this->expires_at !== null && ! $this->expires_at->isFuture()) {
+            return BookingStatus::Expired;
+        }
+
+        return $this->status;
+    }
+
+    public function customerStatusLabel(): string
+    {
+        return $this->effectiveStatus()->customerLabel();
+    }
+
     public function recordAdminNote(?string $note): void
     {
         $note = trim((string) $note);

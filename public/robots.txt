@@ -4,4 +4,4 @@ Disallow: /admin
 Disallow: /booking/
 Disallow: /ketersediaan/
 
-Sitemap: https://sahabat-perjalanan.wasmer.app/sitemap.xml
+Sitemap: /sitemap.xml

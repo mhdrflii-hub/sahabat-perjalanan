@@ -16,7 +16,7 @@
                         <td data-label="Kategori">{{ ['rental' => 'Penyewaan', 'self_drive' => 'Lepas kunci', 'with_driver' => 'Dengan Driver'][$requirement->category] ?? $requirement->category }}</td>
                         <td data-label="Urutan">{{ $requirement->sort_order }}</td><td data-label="Status">{{ $requirement->is_active ? 'Aktif' : 'Nonaktif' }}</td>
                         <td data-label="Tindakan"><a class="text-link" href="{{ route('admin.requirements.edit', $requirement) }}">Ubah</a>
-                            <form class="inline-form" method="post" action="{{ route('admin.requirements.destroy', $requirement) }}">@csrf @method('DELETE')<button class="text-link" type="submit">Hapus</button></form>
+                            <form class="inline-form" method="post" action="{{ route('admin.requirements.destroy', $requirement) }}" onsubmit="return confirm(@js('Hapus persyaratan "' . $requirement->title . '"? Tindakan ini tidak dapat dibatalkan.'))">@csrf @method('DELETE')<button class="text-link" type="submit">Hapus</button></form>
                         </td>
                     </tr>
                 @empty

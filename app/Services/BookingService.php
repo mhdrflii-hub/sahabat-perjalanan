@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\Car;
+use App\Models\Customer;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -71,6 +72,18 @@ class BookingService
                 ]);
             }
 
+            $customer = Customer::query()->get()
+                ->first(fn (Customer $c) => Customer::normalizeWhatsapp($c->whatsapp) === Customer::normalizeWhatsapp($data['customer_whatsapp']));
+            if ($customer !== null) {
+                $customer->update(array_filter([
+                    'instagram' => $data['customer_instagram'] ?? null,
+                    'tiktok' => $data['customer_tiktok'] ?? null,
+                    'emergency_contact_name' => $data['emergency_contact_name'] ?? null,
+                    'emergency_contact_relation' => $data['emergency_contact_relation'] ?? null,
+                    'emergency_contact_phone' => $data['emergency_contact_phone'] ?? null,
+                ], fn ($v) => $v !== null && $v !== ''));
+            }
+
             $pricing = $car->pricing;
             if ($pricing === null) {
                 throw ValidationException::withMessages([
@@ -85,6 +98,7 @@ class BookingService
             $booking = Booking::query()->create([
                 'reference' => $this->references->next(),
                 'car_id' => $car->id,
+                'customer_id' => $customer?->id,
                 'service_type' => $data['service_type'],
                 'pickup_date' => $pickupDate,
                 'return_date' => $returnDate,

@@ -20,7 +20,7 @@
             @else
                 <p class="admin-document-status">Belum diunggah</p>
             @endif
-            <form method="POST" action="{{ route('admin.customers.documents.store', $customer) }}" enctype="multipart/form-data">
+            <form method="POST" action="{{ route('admin.customers.documents.store', $customer) }}" enctype="multipart/form-data" @if($slotDocument) onsubmit="return confirm(@js('Ganti ' . $slotLabel . ' milik ' . $customer->name . '? File lama akan dihapus permanen.'))" @endif>
                 @csrf
                 <input type="hidden" name="document_type" value="{{ $slotType }}">
                 <input type="file" name="document" accept="image/jpeg,image/png,image/webp,application/pdf" required aria-label="File {{ $slotLabel }}">

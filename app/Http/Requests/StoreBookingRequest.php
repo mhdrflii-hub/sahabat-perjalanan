@@ -59,7 +59,7 @@ class StoreBookingRequest extends FormRequest
             'customer_tiktok' => ['nullable', 'string', 'max:30', 'regex:/^[A-Za-z0-9._]+$/'],
             'emergency_contact_name' => ['required', 'string', 'max:255'],
             'emergency_contact_relation' => ['required', Rule::in(['Saudara kandung', 'Ayah', 'Ibu', 'Suami/Istri', 'Keluarga lainnya'])],
-            'emergency_contact_phone' => ['required', 'string', 'max:15', 'regex:/^628\d{8,11}$/'],
+            'emergency_contact_phone' => ['required', 'string', 'max:15', 'regex:/^628\d{8,11}$/', 'different:customer_whatsapp'],
             'requirements_confirmed' => ['exclude_unless:service_type,self_drive', 'required', 'accepted'],
         ];
     }
@@ -103,6 +103,7 @@ class StoreBookingRequest extends FormRequest
             'emergency_contact_relation.required' => 'Hubungan kontak darurat wajib dipilih.',
             'emergency_contact_phone.required' => 'Nomor WhatsApp/HP kontak darurat wajib diisi.',
             'emergency_contact_phone.regex' => 'Masukkan nomor WhatsApp kontak darurat yang valid.',
+            'emergency_contact_phone.different' => 'Nomor kontak darurat tidak boleh sama dengan nomor WhatsApp penyewa.',
             'requirements_confirmed.required' => 'Anda harus menyetujui persyaratan lepas kunci sebelum konfirmasi.',
             'requirements_confirmed.accepted' => 'Anda harus menyetujui persyaratan lepas kunci sebelum konfirmasi.',
         ];

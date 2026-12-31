@@ -81,7 +81,7 @@
                                     <td data-label="Periode">{{ $period->start_date->format('d-m-Y') }} – {{ $period->end_date->format('d-m-Y') }}</td>
                                     <td data-label="Unit">{{ $period->unit_count }}</td>
                                     <td data-label="Catatan">{{ $period->note ?: '—' }}</td>
-                                    <td data-label="Tindakan"><form method="post" action="{{ route('admin.calendar.maintenance.destroy', $period) }}">@csrf @method('DELETE')<button class="text-link" type="submit">Hapus jadwal</button></form></td>
+                                    <td data-label="Tindakan"><form method="post" action="{{ route('admin.calendar.maintenance.destroy', $period) }}" onsubmit="return confirm(@js('Hapus jadwal perawatan ' . ($period->car?->name ?? 'kendaraan') . ' ini?'))">@csrf @method('DELETE')<button class="text-link" type="submit">Hapus jadwal</button></form></td>
                                 </tr>
                             @endforeach
                         </tbody>

@@ -29,8 +29,8 @@ class CategoryControllerTest extends TestCase
 
         $this->assertDatabaseHas('categories', [
             'id' => $category->id,
-            'name' => 'SUV',
-            'slug' => 'suv',
+            'name' => 'Kategori Uji SUV',
+            'slug' => 'kategori-uji-suv',
         ]);
     }
 
@@ -116,8 +116,8 @@ class CategoryControllerTest extends TestCase
         $response->assertServerError();
         $this->assertDatabaseHas('categories', [
             'id' => $category->id,
-            'name' => 'SUV',
-            'slug' => 'suv',
+            'name' => 'Kategori Uji SUV',
+            'slug' => 'kategori-uji-suv',
         ]);
         $this->assertDatabaseCount('activity_logs', 0);
     }
