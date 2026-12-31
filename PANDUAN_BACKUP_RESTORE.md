@@ -4,7 +4,7 @@ Backup yang belum pernah diuji restore belum boleh dianggap aman. Panduan ini me
 
 ## Yang wajib dicadangkan
 
-- Database MySQL lengkap: booking, pembayaran, pelanggan, akun admin, armada/harga, FAQ, persyaratan, pengaturan, activity log, dan subscription push.
+- Database MySQL/MariaDB lengkap: booking, pembayaran, pelanggan, akun admin, armada/harga, FAQ, persyaratan, pengaturan, activity log, dan subscription push.
 - `storage/app/private` — **dokumen privat pelanggan (KTP/SIM/KK), bukti pembayaran, dan file privat lain**. Folder ini tidak boleh publik, tidak boleh ikut Git, dan backup-nya wajib terenkripsi dengan akses paling terbatas.
 - `storage/app/public` — foto armada dan file publik yang di-upload admin.
 - `public/images` existing bila gambar bawaan diubah di server dan belum ada di Git.
@@ -34,11 +34,27 @@ Jangan memakai `--databases` untuk backup rutin: hasil restore-nya memaksa nama 
 Contoh Linux/SSH Hostinger (password diminta interaktif, jangan ditulis sebagai argumen):
 
 ```bash
+set -euo pipefail
 mkdir -p "$HOME/secure-backups/sahabat-perjalanan"
 timestamp="$(date +%Y%m%d-%H%M%S)"
 backup_file="$HOME/secure-backups/sahabat-perjalanan/database-$timestamp.sql.gz"
+backup_tmp="$backup_file.tmp"
+trap 'rm -f "$backup_tmp"' ERR
 
-mysqldump \
+# Hostinger dapat memakai MariaDB: mariadb-dump/mysqldump MariaDB tidak
+# mendukung opsi GTID MySQL --set-gtid-purged. Deteksi binary dan versi
+# dulu; jangan memaksa opsi MySQL ke MariaDB.
+dump_bin="$(command -v mariadb-dump || command -v mysqldump)"
+dump_version="$($dump_bin --version)"
+gtid_option=()
+if [[ "$dump_version" != *[Mm]aria* ]]; then
+  gtid_option=(--set-gtid-purged=OFF)
+fi
+
+# pipefail wajib: tanpa itu kegagalan dump tertutup keberhasilan gzip
+# dan file parsial terlihat seperti backup sukses. Tulis ke .tmp dulu,
+# pindahkan hanya setelah dump+gzip+uji gzip semuanya berhasil.
+"$dump_bin" \
   --host="$DB_HOST" \
   --user="$DB_USERNAME" \
   --password \
@@ -46,14 +62,17 @@ mysqldump \
   --routines \
   --triggers \
   --events \
-  --set-gtid-purged=OFF \
-  "$DB_DATABASE" | gzip > "$backup_file"
+  ${gtid_option[@]+"${gtid_option[@]}"} \
+  "$DB_DATABASE" | gzip > "$backup_tmp"
 
-test -s "$backup_file"
+test -s "$backup_tmp"
+gzip -t "$backup_tmp"
+mv "$backup_tmp" "$backup_file"
+trap - ERR
 sha256sum "$backup_file" > "$backup_file.sha256"
 ```
 
-Isi `$DB_HOST`, `$DB_USERNAME`, dan `$DB_DATABASE` dari panel/environment server tanpa menulis password di script atau riwayat shell. Bila `mysqldump` gagal, hapus file parsialnya dan anggap backup hari itu gagal.
+Isi `$DB_HOST`, `$DB_USERNAME`, dan `$DB_DATABASE` dari panel/environment server tanpa menulis password di script atau riwayat shell. Script di atas memakai `set -euo pipefail`, file `.tmp`, dan `gzip -t`: bila dump/gzip gagal, perintah keluar dengan status gagal, file `.tmp` dihapus trap, dan tidak ada file backup final/checksum baru — backup hari itu wajib dianggap dan dilaporkan gagal, bukan sukses. Cron yang menjalankan script ini harus meneruskan status gagal itu ke notifikasi admin.
 
 Contoh PowerShell/Laragon:
 
@@ -67,7 +86,10 @@ $dbHost = Read-Host 'Host database'
 $dbName = Read-Host 'Nama database'
 $dbUser = Read-Host 'User database'
 
-mysqldump --host="$dbHost" --user="$dbUser" --password --single-transaction --routines --triggers --events --set-gtid-purged=OFF --result-file="$backupFile" "$dbName"
+$dumpBin = (Get-Command mariadb-dump -ErrorAction SilentlyContinue)?.Source ?? (Get-Command mysqldump).Source
+$dumpVersion = & $dumpBin --version
+$gtidOption = if ($dumpVersion -match 'Maria') { @() } else { @('--set-gtid-purged=OFF') }
+& $dumpBin --host="$dbHost" --user="$dbUser" --password --single-transaction --routines --triggers --events @gtidOption --result-file="$backupFile" "$dbName"
 if ($LASTEXITCODE -ne 0) {
     throw 'Backup database gagal; jangan lanjutkan deployment.'
 }
@@ -80,6 +102,7 @@ Get-Item $backupFile | Select-Object FullName, Length, LastWriteTime
 Cadangkan struktur folder persis seperti aslinya, termasuk dokumen privat:
 
 ```bash
+set -euo pipefail
 timestamp="$(date +%Y%m%d-%H%M%S)"
 tar -czf "$HOME/secure-backups/sahabat-perjalanan/storage-$timestamp.tar.gz" \
   storage/app/private \
@@ -99,8 +122,12 @@ Uji restore tidak boleh menyentuh produksi sama sekali:
 3. Pulihkan database ke database uji:
 
    ```bash
-   gzip -dc database-YYYYMMDD-HHMMSS.sql.gz | mysql --host="$TEST_DB_HOST" --user="$TEST_DB_USERNAME" --password "$TEST_DB_DATABASE"
+   set -euo pipefail
+   mysql_bin="$(command -v mariadb || command -v mysql)"
+   gzip -dc database-YYYYMMDD-HHMMSS.sql.gz | "$mysql_bin" --host="$TEST_DB_HOST" --user="$TEST_DB_USERNAME" --password "$TEST_DB_DATABASE"
    ```
+
+   `pipefail` di sini juga wajib agar kegagalan `gzip -dc` (file rusak/terpotong) tidak tertutup status client database.
 
 4. Pulihkan `storage/app/private` dan `storage/app/public` hanya ke folder aplikasi uji. Pastikan symlink `public/storage` aplikasi uji menunjuk folder uji, bukan folder produksi.
 5. Buat `.env` uji dari salinan terenkripsi, lalu ubah minimal: `APP_ENV=local`/`staging`, `APP_URL` alamat uji, `DB_*` database uji, `SESSION_SECURE_COOKIE` sesuai skema uji, `QUEUE_CONNECTION=sync`, mailer log/nonaktif, dan kredensial layanan eksternal dinonaktifkan. Pertahankan `APP_KEY` dari backup bila menguji data terenkripsi; jangan menjalankan `key:generate` pada salinan restore.

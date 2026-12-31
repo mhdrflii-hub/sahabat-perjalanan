@@ -12,7 +12,9 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -67,10 +69,36 @@ class BookingController extends Controller
      */
     public function saveDraft(Request $request, Car $car, BookingDraftService $drafts): JsonResponse
     {
-        $drafts->remember($request->session(), $car->id, $request->all());
+        $lock = Cache::lock('booking-session:'.$request->session()->getId(), 30);
+        try {
+            $lock->block(10);
+        } catch (LockTimeoutException) {
+            return response()->json(['saved' => false, 'stale' => true])
+                ->header('Cache-Control', 'no-store, private');
+        }
+        try {
+            // Session request ini bisa dimuat sebelum submit selesai.
+            // Muat ulang di dalam lock agar token/idempotency hasil
+            // submit terlihat dan tidak tertimpa salinan lama.
+            $this->reloadPersistedSession($request);
+            $key = $request->input('idempotency_key');
+            $issuedKeys = $request->session()->get('booking_idempotency_keys', []);
+            $alreadySubmitted = is_string($key) && $key !== ''
+                && $request->session()->has('booking_idempotency_results.'.$key);
+            if (! is_string($key) || ($issuedKeys[$car->id] ?? null) !== $key || $alreadySubmitted) {
+                $request->session()->save();
 
-        return response()->json(['saved' => true])
-            ->header('Cache-Control', 'no-store, private');
+                return response()->json(['saved' => false, 'stale' => true])
+                    ->header('Cache-Control', 'no-store, private');
+            }
+            $drafts->remember($request->session(), $car->id, $request->all());
+            $request->session()->save();
+
+            return response()->json(['saved' => true])
+                ->header('Cache-Control', 'no-store, private');
+        } finally {
+            $lock->release();
+        }
     }
 
     public function estimate(Request $request, PricingService $pricing): JsonResponse
@@ -145,6 +173,47 @@ class BookingController extends Controller
     }
 
     public function store(StoreBookingRequest $request, BookingService $bookings, BookingDraftService $drafts): RedirectResponse
+    {
+        // Serialkan mutasi session submit dengan autosave draft untuk
+        // session yang sama. Autosave yang datang sesudahnya memuat
+        // ulang session dan ditolak sebagai stale di saveDraft().
+        $lock = Cache::lock('booking-session:'.$request->session()->getId(), 30);
+        try {
+            $lock->block(10);
+        } catch (LockTimeoutException) {
+            throw ValidationException::withMessages([
+                'customer_whatsapp' => 'Pengiriman sedang diproses, jadi booking belum terkirim. Isian Anda tetap di form ini — tunggu sebentar, lalu kirim lagi.',
+            ]);
+        }
+        try {
+            $this->reloadPersistedSession($request);
+
+            $response = $this->storeLocked($request, $bookings, $drafts);
+            // Simpan session selagi lock dipegang; middleware menyimpan
+            // lagi sesudahnya dengan atribut yang sama.
+            $request->session()->save();
+
+            return $response;
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function reloadPersistedSession(Request $request): void
+    {
+        $session = $request->session();
+        if (! method_exists($session, 'loadSession') || ! method_exists($session, 'getHandler')) {
+            return;
+        }
+        // Hanya muat ulang bila handler benar-benar punya salinan
+        // tersimpan; session simulasi test tidak boleh terhapus.
+        $persisted = $session->getHandler()->read($session->getId());
+        if (is_string($persisted) && $persisted !== '') {
+            $session->loadSession();
+        }
+    }
+
+    private function storeLocked(StoreBookingRequest $request, BookingService $bookings, BookingDraftService $drafts): RedirectResponse
     {
         $data = $request->validated();
         $idempotencyKey = $data['idempotency_key'] ?? null;

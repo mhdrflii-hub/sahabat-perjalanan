@@ -63,7 +63,13 @@ class EnsureCustomerWhatsappUnique extends Command
                 $normalized = Customer::normalizeWhatsapp($row->whatsapp);
                 if (in_array((int) $row->id, $invalidIds, true)) {
                     DB::table('customers')->where('id', $row->id)->update(['whatsapp' => null]);
-                } elseif ($normalized !== $row->whatsapp) {
+                } elseif ($row->whatsapp !== null
+                    && preg_match('/^628\d{8,11}$/', $normalized) === 1
+                    && $normalized !== $row->whatsapp) {
+                    // Null tetap null: tanpa penjaga ini null berubah
+                    // menjadi '' pada jalan pertama lalu kembali null
+                    // pada jalan berikutnya (tidak idempoten dan dua ''
+                    // bisa menggagalkan index unik).
                     DB::table('customers')->where('id', $row->id)->update(['whatsapp' => $normalized]);
                 }
             }

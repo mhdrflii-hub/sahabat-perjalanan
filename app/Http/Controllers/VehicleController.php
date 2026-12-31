@@ -63,9 +63,17 @@ class VehicleController extends Controller
                 'sort.in' => 'Pilihan urutan harga tidak valid.',
             ]);
         } catch (ValidationException $exception) {
-            // Kembali ke halaman armada tepat di kotak error filter, bukan
-            // ke halaman sebelumnya yang mungkin tidak menampilkan error.
-            return redirect()->to(route('vehicles.index').'#filter-form-errors')
+            // Filter lain yang valid (pencarian/kategori/urutan/layanan)
+            // tetap diterapkan; hanya field yang error yang dibuang dari
+            // query. Isian mentah tetap terbawa sebagai old input agar
+            // pelanggan bisa membetulkan harga tanpa kehilangan filter.
+            $invalidFields = array_keys($exception->errors());
+            $validFilters = collect($request->only([
+                'search', 'category_id', 'max_price', 'service', 'sort',
+            ]))->reject(fn ($value, string $field): bool => in_array($field, $invalidFields, true)
+                || $value === null || $value === '' || is_array($value))->all();
+
+            return redirect()->to(route('vehicles.index', $validFilters).'#filter-form-errors')
                 ->withErrors($exception->errors())
                 ->withInput($request->except(['_token']));
         }

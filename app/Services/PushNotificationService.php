@@ -27,6 +27,12 @@ class PushNotificationService
 
     public const MAX_SUBSCRIPTIONS_PER_USER = 10;
 
+    public const MAX_TOTAL_SUBSCRIPTIONS = 30;
+
+    public const TIME_BUDGET_SECONDS = 8;
+
+    public const MAX_TEST_SUBSCRIPTIONS = 3;
+
     public function pruneStale(): int
     {
         return StoredPushSubscription::query()
@@ -48,7 +54,10 @@ class PushNotificationService
             ->latest('updated_at')
             ->get()
             ->groupBy('user_id')
-            ->flatMap(fn ($group) => $group->take(self::MAX_SUBSCRIPTIONS_PER_USER));
+            ->flatMap(fn ($group) => $group->take(self::MAX_SUBSCRIPTIONS_PER_USER))
+            ->sortByDesc('updated_at')
+            ->take($this->maxTotalSubscriptions())
+            ->values();
 
         return $this->deliver($subscriptions, [
             'title' => 'Booking Baru Masuk',
@@ -64,7 +73,10 @@ class PushNotificationService
         }
 
         return $this->deliver(
-            $admin->pushSubscriptions()->get(),
+            $admin->pushSubscriptions()
+                ->latest('updated_at')
+                ->limit($this->maxTestSubscriptions())
+                ->get(),
             [
                 'title' => 'Uji notifikasi Sahabat Perjalanan',
                 'body' => 'Notifikasi browser admin berhasil diterima.',
@@ -79,21 +91,10 @@ class PushNotificationService
      */
     private function deliver(Collection $subscriptions, array $payload): int
     {
+        // Cap global berlaku juga untuk pemanggil mana pun, bukan hanya
+        // notifyAdminsOfBooking().
+        $subscriptions = $subscriptions->take($this->maxTotalSubscriptions())->values();
         try {
-            $webPush = new WebPush([
-                'VAPID' => [
-                    'subject' => config('webpush.subject'),
-                    'publicKey' => config('webpush.public_key'),
-                    'privateKey' => config('webpush.private_key'),
-                ],
-            ], [
-                'TTL' => 60,
-                'urgency' => 'normal',
-            ], new Client([
-                'allow_redirects' => false,
-                'connect_timeout' => 2,
-                'timeout' => 5,
-            ]));
             $jsonPayload = json_encode($payload, JSON_THROW_ON_ERROR);
         } catch (Throwable $exception) {
             Log::error('Web Push could not be initialized.', [
@@ -104,9 +105,33 @@ class PushNotificationService
         }
 
         $delivered = 0;
+        $deadline = microtime(true) + $this->timeBudgetSeconds();
 
-        foreach ($subscriptions as $storedSubscription) {
+        foreach ($subscriptions as $index => $storedSubscription) {
+            $remaining = $deadline - microtime(true);
+            if ($remaining <= 0) {
+                Log::warning('Web Push time budget exhausted; remaining subscriptions skipped.', [
+                    'skipped_count' => $subscriptions->count() - $index,
+                ]);
+                break;
+            }
             try {
+                // Timeout per endpoint tidak boleh melewati sisa anggaran
+                // global, jadi client dibuat dengan sisa waktu saat ini.
+                $webPush = new WebPush([
+                    'VAPID' => [
+                        'subject' => config('webpush.subject'),
+                        'publicKey' => config('webpush.public_key'),
+                        'privateKey' => config('webpush.private_key'),
+                    ],
+                ], [
+                    'TTL' => 60,
+                    'urgency' => 'normal',
+                ], new Client([
+                    'allow_redirects' => false,
+                    'connect_timeout' => min(2, max(0.5, $remaining)),
+                    'timeout' => min(5, max(0.5, $remaining)),
+                ]));
                 $storedSubscription->update(['last_used_at' => now()]);
                 $report = $webPush->sendOneNotification(Subscription::create([
                     'endpoint' => $storedSubscription->endpoint,
@@ -142,5 +167,20 @@ class PushNotificationService
         }
 
         return $delivered;
+    }
+
+    private function maxTotalSubscriptions(): int
+    {
+        return max(1, min(100, (int) config('webpush.max_total_subscriptions', self::MAX_TOTAL_SUBSCRIPTIONS)));
+    }
+
+    private function maxTestSubscriptions(): int
+    {
+        return max(1, min(10, (int) config('webpush.max_test_subscriptions', self::MAX_TEST_SUBSCRIPTIONS)));
+    }
+
+    private function timeBudgetSeconds(): int
+    {
+        return max(1, min(30, (int) config('webpush.time_budget_seconds', self::TIME_BUDGET_SECONDS)));
     }
 }

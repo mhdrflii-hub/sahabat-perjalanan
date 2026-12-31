@@ -118,6 +118,16 @@ return [
     |
     */
 
+    /*
+    | Proxy tepercaya untuk header X-Forwarded-*. Nilai ini masuk config
+    | cache; bootstrap/app.php juga membaca .env langsung sebagai
+    | cadangan karena env() kosong setelah config:cache.
+    */
+    'trusted_proxies' => array_values(array_filter(array_map(
+        'trim',
+        explode(',', (string) env('TRUSTED_PROXIES', '')),
+    ), fn (string $proxy): bool => $proxy !== '' && $proxy !== '*')),
+
     'maintenance' => [
         'driver' => env('APP_MAINTENANCE_DRIVER', 'file'),
         'store' => env('APP_MAINTENANCE_STORE', 'database'),

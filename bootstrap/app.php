@@ -22,10 +22,27 @@ return Application::configure(basePath: dirname(__DIR__))
         // tidak percaya header X-Forwarded-* dari klien (aman untuk
         // throttle). Di Railway/Hostinger isi TRUSTED_PROXIES dengan
         // IP/CIDR proxy platform bila tersedia.
+        // env() kosong setelah `php artisan config:cache` karena .env
+        // tidak lagi dimuat; baca TRUSTED_PROXIES langsung dari .env
+        // sebagai cadangan agar pengaturan proxy tidak hilang diam-diam
+        // sesudah config cache dibuat. Environment proses tetap menang.
+        $trustedProxiesValue = (string) env('TRUSTED_PROXIES', '');
+        if ($trustedProxiesValue === '') {
+            $envFile = dirname(__DIR__).'/.env';
+            if (is_readable($envFile)) {
+                foreach (file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $line) {
+                    $line = trim($line);
+                    if (str_starts_with($line, 'TRUSTED_PROXIES=') || str_starts_with($line, 'export TRUSTED_PROXIES=')) {
+                        $trustedProxiesValue = trim(substr($line, strpos($line, '=') + 1), " \t\"'");
+                        break;
+                    }
+                }
+            }
+        }
         $trustedProxies = array_values(array_filter(array_map(
             'trim',
-            explode(',', (string) env('TRUSTED_PROXIES', '')),
-        )));
+            explode(',', $trustedProxiesValue),
+        ), fn (string $proxy): bool => $proxy !== '' && $proxy !== '*'));
         if ($trustedProxies !== []) {
             $middleware->trustProxies(at: $trustedProxies);
         }

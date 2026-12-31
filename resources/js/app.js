@@ -212,14 +212,20 @@ if (bookingEstimateForm) {
     // berumur pendek di server. Kegagalan autosave tidak mengganggu form;
     // isian terakhir tetap diselamatkan server bila submit kena 419/429.
     let draftTimeout;
+    let draftAbortController;
+    let bookingSubmitting = false;
     const saveDraft = () => {
+        if (bookingSubmitting) return;
         window.clearTimeout(draftTimeout);
         draftTimeout = window.setTimeout(() => {
+            if (bookingSubmitting) return;
+            draftAbortController?.abort();
+            draftAbortController = new AbortController();
             const data = new FormData(bookingEstimateForm);
             data.delete('_token');
-            data.delete('idempotency_key');
             data.delete('car_id');
             fetch(bookingEstimateForm.dataset.draftUrl, {
+                signal: draftAbortController.signal,
                 method: 'POST',
                 headers: {
                     Accept: 'application/json',
@@ -238,6 +244,11 @@ if (bookingEstimateForm) {
     const bookingSubmitButton = bookingEstimateForm.querySelector('button[type="submit"]');
     const bookingSubmitLabel = bookingSubmitButton?.textContent;
     bookingEstimateForm.addEventListener('submit', () => {
+        // Autosave yang masih terbang tidak boleh selesai sesudah submit
+        // dan menimpa session/token sukses dengan salinan session lama.
+        bookingSubmitting = true;
+        window.clearTimeout(draftTimeout);
+        draftAbortController?.abort();
         if (bookingSubmitButton) {
             bookingSubmitButton.disabled = true;
             bookingSubmitButton.textContent = 'Mengirim...';
@@ -247,6 +258,7 @@ if (bookingEstimateForm) {
     // Tombol Back/bfcache mengembalikan halaman apa adanya, termasuk tombol
     // "Mengirim..." yang nonaktif. Pulihkan agar form bisa dikirim lagi.
     window.addEventListener('pageshow', () => {
+        bookingSubmitting = false;
         if (bookingSubmitButton) {
             bookingSubmitButton.disabled = false;
             if (bookingSubmitLabel) {

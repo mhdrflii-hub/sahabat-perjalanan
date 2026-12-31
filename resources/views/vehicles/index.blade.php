@@ -23,7 +23,7 @@
                 <div class="form-error" id="booking-error" tabindex="-1" role="alert" data-form-errors><p>{{ session('booking_error') }}</p></div>
             @endif
             @if ($errors->any())
-                <div class="form-error" id="filter-form-errors" tabindex="-1" role="alert" data-form-errors><p>Filter tidak dapat diterapkan:</p><ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
+                <div class="form-error" id="filter-form-errors" tabindex="-1" role="alert" data-form-errors><p>Periksa filter yang ditandai di bawah ini. Filter lain yang valid tetap diterapkan.</p></div>
             @endif
             <form method="get" action="{{ route('vehicles.index') }}" class="fleet-filters">
                 <span class="fleet-filter-field"><input id="filter-search" type="search" name="search" value="{{ old('search', $filters['search'] ?? '') }}" placeholder="Cari nama kendaraan" aria-label="Cari nama kendaraan" @error('search') aria-invalid="true" aria-describedby="search-error" @enderror>@error('search')<span class="field-error" id="search-error" role="alert">{{ $message }}</span>@enderror</span>
