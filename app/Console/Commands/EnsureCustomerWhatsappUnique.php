@@ -30,10 +30,17 @@ class EnsureCustomerWhatsappUnique extends Command
 
         $rows = DB::table('customers')->orderBy('id')->get(['id', 'whatsapp']);
         $groups = [];
+        $invalidIds = [];
         foreach ($rows as $row) {
             $normalized = Customer::normalizeWhatsapp($row->whatsapp);
-            if ($normalized !== '') {
+            if (preg_match('/^628\d{8,11}$/', $normalized) === 1) {
                 $groups[$normalized][] = (int) $row->id;
+            } elseif ($row->whatsapp !== null) {
+                // Kosong, spasi, tanda baca, huruf, atau nomor yang tidak
+                // mungkin nomor WhatsApp Indonesia: jangan membuat index
+                // unik/deploy gagal. Nilai invalid dikosongkan (null),
+                // data pelanggan dan dokumennya tidak dihapus.
+                $invalidIds[] = (int) $row->id;
             }
         }
         $duplicates = array_filter($groups, fn (array $ids): bool => count($ids) > 1);
@@ -49,14 +56,24 @@ class EnsureCustomerWhatsappUnique extends Command
             return self::FAILURE;
         }
 
-        DB::transaction(function () use ($rows): void {
+        $this->ensureWhatsappColumnNullable();
+
+        DB::transaction(function () use ($rows, $invalidIds): void {
             foreach ($rows as $row) {
                 $normalized = Customer::normalizeWhatsapp($row->whatsapp);
-                if ($normalized !== '' && $normalized !== $row->whatsapp) {
+                if (in_array((int) $row->id, $invalidIds, true)) {
+                    DB::table('customers')->where('id', $row->id)->update(['whatsapp' => null]);
+                } elseif ($normalized !== $row->whatsapp) {
                     DB::table('customers')->where('id', $row->id)->update(['whatsapp' => $normalized]);
                 }
             }
         });
+        if ($invalidIds !== []) {
+            $this->warn(
+                'WhatsApp kosong/tidak valid pada data pelanggan #'.implode(', #', $invalidIds)
+                .' dikosongkan agar tidak menghalangi index unik. Lengkapi nomornya di menu Data Pelanggan.'
+            );
+        }
 
         if ($this->hasUniqueIndex()) {
             $this->info('Index unik WhatsApp pelanggan sudah terpasang; nomor sudah ternormalisasi.');
@@ -70,6 +87,23 @@ class EnsureCustomerWhatsappUnique extends Command
         $this->info('Index unik WhatsApp pelanggan berhasil dipasang.');
 
         return self::SUCCESS;
+    }
+
+    private function ensureWhatsappColumnNullable(): void
+    {
+        foreach (Schema::getColumns('customers') as $column) {
+            if (($column['name'] ?? null) === 'whatsapp' && ! ($column['nullable'] ?? false)) {
+                if ($this->hasUniqueIndex()) {
+                    Schema::table('customers', function (Blueprint $table): void {
+                        $table->dropUnique('customers_whatsapp_unique');
+                    });
+                }
+                Schema::table('customers', function (Blueprint $table): void {
+                    $table->string('whatsapp', 30)->nullable()->change();
+                });
+                break;
+            }
+        }
     }
 
     private function hasUniqueIndex(): bool

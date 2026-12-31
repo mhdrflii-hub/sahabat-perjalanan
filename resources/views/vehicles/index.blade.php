@@ -39,9 +39,9 @@
                     <option value="price_asc" @selected(old('sort', $filters['sort'] ?? '') === 'price_asc')>Harga termurah</option>
                     <option value="price_desc" @selected(old('sort', $filters['sort'] ?? '') === 'price_desc')>Harga termahal</option>
                 </select>@error('sort')<span class="field-error" id="sort-error" role="alert">{{ $message }}</span>@enderror</span>
-                <button class="button button-dark" type="submit">Terapkan</button>
+                <button class="button button-dark fleet-filter-submit" type="submit">Terapkan</button>
                 @if (array_filter($filters ?? []))
-                    <a class="button button-outline-dark" href="{{ route('vehicles.index') }}">Reset filter</a>
+                    <a class="button button-outline-dark fleet-filter-submit" href="{{ route('vehicles.index') }}">Reset filter</a>
                 @endif
             </form>
             <div class="vehicle-grid">

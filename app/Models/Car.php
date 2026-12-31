@@ -29,17 +29,43 @@ use Illuminate\Support\Str;
 class Car extends Model
 {
     /**
-     * Identitas armada khusus stabil dan case-insensitive: "ALPHARD G",
-     * "alphard-g", dan "Alphard  G" adalah mobil yang sama. Nama/slug
-     * dikanonikkan setiap mobil disimpan dan tarifnya ditegakkan lagi,
-     * jadi edit admin tidak bisa membuka tarif yang dilarang.
+     * Identitas armada khusus stabil dan case-insensitive. Varian nama
+     * seperti "Hiace Premio", "Toyota Hiace Commuter", dan
+     * "Alphard G AT" tetap dikenali dari nama, slug, merek, atau model
+     * dan tarifnya terkunci. Nama varian tidak dihapus; hanya identitas
+     * persis Alphard/Alphard G dan Hiace/Toyota Hiace yang dikanonikkan.
      */
     public static function identityKey(?string $value): string
     {
         return trim(preg_replace('/[^a-z0-9]+/', '-', Str::lower(trim((string) $value))) ?? '', '-');
     }
 
-    public static function isAlphardIdentity(?string $name, ?string $slug): bool
+    /** @param list<?string> $values */
+    private static function identityContains(array $values, string $needle): bool
+    {
+        foreach ($values as $value) {
+            $key = self::identityKey($value);
+            $tokens = array_filter(explode('-', $key));
+            if (in_array($needle, $tokens, true)
+                || str_starts_with(str_replace('-', '', $key), $needle)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public static function isAlphardIdentity(?string $name, ?string $slug, ?string $make = null, ?string $model = null): bool
+    {
+        return self::identityContains([$slug, $name, $make, $model], 'alphard');
+    }
+
+    public static function isHiaceIdentity(?string $name, ?string $slug, ?string $make = null, ?string $model = null): bool
+    {
+        return self::identityContains([$slug, $name, $make, $model], 'hiace');
+    }
+
+    public static function isExactAlphardIdentity(?string $name, ?string $slug): bool
     {
         return array_intersect(
             [self::identityKey($slug), self::identityKey($name)],
@@ -47,7 +73,7 @@ class Car extends Model
         ) !== [];
     }
 
-    public static function isHiaceIdentity(?string $name, ?string $slug): bool
+    public static function isExactHiaceIdentity(?string $name, ?string $slug): bool
     {
         return array_intersect(
             [self::identityKey($slug), self::identityKey($name)],
@@ -57,12 +83,12 @@ class Car extends Model
 
     public function isAlphardG(): bool
     {
-        return self::isAlphardIdentity($this->name, $this->slug);
+        return self::isAlphardIdentity($this->name, $this->slug, $this->make, $this->model);
     }
 
     public function isHiace(): bool
     {
-        return self::isHiaceIdentity($this->name, $this->slug);
+        return self::isHiaceIdentity($this->name, $this->slug, $this->make, $this->model);
     }
 
     /** @return array<string, ?int>|null */
@@ -82,14 +108,17 @@ class Car extends Model
     protected static function booted(): void
     {
         static::saving(function (Car $car): void {
-            if ($car->isAlphardG()) {
+            if (self::isExactAlphardIdentity($car->name, $car->slug)) {
                 $car->name = 'Alphard G';
                 $car->slug = 'alphard-g';
-            } elseif ($car->isHiace()) {
+            } elseif (self::isExactHiaceIdentity($car->name, $car->slug)) {
                 $car->name = 'Hiace';
                 $car->slug = 'hiace';
             } elseif (is_string($car->slug)) {
-                $car->slug = Str::lower(trim($car->slug));
+                // Varian seperti hiace-premio/alphard-g-at dipertahankan,
+                // hanya slug-nya dinormalisasi; tarif tetap ditegakkan
+                // lewat isAlphardG()/isHiace() saat mobil tersimpan.
+                $car->slug = self::identityKey($car->slug);
             }
         });
         static::saved(function (Car $car): void {

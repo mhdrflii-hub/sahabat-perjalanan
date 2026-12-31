@@ -17,6 +17,13 @@ class DatabaseSeeder extends Seeder
         $this->call(CarSeeder::class);
         $this->call(CategorySeeder::class);
         $this->call(SettingsSeeder::class);
-        $this->call(AdminUserSeeder::class);
+        // DatabaseSeeder instalasi baru tidak boleh gagal hanya karena
+        // admin belum diisi; tetapi AdminUserSeeder yang dijalankan
+        // langsung tetap gagal keras bila env admin kosong.
+        if (filled(config('admin.email')) && filled(config('admin.password'))) {
+            $this->call(AdminUserSeeder::class);
+        } elseif (isset($this->command)) {
+            $this->command->warn('ADMIN_EMAIL/ADMIN_PASSWORD kosong: akun admin belum dibuat. Isi env admin lalu jalankan php artisan db:seed --class=AdminUserSeeder --force.');
+        }
     }
 }

@@ -4,7 +4,6 @@ namespace App\Http\Requests;
 
 use App\Models\Car;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class StoreCarRequest extends FormRequest
@@ -23,12 +22,12 @@ class StoreCarRequest extends FormRequest
         }
         // Kanonikkan sebelum aturan unik slug, supaya varian huruf
         // besar/kecil tidak lolos lalu bertabrakan saat disimpan.
-        if (Car::isAlphardIdentity(is_string($name) ? $name : null, is_string($slug) ? $slug : null)) {
+        if (Car::isExactAlphardIdentity(is_string($name) ? $name : null, is_string($slug) ? $slug : null)) {
             $this->merge(['name' => 'Alphard G', 'slug' => 'alphard-g']);
-        } elseif (Car::isHiaceIdentity(is_string($name) ? $name : null, is_string($slug) ? $slug : null)) {
+        } elseif (Car::isExactHiaceIdentity(is_string($name) ? $name : null, is_string($slug) ? $slug : null)) {
             $this->merge(['name' => 'Hiace', 'slug' => 'hiace']);
         } elseif (is_string($slug)) {
-            $this->merge(['slug' => Str::lower(trim($slug))]);
+            $this->merge(['slug' => Car::identityKey($slug)]);
         }
     }
 

@@ -114,6 +114,12 @@ if (bookingEstimateForm) {
 
             return row;
         }));
+        if (estimate.price_capped && estimate.cap_note) {
+            const note = document.createElement('p');
+            note.className = 'estimate-cap-note';
+            note.textContent = estimate.cap_note;
+            document.querySelector('[data-estimate-tariffs]').append(note);
+        }
         updateWhatsappLink(estimate.car_name, estimate.service_type);
         estimateMessage.textContent = 'Estimasi biaya sewa berdasarkan jadwal dan tarif yang tersedia.';
         estimateError.hidden = true;

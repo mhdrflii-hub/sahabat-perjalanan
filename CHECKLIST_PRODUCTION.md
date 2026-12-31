@@ -4,8 +4,10 @@
 
 - [ ] Hosting permanen Hostinger atas nama client dan domain finalnya; hosting lama (Wasmer) tidak dipakai lagi.
 - [ ] Database produksi telah diidentifikasi dan koneksi diverifikasi.
-- [ ] Backup database dan `storage/app/public` serta `storage/app/private` berhasil dan restore sudah diuji.
-- [ ] Semua kredensial baru di Hostinger: `APP_KEY` dibuat baru di server (bukan salinan dari Wasmer lama), database dan password-nya baru, akun admin dengan password baru, dan pasangan VAPID baru bila Push diaktifkan.
+- [ ] Backup rutin harian database + `storage/app/public` + `storage/app/private` (dokumen KTP/SIM/KK dan bukti pembayaran) terenkripsi, ada salinan offsite, retensi harian/mingguan/bulanan diterapkan, dan kegagalan backup terpantau.
+- [ ] Uji restore terisolasi (database, folder, `.env`, dan storage terpisah dari produksi; cron/push/email uji mati) lulus dan lingkungan uji berisi data pribadi sudah dihapus aman.
+- [ ] Semua kredensial baru di Hostinger: `APP_KEY` dibuat baru sekali di server pada instalasi pertama (bukan salinan dari Wasmer lama dan tidak diulang pada situs berjalan), database dan password-nya baru, akun admin dengan password baru, dan pasangan VAPID baru bila Push diaktifkan.
+- [ ] Urutan rilis aman diikuti: maintenance secret, unggah tanpa menimpa `.env`/`storage`, izin folder, `optimize:clear`, migration, admin seeder, storage link, lalu `config:cache` + `view:cache` setelah environment final.
 - [ ] `APP_DEBUG=false`, HTTPS, `SESSION_SECURE_COOKIE=true`, dan akses environment secret diverifikasi di hosting.
 - [ ] Tidak ada `.env`, key, credential, database dump, atau file bukti pembayaran dalam artifact deploy.
 

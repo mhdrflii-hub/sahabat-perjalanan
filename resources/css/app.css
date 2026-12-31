@@ -70,7 +70,7 @@ h1, h2 { font-family: 'Plus Jakarta Sans', Inter, sans-serif; letter-spacing: -.
 .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 35px; margin-bottom: 30px; }
 .section-heading h2, .feature-grid h2 { margin: 0; font-size: clamp(28px, 4vw, 38px); }
 .section-heading > p { max-width: 380px; margin: 0; color: #657280; font-size: 13px; line-height: 1.7; }
-.fleet-filters { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr auto auto; gap: 9px; margin-bottom: 22px; }
+.fleet-filters { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr auto auto; align-items: start; gap: 9px; margin-bottom: 22px; }
 .fleet-filters input, .fleet-filters select { min-width: 0; min-height: 43px; padding: 9px 10px; border: 1px solid #d8dee3; color: #344555; background: #fff; font-size: 11px; }
 .contact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 .contact-card { padding: 30px; border: 1px solid #e5e9ec; }
@@ -1607,6 +1607,8 @@ input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="
 .fleet-filter-field { display: grid; align-content: start; gap: 0; min-width: 0; }
 .fleet-filter-field input, .fleet-filter-field select { width: 100%; }
 .fleet-filter-field .field-error { margin: 6px 0 0; }
+/* Pesan error membuat baris filter lebih tinggi; tombol tidak boleh ikut melebar. */
+.fleet-filters > .fleet-filter-submit { align-self: start; height: 43px; min-height: 43px; white-space: nowrap; }
 
 /* Audit putaran ketujuh: kalender judul bulan + hari ini */
 .calendar-month-title { margin: 0; color: #17283a; font-size: 20px; text-align: center; }

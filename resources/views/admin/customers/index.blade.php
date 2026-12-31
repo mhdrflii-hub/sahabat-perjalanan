@@ -23,7 +23,7 @@
         @forelse($customers as $customer)
             <tr>
                 <td data-label="Nama">{{ $customer->name }}</td>
-                <td data-label="WhatsApp"><a class="text-link" href="https://wa.me/{{ \App\Models\Customer::normalizeWhatsapp($customer->whatsapp) }}" target="_blank" rel="noopener">{{ $customer->whatsapp }}</a></td>
+                <td data-label="WhatsApp">@if ($customer->whatsapp)<a class="text-link" href="https://wa.me/{{ \App\Models\Customer::normalizeWhatsapp($customer->whatsapp) }}" target="_blank" rel="noopener">{{ $customer->whatsapp }}</a>@else<span>Belum diisi</span>@endif</td>
                 <td data-label="Email">{{ $customer->email ?? '-' }}</td>
                 <td data-label="Booking">{{ $customer->bookings_count }}</td>
                 <td data-label="Dokumen">

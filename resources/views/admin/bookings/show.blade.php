@@ -139,6 +139,7 @@
             @foreach ($booking->pricing_snapshot['tariffs'] ?? [] as $tariff)
                 <p>{{ ['daily' => 'Harian', 'weekly' => 'Mingguan', 'monthly' => 'Bulanan'][$tariff['unit'] ?? ''] ?? 'Tarif' }} × {{ $tariff['quantity'] }} <strong>Rp{{ number_format($tariff['unit_price'], 0, ',', '.') }}</strong></p>
             @endforeach
+            @if (! empty($booking->pricing_snapshot['cap_note']))<p>{{ $booking->pricing_snapshot['cap_note'] }}</p>@endif
         </section>
 
         <section class="admin-detail-card">

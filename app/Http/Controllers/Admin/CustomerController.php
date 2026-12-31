@@ -49,7 +49,7 @@ class CustomerController extends Controller
         // Duplikat antar format (08... vs 628...) ikut terdeteksi.
         $duplicateWhatsapp = Customer::query()->pluck('whatsapp')
             ->map(fn ($w) => Customer::normalizeWhatsapp($w))
-            ->filter()
+            ->filter(fn (string $w): bool => preg_match('/^628\d{8,11}$/', $w) === 1)
             ->countBy()
             ->filter(fn (int $count): bool => $count > 1)
             ->keys()

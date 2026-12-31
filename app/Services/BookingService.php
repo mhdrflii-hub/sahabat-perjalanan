@@ -6,7 +6,9 @@ use App\Enums\BookingStatus;
 use App\Models\Booking;
 use App\Models\Car;
 use App\Models\Customer;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -48,15 +50,33 @@ class BookingService
     {
         $idempotencyKey = $data['idempotency_key'] ?? null;
 
-        // Serialkan pembuatan booking per nomor WhatsApp supaya batas
-        // hold aktif tidak bisa dilewati request bersamaan ke mobil lain.
-        $lock = Cache::lock(
+        // Serialkan pembuatan booking secara global lalu per nomor
+        // WhatsApp supaya batas hold global dan per nomor tidak bisa
+        // dilewati request bersamaan. Urutan lock selalu sama.
+        $waitSeconds = max(0, (int) config('booking.lock_wait_seconds', 5));
+        $globalLock = Cache::lock('booking-hold-global', 30);
+        $whatsappLock = Cache::lock(
             'booking-hold:'.hash('sha256', Customer::normalizeWhatsapp($data['customer_whatsapp'] ?? '')),
             30,
         );
 
         try {
-            $result = $lock->block(10, fn (): array => $this->createInTransaction($data, $idempotencyKey));
+            $result = $globalLock->block(
+                $waitSeconds,
+                fn (): array => $whatsappLock->block(
+                    $waitSeconds,
+                    fn (): array => $this->createInTransaction($data, $idempotencyKey),
+                ),
+            );
+        } catch (LockTimeoutException) {
+            // Antrean pembuatan booking sedang penuh: jawab 429 ramah,
+            // bukan 500. Handler exception mengembalikan isian pelanggan
+            // ke form booking yang sama.
+            throw new ThrottleRequestsException(
+                'Terlalu banyak pengiriman booking bersamaan, jadi booking belum terkirim. Isian Anda tetap tersimpan di form ini — tunggu sebentar, lalu kirim lagi.',
+                null,
+                ['Retry-After' => '30'],
+            );
         } catch (QueryException $exception) {
             // Balapan dua request dengan kunci sama: yang kalah mengambil
             // booking yang sudah tercipta, bukan membuat duplikat/error.
@@ -136,7 +156,7 @@ class BookingService
                 ]);
             }
 
-            $this->ensureHoldLimitNotExceeded($data['customer_whatsapp']);
+            $this->ensureHoldLimitsNotExceeded($data['customer_whatsapp']);
 
             // Booking publik hanya menaut ke pelanggan tersimpan yang cocok.
             // Data pelanggan TIDAK diperbarui dari booking publik sebelum admin
@@ -181,6 +201,9 @@ class BookingService
                     'service_type' => $data['service_type'],
                     'duration_days' => $calculation['days'],
                     'tariffs' => $calculation['items'],
+                    'covered_days' => $calculation['covered_days'],
+                    'price_capped' => $calculation['price_capped'],
+                    'cap_note' => $calculation['cap_note'],
                     'total' => $calculation['total'],
                 ],
                 'tracking_token_hash' => hash('sha256', $trackingToken),
@@ -198,10 +221,11 @@ class BookingService
 
     /**
      * Satu nomor WhatsApp hanya boleh punya sejumlah booking publik yang
-     * masih menahan tanggal (hold belum kedaluwarsa). Booking terkonfirmasi
-     * dan hold yang sudah lewat tidak dihitung.
+     * masih menahan tanggal, dan total antrean publik juga dibatasi
+     * supaya banyak nomor palsu tidak menahan armada tanpa batas.
+     * Booking terkonfirmasi dan hold yang sudah lewat tidak dihitung.
      */
-    private function ensureHoldLimitNotExceeded(string $whatsapp): void
+    private function ensureHoldLimitsNotExceeded(string $whatsapp): void
     {
         $limit = max(1, (int) config('booking.max_active_holds_per_whatsapp', 3));
         $normalized = Customer::normalizeWhatsapp($whatsapp);
@@ -221,6 +245,19 @@ class BookingService
         if ($activeHolds >= $limit) {
             throw ValidationException::withMessages([
                 'customer_whatsapp' => 'Nomor WhatsApp ini sudah memiliki '.$limit.' booking yang sedang ditahan dan menunggu konfirmasi admin. Selesaikan atau tunggu booking tersebut kedaluwarsa terlebih dahulu, atau hubungi admin bila memang membutuhkan lebih banyak unit.',
+            ]);
+        }
+
+        $globalLimit = max(1, (int) config('booking.max_active_public_holds', 30));
+        $publicHolds = Booking::query()
+            ->where('status', BookingStatus::PendingReview->value)
+            ->whereNotNull('expires_at')
+            ->where('expires_at', '>', now())
+            ->count();
+
+        if ($publicHolds >= $globalLimit) {
+            throw ValidationException::withMessages([
+                'customer_whatsapp' => 'Antrean booking online yang menunggu konfirmasi admin sedang penuh sementara, jadi booking belum terkirim dan tanggal belum ditahan. Silakan hubungi admin lewat WhatsApp untuk dibantu, atau coba lagi nanti setelah antrean berkurang.',
             ]);
         }
     }
