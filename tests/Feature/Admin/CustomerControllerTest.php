@@ -8,6 +8,8 @@ use App\Models\User;
 use App\Services\BookingService;
 use Database\Seeders\CarSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class CustomerControllerTest extends TestCase
@@ -89,5 +91,49 @@ class CustomerControllerTest extends TestCase
             ->assertSee('https://instagram.com/penyewa.uji')
             ->assertSee('https://tiktok.com/@penyewa_uji')
             ->assertSee('Ibu Penyewa');
+    }
+
+    public function test_admin_can_upload_ktp_sim_and_kk_in_separate_slots(): void
+    {
+        Storage::fake('private');
+        $admin = User::factory()->create(['role' => 'admin']);
+        $customer = Customer::query()->create(['name' => 'Penyewa Dokumen', 'whatsapp' => '081234567890']);
+
+        $this->actingAs($admin)->get(route('admin.customers.show', $customer))
+            ->assertOk()
+            ->assertSee('Foto KTP')
+            ->assertSee('Foto SIM')
+            ->assertSee('Foto KK')
+            ->assertSee('Belum diunggah');
+
+        foreach (['KTP', 'SIM', 'KK'] as $type) {
+            $this->actingAs($admin)->post(route('admin.customers.documents.store', $customer), [
+                'document_type' => $type,
+                'document' => UploadedFile::fake()->image(strtolower($type).'.jpg'),
+            ])->assertSessionHasNoErrors();
+        }
+        $this->assertSame(3, $customer->documents()->count());
+        foreach (['KTP', 'SIM', 'KK'] as $type) {
+            $document = $customer->documents()->where('document_type', $type)->firstOrFail();
+            Storage::disk('private')->assertExists($document->path);
+        }
+
+        // Upload ulang slot KTP menggantikan file lama, slot lain utuh.
+        $oldKtp = $customer->documents()->where('document_type', 'KTP')->firstOrFail();
+        $this->actingAs($admin)->post(route('admin.customers.documents.store', $customer), [
+            'document_type' => 'KTP',
+            'document' => UploadedFile::fake()->image('ktp-baru.jpg'),
+        ])->assertSessionHasNoErrors();
+        $this->assertSame(3, $customer->documents()->count());
+        $this->assertSame('ktp-baru.jpg', $customer->documents()->where('document_type', 'KTP')->firstOrFail()->original_name);
+        Storage::disk('private')->assertMissing($oldKtp->path);
+
+        // Dokumen privat: tamu tidak bisa membuka, admin bisa.
+        $document = $customer->documents()->where('document_type', 'SIM')->firstOrFail();
+        auth()->logout();
+        $this->get(route('admin.customers.documents.show', [$customer, $document]))
+            ->assertRedirect(route('admin.login'));
+        $this->actingAs($admin)->get(route('admin.customers.documents.show', [$customer, $document]))
+            ->assertOk();
     }
 }

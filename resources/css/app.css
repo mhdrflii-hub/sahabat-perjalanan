@@ -1503,13 +1503,35 @@ body:has(.admin-page) .floating-whatsapp { display: none !important; }
 
 /* Spesifikasi armada: kursi / BBM / transmisi */
 .vehicle-spec-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 14px 0 16px; padding: 12px 0; border-top: 1px solid #e6e9ec; border-bottom: 1px solid #e6e9ec; }
-.vehicle-spec-row > div { min-width: 0; padding: 0 12px; text-align: center; }
+.vehicle-spec-row > div { min-width: 0; padding: 0 8px; text-align: center; }
 .vehicle-spec-row > div:first-child { padding-left: 0; text-align: left; }
 .vehicle-spec-row > div:last-child { padding-right: 0; text-align: right; }
 .vehicle-spec-row > div + div { border-left: 1px solid #e6e9ec; }
-.vehicle-spec-row span { display: block; color: #8a96a5; font-size: 9px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.vehicle-spec-row span { display: block; color: #8a96a5; font-size: 9px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
 .vehicle-spec-row strong { display: block; margin-top: 4px; color: #101c2c; font-size: 13px; overflow-wrap: anywhere; }
-.showcase-card .vehicle-spec-row { margin: 12px 0 4px; }
+/* Kartu gelap homepage: label & nilai harus kontras di atas navy, kolom sempit di HP */
+.showcase-card .vehicle-spec-row { margin: 12px 0 4px; border-top-color: rgba(255,255,255,.18); border-bottom-color: rgba(255,255,255,.18); }
+.showcase-card .vehicle-spec-row > div { padding: 0 6px; }
+.showcase-card .vehicle-spec-row > div:first-child { padding-left: 0; }
+.showcase-card .vehicle-spec-row > div:last-child { padding-right: 0; }
+.showcase-card .vehicle-spec-row > div + div { border-left-color: rgba(255,255,255,.18); }
+.showcase-card .vehicle-spec-row span { color: #b9c5d5; font-size: 8px; letter-spacing: .02em; }
+.showcase-card .vehicle-spec-row strong { color: #fff; font-size: 11px; }
+
+/* Slot dokumen penyewa: KTP / SIM / KK */
+.admin-document-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 16px 0 20px; }
+.admin-document-slot { min-width: 0; padding: 16px; border: 1px solid #dfe6ef; border-radius: 12px; background: #fff; }
+.admin-document-slot h3 { margin: 0 0 6px; color: #263852; font-size: 15px; }
+.admin-document-status { margin: 0 0 10px; color: #78869a; font-size: 12px; font-weight: 700; }
+.admin-document-status.is-uploaded { color: #117447; }
+.admin-document-file { display: block; margin: 0 0 12px; overflow-wrap: anywhere; font-size: 13px; font-weight: 700; }
+.admin-document-slot form { display: grid; gap: 10px; margin: 0; }
+.admin-document-slot input[type=file] { min-width: 0; max-width: 100%; min-height: 44px; padding: 9px 10px; border: 1px solid #dfe6ef; border-radius: 8px; color: #364861; background: #fff; }
+.admin-document-slot .admin-row-actions { margin-top: 10px; }
+@media (max-width: 768px) {
+    .admin-document-slots { grid-template-columns: 1fr; }
+    .admin-document-slot input[type=file], .admin-document-slot .button { width: 100%; min-height: 46px; font-size: 16px; }
+}
 
 /* Data penyewa: sosmed & kontak darurat */
 .admin-form-section-title { margin: 18px 0 0; padding-top: 16px; border-top: 1px solid #e6ecf3; color: #263852; font-size: 14px; }

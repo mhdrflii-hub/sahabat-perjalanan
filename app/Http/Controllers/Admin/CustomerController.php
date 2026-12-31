@@ -74,12 +74,21 @@ class CustomerController extends Controller
 
     public function storeDocument(Request $request, Customer $customer): RedirectResponse
     {
+        // Slot terpisah KTP/SIM/KK mengirim satu file di field "document";
+        // field lama "documents[]" tetap diterima agar form lama tidak rusak.
         $validated = $request->validate([
             'document_type' => ['required', Rule::in(['KTP', 'KK', 'SIM', 'Lainnya'])],
-            'documents' => ['required', 'array', 'min:1', 'max:10'],
+            'document' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:10240'],
+            'documents' => ['nullable', 'array', 'min:1', 'max:10'],
             'documents.*' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:10240'],
         ]);
-        foreach ($request->file('documents') as $file) {
+        $files = $request->hasFile('document')
+            ? [$request->file('document')]
+            : ($request->file('documents') ?? []);
+        if ($files === []) {
+            return back()->withErrors(['document' => 'Pilih file dokumen terlebih dahulu.'])->withInput();
+        }
+        foreach ($files as $file) {
             $path = $file->store("customer-documents/{$customer->id}", 'private');
             $customer->documents()->create([
                 'document_type' => $validated['document_type'],
@@ -89,7 +98,18 @@ class CustomerController extends Controller
                 'size' => $file->getSize(),
             ]);
         }
-        return back()->with('status', 'Dokumen pelanggan berhasil diunggah.');
+        // Satu slot satu dokumen aktif: upload baru menggantikan yang lama
+        // untuk jenis KTP/SIM/KK, file lama dihapus dari disk privat.
+        if ($request->hasFile('document') && in_array($validated['document_type'], ['KTP', 'SIM', 'KK'], true)) {
+            $replaced = $customer->documents()
+                ->where('document_type', $validated['document_type'])
+                ->reorder('id', 'desc')->skip(1)->take(100)->get();
+            foreach ($replaced as $old) {
+                Storage::disk('private')->delete($old->path);
+                $old->delete();
+            }
+        }
+        return back()->with('status', 'Dokumen '.$validated['document_type'].' berhasil diunggah.');
     }
 
     public function showDocument(Customer $customer, CustomerDocument $document): StreamedResponse
