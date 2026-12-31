@@ -20,10 +20,18 @@
                 <td data-label="WhatsApp">{{ $customer->whatsapp }}</td>
                 <td data-label="Email">{{ $customer->email ?? '-' }}</td>
                 <td data-label="Booking">{{ $customer->bookings_count }}</td>
-                <td data-label="Dokumen">{{ $customer->documents_count }}</td>
+                <td data-label="Dokumen">
+                    <span class="admin-document-summary">
+                        @foreach(['KTP', 'SIM', 'KK'] as $documentType)
+                            @php $hasDocument = $customer->documents->contains('document_type', $documentType); @endphp
+                            <span class="admin-document-chip{{ $hasDocument ? ' is-uploaded' : '' }}">{{ $documentType }} {{ $hasDocument ? '✓' : '–' }}</span>
+                        @endforeach
+                    </span>
+                </td>
                 <td data-label="Tindakan"><div class="admin-row-actions">
                     <a href="{{ route('admin.customers.show', $customer) }}">Detail</a>
                     <a href="{{ route('admin.customers.edit', $customer) }}">Edit</a>
+                    <a href="{{ route('admin.customers.edit', $customer) }}#dokumen">Dokumen KTP/SIM/KK</a>
                     <form method="POST" action="{{ route('admin.customers.destroy', $customer) }}" onsubmit="return confirm('Hapus pelanggan ini? Dokumen privatnya ikut dihapus permanen. Booking terkait tetap tersimpan tanpa tautan pelanggan.')">@csrf @method('DELETE')<button type="submit">Hapus</button></form>
                 </div></td>
             </tr>

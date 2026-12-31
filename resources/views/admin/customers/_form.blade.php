@@ -17,5 +17,15 @@
         @endforeach
     </select>
     <label for="customer-emergency-phone">Nomor WhatsApp/HP kontak darurat (opsional, isi lengkap bila diisi)</label><input id="customer-emergency-phone" name="emergency_contact_phone" value="{{ old('emergency_contact_phone', $customer->emergency_contact_phone) }}" maxlength="25" placeholder="Contoh: 0812 3456 7890">
+    @if(! $customer->exists)
+        <h2 class="admin-form-section-title">Dokumen Pelanggan (KTP, SIM, KK)</h2>
+        <p class="admin-form-help">Upload foto KTP, SIM, dan KK di sini, masing-masing opsional. Dokumen disimpan privat dan hanya dapat dibuka admin yang login. Format JPG, PNG, WebP, atau PDF, maksimal 10 MB per file.</p>
+        <label for="customer-document-ktp">Foto KTP (opsional)</label><input id="customer-document-ktp" type="file" name="documents[KTP]" accept="image/jpeg,image/png,image/webp,application/pdf">
+        <label for="customer-document-sim">Foto SIM (opsional)</label><input id="customer-document-sim" type="file" name="documents[SIM]" accept="image/jpeg,image/png,image/webp,application/pdf">
+        <label for="customer-document-kk">Foto KK (opsional)</label><input id="customer-document-kk" type="file" name="documents[KK]" accept="image/jpeg,image/png,image/webp,application/pdf">
+    @else
+        <h2 class="admin-form-section-title">Dokumen Pelanggan (KTP, SIM, KK)</h2>
+        <p class="admin-form-help">Upload, ganti, atau hapus Foto KTP, Foto SIM, dan Foto KK ada di bagian <a href="#dokumen">Dokumen Pelanggan</a> di bawah form ini.</p>
+    @endif
     <div class="form-actions"><button class="button button-gold" type="submit">Simpan</button></div>
 </div>

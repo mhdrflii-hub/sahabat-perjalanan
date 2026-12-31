@@ -20,7 +20,8 @@ class CustomerController extends Controller
         $search = trim((string) $request->query('q', ''));
         $customers = Customer::query()
             ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', "%{$search}%")->orWhere('whatsapp', 'like', "%{$search}%")))
-            ->withCount(['documents', 'bookings'])
+            ->with('documents:id,customer_id,document_type')
+            ->withCount('bookings')
             ->latest()->paginate(20)->withQueryString();
         $savedWhatsapp = Customer::query()->pluck('whatsapp')->map(fn ($w) => Customer::normalizeWhatsapp($w))->all();
         $derivedCustomers = Booking::query()
@@ -46,7 +47,12 @@ class CustomerController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $customer = Customer::create($this->validated($request));
+        $validated = $this->validated($request);
+        $documentFiles = $this->validatedDocumentFiles($request);
+        $customer = Customer::create($validated);
+        foreach ($documentFiles as $type => $file) {
+            $this->saveDocumentSlot($customer, $type, $file);
+        }
         $this->linkBookings($customer);
         return redirect()->route('admin.customers.show', $customer)->with('status', 'Data pelanggan berhasil ditambahkan.');
     }
@@ -62,6 +68,7 @@ class CustomerController extends Controller
 
     public function edit(Customer $customer): View
     {
+        $customer->load('documents');
         return view('admin.customers.edit', compact('customer'));
     }
 
@@ -89,25 +96,7 @@ class CustomerController extends Controller
             return back()->withErrors(['document' => 'Pilih file dokumen terlebih dahulu.'])->withInput();
         }
         foreach ($files as $file) {
-            $path = $file->store("customer-documents/{$customer->id}", 'private');
-            $customer->documents()->create([
-                'document_type' => $validated['document_type'],
-                'original_name' => $file->getClientOriginalName(),
-                'path' => $path,
-                'mime_type' => $file->getClientMimeType(),
-                'size' => $file->getSize(),
-            ]);
-        }
-        // Satu slot satu dokumen aktif: upload baru menggantikan yang lama
-        // untuk jenis KTP/SIM/KK, file lama dihapus dari disk privat.
-        if ($request->hasFile('document') && in_array($validated['document_type'], ['KTP', 'SIM', 'KK'], true)) {
-            $replaced = $customer->documents()
-                ->where('document_type', $validated['document_type'])
-                ->reorder('id', 'desc')->skip(1)->take(100)->get();
-            foreach ($replaced as $old) {
-                Storage::disk('private')->delete($old->path);
-                $old->delete();
-            }
+            $this->saveDocumentSlot($customer, $validated['document_type'], $file, $request->hasFile('document'));
         }
         return back()->with('status', 'Dokumen '.$validated['document_type'].' berhasil diunggah.');
     }
@@ -128,6 +117,53 @@ class CustomerController extends Controller
         Storage::disk('private')->delete($document->path);
         $document->delete();
         return back()->with('status', 'Dokumen pelanggan berhasil dihapus.');
+    }
+
+
+    /** File dokumen dari form Tambah Pelanggan: documents[KTP|SIM|KK], semua opsional. */
+    private function validatedDocumentFiles(Request $request): array
+    {
+        $request->validate([
+            'documents' => ['nullable', 'array'],
+            'documents.KTP' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:10240'],
+            'documents.SIM' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:10240'],
+            'documents.KK' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:10240'],
+        ], [
+            'documents.KTP.mimes' => 'Foto KTP harus berupa JPG, PNG, WebP, atau PDF maksimal 10 MB.',
+            'documents.SIM.mimes' => 'Foto SIM harus berupa JPG, PNG, WebP, atau PDF maksimal 10 MB.',
+            'documents.KK.mimes' => 'Foto KK harus berupa JPG, PNG, WebP, atau PDF maksimal 10 MB.',
+        ]);
+
+        $files = [];
+        foreach (['KTP', 'SIM', 'KK'] as $type) {
+            if ($request->hasFile("documents.{$type}")) {
+                $files[$type] = $request->file("documents.{$type}");
+            }
+        }
+
+        return $files;
+    }
+
+    /** Simpan satu file ke slot dokumen privat; slot KTP/SIM/KK satu file aktif. */
+    private function saveDocumentSlot(Customer $customer, string $type, $file, bool $replaceSlot = true): void
+    {
+        $path = $file->store("customer-documents/{$customer->id}", 'private');
+        $customer->documents()->create([
+            'document_type' => $type,
+            'original_name' => $file->getClientOriginalName(),
+            'path' => $path,
+            'mime_type' => $file->getClientMimeType(),
+            'size' => $file->getSize(),
+        ]);
+        if ($replaceSlot && in_array($type, ['KTP', 'SIM', 'KK'], true)) {
+            $replaced = $customer->documents()
+                ->where('document_type', $type)
+                ->reorder('id', 'desc')->skip(1)->take(100)->get();
+            foreach ($replaced as $old) {
+                Storage::disk('private')->delete($old->path);
+                $old->delete();
+            }
+        }
     }
 
     private function validated(Request $request, ?Customer $customer = null): array

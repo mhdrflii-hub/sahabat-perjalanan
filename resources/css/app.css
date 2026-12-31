@@ -1543,3 +1543,13 @@ body:has(.admin-page) .floating-whatsapp { display: none !important; }
 .public-site .vehicle-gallery-main { background-color: #0a1f3a; }
 .public-site .showcase-card-visual img,
 .public-site .home-hero-media img { background-color: #0a1f3a; }
+
+/* Ringkasan dokumen KTP/SIM/KK di daftar Data Pelanggan */
+.admin-document-summary { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.admin-document-chip { padding: 3px 9px; border: 1px solid #dfe6ef; border-radius: 999px; color: #78869a; background: #f6f8fb; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.admin-document-chip.is-uploaded { border-color: #bfe3d2; color: #117447; background: #eaf7f0; }
+.admin-form-help { margin: 0 0 6px; color: #5b6b82; font-size: 13px; line-height: 1.5; }
+.admin-form input[type=file] { min-height: 44px; padding: 9px 10px; }
+@media (max-width: 768px) {
+    .admin-form input[type=file] { width: 100%; min-height: 46px; font-size: 16px; }
+}
