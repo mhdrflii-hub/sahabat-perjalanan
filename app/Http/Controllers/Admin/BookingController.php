@@ -6,6 +6,7 @@ use App\Enums\BookingStatus;
 use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
+use App\Models\Customer;
 use App\Models\Driver;
 use App\Models\Payment;
 use App\Services\BookingStatusService;
@@ -28,13 +29,15 @@ class BookingController extends Controller
         return view('admin.bookings.index', [
             'bookings' => Booking::query()
                 ->with('car')
-                ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
+                ->when($filters['status'] ?? null, fn ($query, $status) => $query->whereEffectiveStatusIn([BookingStatus::from($status)]))
                 ->when($filters['search'] ?? null, function ($query, $search): void {
                     $query->where(function ($bookingQuery) use ($search): void {
                         $bookingQuery
                             ->where('reference', 'like', '%'.$search.'%')
-                            ->orWhere('customer_name', 'like', '%'.$search.'%')
-                            ->orWhere('customer_whatsapp', 'like', '%'.$search.'%');
+                            ->orWhere('customer_name', 'like', '%'.$search.'%');
+                        foreach (Customer::whatsappSearchVariants($search) as $variant) {
+                            $bookingQuery->orWhere('customer_whatsapp', 'like', '%'.$variant.'%');
+                        }
                     });
                 })
                 ->latest('id')

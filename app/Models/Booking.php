@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\BookingStatus;
 use App\Enums\PaymentStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -52,6 +53,73 @@ class Booking extends Model
         }
 
         return $this->status;
+    }
+
+    /**
+     * Saring berdasarkan status efektif (sama seperti effectiveStatus()):
+     * hold yang batasnya kosong/lewat dihitung kedaluwarsa, bukan status
+     * mentahnya di database.
+     *
+     * @param  Builder<Booking>  $query
+     * @param  list<BookingStatus>  $statuses
+     * @return Builder<Booking>
+     */
+    public function scopeWhereEffectiveStatusIn(Builder $query, array $statuses): Builder
+    {
+        $holdValues = [
+            BookingStatus::PendingReview->value,
+            BookingStatus::AwaitingPayment->value,
+            BookingStatus::PaymentVerification->value,
+        ];
+        $values = array_map(fn (BookingStatus $status): string => $status->value, $statuses);
+        $plainValues = array_values(array_diff($values, [...$holdValues, BookingStatus::Expired->value]));
+        $wantedHolds = array_values(array_intersect($values, $holdValues));
+
+        return $query->where(function (Builder $effective) use ($plainValues, $wantedHolds, $holdValues, $values): void {
+            if ($plainValues !== []) {
+                $effective->orWhereIn('status', $plainValues);
+            }
+            if ($wantedHolds !== []) {
+                $effective->orWhere(function (Builder $hold) use ($wantedHolds): void {
+                    $hold->whereIn('status', $wantedHolds)
+                        ->whereNotNull('expires_at')
+                        ->where('expires_at', '>', now());
+                });
+            }
+            if (in_array(BookingStatus::Expired->value, $values, true)) {
+                $effective->orWhere('status', BookingStatus::Expired->value)
+                    ->orWhere(function (Builder $hold) use ($holdValues): void {
+                        $hold->whereIn('status', $holdValues)
+                            ->where(function (Builder $expiry): void {
+                                $expiry->whereNull('expires_at')
+                                    ->orWhere('expires_at', '<=', now());
+                            });
+                    });
+            }
+            if ($plainValues === [] && $wantedHolds === [] && ! in_array(BookingStatus::Expired->value, $values, true)) {
+                $effective->whereRaw('1 = 0');
+            }
+        });
+    }
+
+    /**
+     * Kebalikan scopeWhereEffectiveStatusIn(), untuk hitungan yang tidak
+     * boleh menyertakan status efektif tertentu (mis. pembayaran pending
+     * pada booking yang efektifnya sudah kedaluwarsa/ditolak/dibatalkan).
+     *
+     * @param  Builder<Booking>  $query
+     * @param  list<BookingStatus>  $statuses
+     * @return Builder<Booking>
+     */
+    public function scopeWhereEffectiveStatusNotIn(Builder $query, array $statuses): Builder
+    {
+        $all = BookingStatus::cases();
+        $wanted = array_values(array_filter(
+            $all,
+            fn (BookingStatus $status): bool => ! in_array($status, $statuses, true),
+        ));
+
+        return $query->whereEffectiveStatusIn($wanted);
     }
 
     public function customerStatusLabel(): string

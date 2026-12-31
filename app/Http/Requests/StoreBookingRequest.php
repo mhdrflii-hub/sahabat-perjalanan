@@ -8,6 +8,9 @@ use Illuminate\Validation\Rule;
 
 class StoreBookingRequest extends FormRequest
 {
+    /** Error validasi mendarat tepat di kotak error form (penting di HP). */
+    protected $redirectFragment = 'booking-form-errors';
+
     protected function prepareForValidation(): void
     {
         $whatsapp = (string) $this->input('customer_whatsapp', '');

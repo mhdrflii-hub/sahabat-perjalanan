@@ -20,25 +20,25 @@
                 <p>Rincian harga harian, mingguan, dan bulanan untuk setiap layanan tersedia di halaman detail kendaraan.</p>
             </div>
             @if (session('booking_error'))
-                <div class="form-error" role="alert"><p>{{ session('booking_error') }}</p></div>
+                <div class="form-error" id="booking-error" tabindex="-1" role="alert" data-form-errors><p>{{ session('booking_error') }}</p></div>
             @endif
             @if ($errors->any())
-                <div class="form-error" role="alert"><p>Filter tidak dapat diterapkan:</p><ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
+                <div class="form-error" id="filter-form-errors" tabindex="-1" role="alert" data-form-errors><p>Filter tidak dapat diterapkan:</p><ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
             @endif
             <form method="get" action="{{ route('vehicles.index') }}" class="fleet-filters">
-                <input type="search" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Cari nama kendaraan" aria-label="Cari nama kendaraan">
-                <select name="category_id" aria-label="Kategori kendaraan">
+                <span class="fleet-filter-field"><input id="filter-search" type="search" name="search" value="{{ old('search', $filters['search'] ?? '') }}" placeholder="Cari nama kendaraan" aria-label="Cari nama kendaraan" @error('search') aria-invalid="true" aria-describedby="search-error" @enderror>@error('search')<span class="field-error" id="search-error" role="alert">{{ $message }}</span>@enderror</span>
+                <span class="fleet-filter-field"><select id="filter-category" name="category_id" aria-label="Kategori kendaraan" @error('category_id') aria-invalid="true" aria-describedby="category_id-error" @enderror>
                     <option value="">Semua kategori</option>
                     @foreach ($categories as $category)
-                        <option value="{{ $category->id }}" @selected(($filters['category_id'] ?? '') == $category->id)>{{ $category->name }}</option>
+                        <option value="{{ $category->id }}" @selected(old('category_id', $filters['category_id'] ?? '') == $category->id)>{{ $category->name }}</option>
                     @endforeach
-                </select>
-                <input type="number" name="max_price" min="1" value="{{ $filters['max_price'] ?? '' }}" placeholder="Harga harian maksimal" aria-label="Harga harian maksimal">
-                <select name="sort" aria-label="Urutkan harga">
+                </select>@error('category_id')<span class="field-error" id="category_id-error" role="alert">{{ $message }}</span>@enderror</span>
+                <span class="fleet-filter-field"><input id="filter-max-price" type="text" inputmode="numeric" name="max_price" value="{{ old('max_price', isset($filters['max_price']) ? number_format($filters['max_price'], 0, ',', '.') : '') }}" placeholder="Harga harian maksimal, mis. 500.000" aria-label="Harga harian maksimal" @error('max_price') aria-invalid="true" aria-describedby="max_price-error" @enderror>@error('max_price')<span class="field-error" id="max_price-error" role="alert">{{ $message }}</span>@enderror</span>
+                <span class="fleet-filter-field"><select id="filter-sort" name="sort" aria-label="Urutkan harga" @error('sort') aria-invalid="true" aria-describedby="sort-error" @enderror>
                     <option value="">Urutan bawaan</option>
-                    <option value="price_asc" @selected(($filters['sort'] ?? '') === 'price_asc')>Harga termurah</option>
-                    <option value="price_desc" @selected(($filters['sort'] ?? '') === 'price_desc')>Harga termahal</option>
-                </select>
+                    <option value="price_asc" @selected(old('sort', $filters['sort'] ?? '') === 'price_asc')>Harga termurah</option>
+                    <option value="price_desc" @selected(old('sort', $filters['sort'] ?? '') === 'price_desc')>Harga termahal</option>
+                </select>@error('sort')<span class="field-error" id="sort-error" role="alert">{{ $message }}</span>@enderror</span>
                 <button class="button button-dark" type="submit">Terapkan</button>
                 @if (array_filter($filters ?? []))
                     <a class="button button-outline-dark" href="{{ route('vehicles.index') }}">Reset filter</a>

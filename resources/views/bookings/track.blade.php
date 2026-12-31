@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Lacak Booking')
-@section('meta_description', 'Lihat kembali status booking rental mobil Sahabat Perjalanan dengan nomor booking dan nomor WhatsApp Anda.')
+@section('description', 'Lihat kembali status booking rental mobil Sahabat Perjalanan dengan nomor booking dan nomor WhatsApp Anda.')
 
 @section('content')
 <section class="mx-auto max-w-3xl px-4 py-14 sm:px-6 lg:px-8">

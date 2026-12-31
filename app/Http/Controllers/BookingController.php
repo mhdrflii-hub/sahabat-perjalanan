@@ -120,6 +120,25 @@ class BookingController extends Controller
         if (is_string($idempotencyKey) && $idempotencyKey !== '') {
             $previous = $request->session()->get('booking_idempotency_results.'.$idempotencyKey);
             if (is_array($previous) && isset($previous['reference'])) {
+                // Isian berubah setelah booking tercatat (mis. tombol Back
+                // lalu data diganti): jangan diam-diam tampilkan booking
+                // lama. Isian baru tetap terbawa kembali ke form, dan form
+                // berikutnya menerima kunci baru.
+                $previousFingerprint = $previous['fingerprint'] ?? null;
+                if (is_string($previousFingerprint)) {
+                    if (! hash_equals($previousFingerprint, BookingService::dataFingerprint($data))) {
+                        throw ValidationException::withMessages([
+                            'idempotency_key' => 'Form ini sudah dipakai untuk booking '.$previous['reference'].' dengan data yang berbeda, jadi perubahan Anda belum terkirim. Periksa kembali isian di bawah ini, lalu kirim lagi sebagai booking baru bila memang ingin membuat booking lain.',
+                        ]);
+                    }
+                } else {
+                    // Sesi lama sebelum sidik jari disimpan: bandingkan
+                    // langsung dengan booking tercatatnya.
+                    $previousBooking = Booking::query()->where('reference', $previous['reference'])->first();
+                    if ($previousBooking !== null) {
+                        $bookings->ensureSameData($previousBooking, $data);
+                    }
+                }
                 if (! empty($previous['tracking_token'])) {
                     $request->session()->put('booking_tracking_tokens.'.$previous['reference'], $previous['tracking_token']);
                 }
@@ -157,6 +176,7 @@ class BookingController extends Controller
             $request->session()->put('booking_idempotency_results.'.$idempotencyKey, [
                 'reference' => $booking->reference,
                 'tracking_token' => $result['tracking_token'],
+                'fingerprint' => BookingService::dataFingerprint($data),
             ]);
             $issuedKeys = $request->session()->get('booking_idempotency_keys', []);
             unset($issuedKeys[$booking->car_id]);

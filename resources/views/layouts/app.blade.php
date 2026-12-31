@@ -15,6 +15,8 @@
     <meta property="og:url" content="{{ url()->current() }}">
     <meta property="og:image" content="{{ asset('images/sahabat-perjalanan.png') }}">
     <meta name="twitter:card" content="summary">
+    <link rel="icon" type="image/png" href="{{ asset('images/sahabat-perjalanan.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/sahabat-perjalanan.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="public-site">
@@ -59,8 +61,8 @@
                         <a href="{{ route('services') }}">Layanan</a>
                         <a href="{{ route('about') }}">Tentang Kami</a>
                         <a href="{{ route('terms') }}">Syarat &amp; Ketentuan</a>
-                        
-                <a href="{{ route('booking.track') }}">Lacak Booking</a>
+                        <a href="{{ route('contact') }}">Kontak</a>
+                        <a href="{{ route('booking.track') }}">Lacak Booking</a>
                     </nav>
                     <a class="button button-gold mobile-menu-booking" href="{{ route('vehicles.index') }}">
                         Mulai Booking

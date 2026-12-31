@@ -56,10 +56,18 @@ class DashboardController extends Controller
                 ->whereIn('status', [BookingStatus::Confirmed, BookingStatus::Ongoing])
                 ->count(),
             'pendingBookingCount' => Booking::query()
-                ->where('status', BookingStatus::PendingReview)
-                ->whereNotNull('expires_at')->where('expires_at', '>', now())
+                ->whereEffectiveStatusIn([BookingStatus::PendingReview])
                 ->count(),
-            'pendingPaymentCount' => Payment::query()->where('status', PaymentStatus::Pending)->count(),
+            // Pembayaran pending pada booking yang efektifnya sudah
+            // kedaluwarsa/ditolak/dibatalkan tidak lagi menunggu verifikasi.
+            'pendingPaymentCount' => Payment::query()
+                ->where('status', PaymentStatus::Pending)
+                ->whereHas('booking', fn ($q) => $q->whereEffectiveStatusNotIn([
+                    BookingStatus::Expired,
+                    BookingStatus::Rejected,
+                    BookingStatus::Cancelled,
+                ]))
+                ->count(),
             'verifiedRevenue' => Payment::query()->where('status', PaymentStatus::Verified)->whereHas('booking', fn ($q) => $q->where('status', '!=', BookingStatus::Cancelled))->sum('amount'),
             'revenueTotalInPeriod' => (int) $revenueByMonth->sum(),
             'revenueHasData' => $revenueByMonth->sum() > 0,

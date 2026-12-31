@@ -19,6 +19,14 @@ class PushSubscriptionController extends Controller
         'notify.windows.com',
     ];
 
+    // Edge (WNS) dan Apple menerbitkan endpoint di subdomain sah mereka,
+    // mis. *.notify.windows.com dan *.push.apple.com. Sufiks diawali titik
+    // agar host mirip seperti evilnotify.windows.com tidak ikut lolos.
+    private const ALLOWED_ENDPOINT_HOST_SUFFIXES = [
+        '.notify.windows.com',
+        '.push.apple.com',
+    ];
+
     public function store(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -97,9 +105,13 @@ class PushSubscriptionController extends Controller
 
         $host = strtolower(rtrim((string) ($parts['host'] ?? ''), '.'));
 
+        $trustedHost = in_array($host, self::ALLOWED_ENDPOINT_HOSTS, true)
+            || collect(self::ALLOWED_ENDPOINT_HOST_SUFFIXES)
+                ->contains(fn (string $suffix): bool => str_ends_with($host, $suffix));
+
         return ($parts['scheme'] ?? null) === 'https'
             && isset($parts['host'])
-            && in_array($host, self::ALLOWED_ENDPOINT_HOSTS, true)
+            && $trustedHost
             && (! isset($parts['port']) || $parts['port'] === 443)
             && ! isset($parts['user'])
             && ! isset($parts['pass']);

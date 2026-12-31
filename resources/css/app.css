@@ -1595,3 +1595,21 @@ body:has(.admin-page) .floating-whatsapp { display: none !important; }
 .public-site .error-primary-button:hover { color: #ffffff; background: #08172b; }
 .public-site .error-secondary-button { color: #08172b; background: #ffffff; }
 .public-site .booking-form input, .public-site .booking-form select, .public-site .booking-form textarea { scroll-margin-bottom: 150px; }
+
+/* Audit putaran ketujuh: error terlihat di HP + penanda per-field */
+.form-error[data-form-errors] { scroll-margin-top: 110px; }
+.form-error[data-form-errors]:focus { outline: 3px solid #a43737; outline-offset: 2px; }
+.field-error { display: block; margin: 6px 0 10px; font-weight: 700; line-height: 1.45; }
+input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] {
+    border-color: #a43737 !important;
+    box-shadow: 0 0 0 3px rgba(164, 55, 55, .18);
+}
+.fleet-filter-field { display: grid; align-content: start; gap: 0; min-width: 0; }
+.fleet-filter-field input, .fleet-filter-field select { width: 100%; }
+.fleet-filter-field .field-error { margin: 6px 0 0; }
+
+/* Audit putaran ketujuh: kalender judul bulan + hari ini */
+.calendar-month-title { margin: 0; color: #17283a; font-size: 20px; text-align: center; }
+.calendar-table thead th.is-today { background: #fff3d6; box-shadow: inset 0 0 0 2px #c99a2e; }
+.calendar-table thead th.is-today strong { color: #7a5a12; }
+.calendar-cell.is-today { outline: 2px solid #c99a2e; outline-offset: -2px; font-weight: 900; }

@@ -6,6 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#101c2c">
     <meta name="robots" content="noindex,nofollow">
+    <link rel="icon" type="image/png" href="{{ asset('images/sahabat-perjalanan.png') }}">
     <link rel="manifest" href="{{ asset('admin/manifest.webmanifest') }}">
     <link rel="apple-touch-icon" href="{{ asset('admin/icons/apple-touch-icon.png') }}">
     <title>@yield('title', 'Dashboard Admin') | Sahabat Perjalanan</title>

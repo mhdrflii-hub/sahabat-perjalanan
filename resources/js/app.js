@@ -1,3 +1,14 @@
+// Pesan error form/filter harus terlihat, terutama di HP: gulir dan
+// fokuskan kotak error begitu halaman hasil validasi dimuat.
+const formErrorBox = document.querySelector('[data-form-errors]');
+
+if (formErrorBox) {
+    window.requestAnimationFrame(() => {
+        formErrorBox.scrollIntoView({ block: 'start' });
+        formErrorBox.focus({ preventScroll: true });
+    });
+}
+
 const pickupDateInput = document.querySelector('#pickup_date');
 const returnDateInput = document.querySelector('#return_date');
 
@@ -191,11 +202,23 @@ if (bookingEstimateForm) {
     updateEstimate();
 
     // Cegah klik ganda: tombol kirim nonaktif setelah klik pertama yang valid.
+    const bookingSubmitButton = bookingEstimateForm.querySelector('button[type="submit"]');
+    const bookingSubmitLabel = bookingSubmitButton?.textContent;
     bookingEstimateForm.addEventListener('submit', () => {
-        const submitButton = bookingEstimateForm.querySelector('button[type="submit"]');
-        if (submitButton) {
-            submitButton.disabled = true;
-            submitButton.textContent = 'Mengirim...';
+        if (bookingSubmitButton) {
+            bookingSubmitButton.disabled = true;
+            bookingSubmitButton.textContent = 'Mengirim...';
+        }
+    });
+
+    // Tombol Back/bfcache mengembalikan halaman apa adanya, termasuk tombol
+    // "Mengirim..." yang nonaktif. Pulihkan agar form bisa dikirim lagi.
+    window.addEventListener('pageshow', () => {
+        if (bookingSubmitButton) {
+            bookingSubmitButton.disabled = false;
+            if (bookingSubmitLabel) {
+                bookingSubmitButton.textContent = bookingSubmitLabel;
+            }
         }
     });
 }
@@ -695,5 +718,41 @@ if (adminNotificationPanel) {
         if (!document.hidden) {
             pollNotifications();
         }
+    });
+}
+
+// Guard klik ganda form admin: submit kedua diabaikan dan tombol dinonaktifkan
+// sampai halaman berganti. Dipulihkan saat Back/bfcache (pageshow).
+if (document.body.classList.contains('admin-body')) {
+    document.querySelectorAll('form').forEach((form) => {
+        if ((form.getAttribute('method') || 'get').toLowerCase() !== 'post') {
+            return;
+        }
+
+        form.addEventListener('submit', (event) => {
+            if (form.dataset.submitting === 'true') {
+                event.preventDefault();
+
+                return;
+            }
+
+            form.dataset.submitting = 'true';
+            const submitButtons = form.querySelectorAll('button[type="submit"], input[type="submit"]');
+            // Tunda penonaktifan sesaat agar nilai tombol pengirim tetap ikut.
+            window.setTimeout(() => {
+                submitButtons.forEach((button) => {
+                    button.disabled = true;
+                });
+            }, 0);
+        });
+    });
+
+    window.addEventListener('pageshow', () => {
+        document.querySelectorAll('form[data-submitting="true"]').forEach((form) => {
+            delete form.dataset.submitting;
+            form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach((button) => {
+                button.disabled = false;
+            });
+        });
     });
 }

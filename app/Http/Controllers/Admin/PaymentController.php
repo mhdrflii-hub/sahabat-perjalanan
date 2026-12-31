@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
+use App\Models\Customer;
 use App\Models\Payment;
 use App\Services\PaymentService;
 use Illuminate\Contracts\View\View;
@@ -32,8 +33,10 @@ class PaymentController extends Controller
                     $query->whereHas('booking', function ($bookingQuery) use ($search): void {
                         $bookingQuery
                             ->where('reference', 'like', '%'.$search.'%')
-                            ->orWhere('customer_name', 'like', '%'.$search.'%')
-                            ->orWhere('customer_whatsapp', 'like', '%'.$search.'%');
+                            ->orWhere('customer_name', 'like', '%'.$search.'%');
+                        foreach (Customer::whatsappSearchVariants($search) as $variant) {
+                            $bookingQuery->orWhere('customer_whatsapp', 'like', '%'.$variant.'%');
+                        }
                     });
                 })
                 ->latest('id')

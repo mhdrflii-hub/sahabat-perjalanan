@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Customer;
 use App\Models\Driver;
 use App\Services\ActivityLogger;
 use Illuminate\Contracts\View\View;
@@ -28,8 +29,10 @@ class DriverController extends Controller
                 ->when($filters['search'] ?? null, function ($query, string $search): void {
                     $query->where(function ($driverQuery) use ($search): void {
                         $driverQuery
-                            ->where('name', 'like', '%'.$search.'%')
-                            ->orWhere('whatsapp', 'like', '%'.$search.'%');
+                            ->where('name', 'like', '%'.$search.'%');
+                        foreach (Customer::whatsappSearchVariants($search) as $variant) {
+                            $driverQuery->orWhere('whatsapp', 'like', '%'.$variant.'%');
+                        }
                     });
                 })
                 ->when($filters['status'] ?? null, fn ($query, string $status) => $query->where('availability_status', $status))

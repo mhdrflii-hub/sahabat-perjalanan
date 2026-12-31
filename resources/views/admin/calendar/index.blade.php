@@ -10,6 +10,11 @@
         @if (session('status'))<p class="success-message">{{ session('status') }}</p>@endif
         <p class="admin-intro">Angka menunjukkan unit tersedia dibanding jumlah unit terdaftar. Data awal tiap jenis kendaraan adalah 1 unit sebagai batas aman; sesuaikan dengan armada fisik pada menu Armada sebelum mengandalkan kalender ini. Booking yang belum kedaluwarsa juga menahan kapasitas.</p>
 
+        @php
+            $monthNames = [1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+            $dayNames = [1 => 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+        @endphp
+        <h2 class="calendar-month-title">{{ $monthNames[$month->month] }} {{ $month->year }}</h2>
         <div class="calendar-toolbar">
             <a class="button button-outline-dark" href="{{ route('admin.calendar.index', ['month' => $month->copy()->subMonthNoOverflow()->format('Y-m')]) }}" aria-label="Bulan sebelumnya">‹</a>
             <form method="get" action="{{ route('admin.calendar.index') }}">
@@ -30,14 +35,14 @@
 
         <div class="admin-table-wrap calendar-table-wrap">
             <table class="admin-table calendar-table">
-                <thead><tr><th>Kendaraan</th>@foreach ($dates as $date)<th><span>{{ $date->format('D') }}</span><strong>{{ $date->format('d') }}</strong></th>@endforeach</tr></thead>
+                <thead><tr><th>Kendaraan</th>@foreach ($dates as $date)<th @if ($date->isToday()) class="is-today" aria-current="date" @endif><span>{{ $dayNames[$date->dayOfWeekIso] }}</span><strong>{{ $date->format('d') }}</strong>@if ($date->isToday())<span>Hari ini</span>@endif</th>@endforeach</tr></thead>
                 <tbody>
                     @forelse ($cars as $car)
                         <tr>
                             <th scope="row"><a class="text-link" href="{{ route('admin.cars.edit', $car) }}">{{ $car->name }}</a><small>{{ $car->unit_count }} unit</small></th>
                             @foreach ($dates as $date)
                                 @php($day = $availability[$car->id][$date->toDateString()])
-                                <td><span class="calendar-cell calendar-status-{{ $day['status'] }}" aria-label="{{ $car->name }}, {{ $date->format('d-m-Y') }}: {{ $day['available_units'] }} dari {{ $day['total_units'] }} unit tersedia">{{ $day['available_units'] }}/{{ $day['total_units'] }}</span></td>
+                                <td><span class="calendar-cell calendar-status-{{ $day['status'] }} @if ($date->isToday()) is-today @endif" aria-label="{{ $car->name }}, {{ $dayNames[$date->dayOfWeekIso] }} {{ $date->format('d') }} {{ $monthNames[$date->month] }} {{ $date->year }}{{ $date->isToday() ? ' (hari ini)' : '' }}: {{ $day['available_units'] }} dari {{ $day['total_units'] }} unit tersedia">{{ $day['available_units'] }}/{{ $day['total_units'] }}</span></td>
                             @endforeach
                         </tr>
                     @empty

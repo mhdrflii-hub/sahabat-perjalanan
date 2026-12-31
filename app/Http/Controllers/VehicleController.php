@@ -9,6 +9,7 @@ use App\Services\AvailabilityService;
 use App\Services\PricingService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
@@ -33,15 +34,41 @@ class VehicleController extends Controller
         return view('welcome', compact('cars', 'availableBookingServices'));
     }
 
-    public function index(Request $request, PricingService $pricing): View
+    public function index(Request $request, PricingService $pricing): View|RedirectResponse
     {
-        $filters = $request->validate([
-            'search' => ['nullable', 'string', 'max:80'],
-            'category_id' => ['nullable', 'integer', 'exists:categories,id'],
-            'max_price' => ['nullable', 'integer', 'min:1'],
-            'service' => ['nullable', Rule::in(['self_drive', 'with_driver'])],
-            'sort' => ['nullable', Rule::in(['price_asc', 'price_desc'])],
-        ]);
+        // Terima ketikan harga ala Indonesia: 500.000, Rp500.000, 500000.
+        $maxPrice = $request->input('max_price');
+        if (is_string($maxPrice)) {
+            $cleaned = str_replace([' ', "\u{00A0}"], '', trim($maxPrice));
+            $cleaned = preg_replace('/^rp/i', '', $cleaned) ?? $cleaned;
+            if (preg_match('/^\d{1,3}(\.\d{3})+$/', $cleaned) === 1 || preg_match('/^\d+$/', $cleaned) === 1) {
+                $request->merge(['max_price' => str_replace('.', '', $cleaned)]);
+            }
+        }
+
+        try {
+            $filters = $request->validate([
+                'search' => ['nullable', 'string', 'max:80'],
+                'category_id' => ['nullable', 'integer', 'exists:categories,id'],
+                'max_price' => ['nullable', 'integer', 'min:1'],
+                'service' => ['nullable', Rule::in(['self_drive', 'with_driver'])],
+                'sort' => ['nullable', Rule::in(['price_asc', 'price_desc'])],
+            ], [
+                'search.max' => 'Kata kunci pencarian maksimal 80 karakter.',
+                'category_id.integer' => 'Pilihan kategori tidak valid.',
+                'category_id.exists' => 'Kategori yang dipilih tidak tersedia.',
+                'max_price.integer' => 'Harga harian maksimal harus berupa angka, contoh 500.000.',
+                'max_price.min' => 'Harga harian maksimal harus lebih dari 0.',
+                'service.in' => 'Pilihan layanan tidak valid.',
+                'sort.in' => 'Pilihan urutan harga tidak valid.',
+            ]);
+        } catch (ValidationException $exception) {
+            // Kembali ke halaman armada tepat di kotak error filter, bukan
+            // ke halaman sebelumnya yang mungkin tidak menampilkan error.
+            return redirect()->to(route('vehicles.index').'#filter-form-errors')
+                ->withErrors($exception->errors())
+                ->withInput($request->except(['_token']));
+        }
 
         $query = Car::query()
             ->where('is_active', true)

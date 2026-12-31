@@ -27,26 +27,13 @@ class CarController extends Controller
             'cars' => Car::query()
                 ->with(['category', 'pricing'])
                 ->withCount(['bookings as current_booking_count' => function ($query): void {
+                    // Status efektif: hold kedaluwarsa (termasuk batas kosong
+                    // dan verifikasi pembayaran yang lewat batas) tidak
+                    // dihitung sebagai aktivitas armada hari ini.
                     $query
-                        ->whereIn('status', BookingStatus::blockingValues())
+                        ->whereEffectiveStatusIn(BookingStatus::blockingAvailability())
                         ->whereDate('pickup_date', '<=', today())
-                        ->whereDate('return_date', '>=', today())
-                        ->where(function ($availability): void {
-                            $availability
-                                ->whereIn('status', [
-                                    BookingStatus::PaymentVerification->value,
-                                    BookingStatus::Confirmed->value,
-                                    BookingStatus::Ongoing->value,
-                                ])
-                                ->orWhere(function ($hold): void {
-                                    $hold->whereIn('status', [
-                                        BookingStatus::PendingReview->value,
-                                        BookingStatus::AwaitingPayment->value,
-                                    ])->where(function ($expiry): void {
-                                        $expiry->whereNull('expires_at')->orWhere('expires_at', '>', now());
-                                    });
-                                });
-                        });
+                        ->whereDate('return_date', '>=', today());
                 }])
                 ->orderBy('name')
                 ->paginate(20),

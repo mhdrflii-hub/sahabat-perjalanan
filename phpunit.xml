@@ -19,6 +19,11 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
+        <!-- Kunci dummy khusus test agar checkout bersih tanpa .env bisa jalan; jangan dipakai di hosting mana pun. -->
+        <env name="APP_KEY" value="base64:dGVzdGluZy1vbmx5LWtleS1zYWhhYmF0LTMyYnl0ZSE=" force="true"/>
+        <env name="APP_LOCALE" value="id" force="true"/>
+        <env name="APP_FALLBACK_LOCALE" value="id" force="true"/>
+        <env name="APP_FAKER_LOCALE" value="id_ID" force="true"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>

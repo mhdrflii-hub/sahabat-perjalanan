@@ -12,7 +12,7 @@
             @foreach ($fields as $key => $field)
                 <label for="{{ $key }}">{{ $field['label'] }}</label>
                 @php($fieldValue = old($key, $settings[$key] ?? ''))
-                <input id="{{ $key }}" name="{{ $key }}" value="{{ is_scalar($fieldValue) ? $fieldValue : '' }}" maxlength="255">
+                <input id="{{ $key }}" name="{{ $key }}" @if ($key === 'whatsapp') type="tel" inputmode="tel" @elseif ($key === 'business_email') type="email" @endif value="{{ is_scalar($fieldValue) ? $fieldValue : '' }}" maxlength="255">
             @if (!is_scalar($fieldValue) || trim((string) $fieldValue) === '')<small>Belum diisi — menunggu data client.</small>@endif
         @endforeach
         <button class="button button-gold" type="submit">Simpan pengaturan</button>

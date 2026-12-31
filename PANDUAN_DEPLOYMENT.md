@@ -1,42 +1,51 @@
-# Panduan Deployment Wasmer
+# Panduan Deployment Hostinger
 
 ## Target dan status
 
-Target tetap aplikasi existing `https://sahabat-perjalanan.wasmer.app/`. Jangan membuat aplikasi baru atau mengganti URL.
+Target hosting permanen adalah **Hostinger** atas nama pemilik usaha/client, dengan domain dan paket yang dibeli client sendiri. Hosting lama (Wasmer) **tidak** dipakai lagi dan URL lamanya tidak dipertahankan sebagai alamat produksi.
 
-**Status saat dokumen dibuat: belum di-deploy.** Backup database produksi dan akses database live belum tervalidasi. Konfigurasi atau CLI deployment Wasmer juga tidak ditemukan di workspace ini. Migration produksi tidak dijalankan.
+**Status saat dokumen diperbarui: belum di-deploy ke Hostinger.** Dokumen ini bukan bukti deployment sudah terjadi.
+
+## Kredensial: semuanya baru
+
+Environment lama tidak boleh disalin ke Hostinger. Buat nilai baru untuk semuanya, diisi langsung oleh pemilik/admin di panel Hostinger atau file `.env` server — jangan lewat chat, jangan di-commit:
+
+- `APP_KEY` baru: jalankan `php artisan key:generate` **sekali** pada instalasi Hostinger yang `.env`-nya masih kosong. **Jangan mempertahankan/menyalin `APP_KEY` dari Wasmer lama**, dan jangan menggantinya lagi setelah situs berjalan (data terenkripsi, termasuk subscription Web Push, tidak akan terbaca; admin cukup mengaktifkan ulang notifikasi di perangkatnya).
+- Database baru di Hostinger dengan nama, user, dan password baru; isi `DB_*` dari database itu.
+- Akun admin dibuat baru dengan password baru (seeder admin membaca `ADMIN_NAME`/`ADMIN_EMAIL`/`ADMIN_PASSWORD` dari environment saat dijalankan; hapus `ADMIN_PASSWORD` dari `.env` setelah akun dibuat). Password admin lama tidak dipakai ulang.
+- Pasangan kunci VAPID baru bila Web Push diaktifkan (lihat `PANDUAN_NOTIFIKASI.md`); private key lama tidak disalin.
+- Kredensial lain yang pernah ada di environment lama (token/API key apa pun) dianggap tidak aman dipakai ulang; buat yang baru bila masih dibutuhkan.
+
+Nilai rahasia tidak pernah ditulis di dokumen ini, `.env.example`, Git, atau chat.
 
 ## Prasyarat wajib
 
-- Konfirmasi aplikasi Wasmer dan metode deploy yang benar dari dashboard/account existing.
-- Catat runtime PHP, document root, proses web, scheduler/worker, dan persistent storage aktual. Jangan menebak konfigurasi Wasmer.
-- Validasi koneksi database produksi tanpa menampilkan credential.
-- Buat backup database dan file, lalu uji restore ke database terisolasi.
-- Pastikan `APP_KEY`, URL, kredensial, nomor WhatsApp, database, akun admin, harga, dan gambar existing tidak berubah.
-- Siapkan VAPID pada secret/environment hosting hanya bila Web Push akan diaktifkan. Jangan commit secret.
-- Pastikan HTTPS dan outbound HTTPS dari Wasmer ke push service telah diuji sebelum menyatakan Push aktif.
+- Akun Hostinger dan domain atas nama client; akses panel hanya untuk pemilik/admin yang ditunjuk.
+- PHP 8.3 atau lebih baru dengan ekstensi yang dibutuhkan dependency (termasuk GD untuk pemrosesan foto armada); document root domain diarahkan ke folder `public/` aplikasi.
+- HTTPS aktif untuk domain (sertifikat terpasang) sebelum situs dibuka ke pelanggan; Web Push dan PWA admin memerlukannya.
+- Backup database dan file (`storage/app/public`, `storage/app/private`) dari sumber data yang akan dipindahkan, dan restore sudah diuji ke tempat terisolasi sebelum data produksi disentuh. Bila mulai dari database kosong, seeder armada/harga harus ditinjau isinya terhadap data client yang berlaku sebelum dijalankan.
+- Scheduler/cron Hostinger dapat menjalankan `php artisan schedule:run` setiap menit agar hold booking kedaluwarsa diproses sesuai jadwal.
 
 ## Urutan rilis aman
 
-1. Tinjau diff lokal dan pastikan tidak ada `.env`, backup, credential, atau perubahan data tak disengaja.
-2. Jalankan test, Pint, `composer audit`, dan `npm run build` lokal.
-3. Buat backup lengkap sebelum upload.
-4. Deploy kode dan asset ke **aplikasi existing**, tanpa mengubah URL atau menghapus file upload lama.
-5. Jalankan hanya migration forward setelah memverifikasi koneksi database dan backup:
+1. Tinjau diff; pastikan tidak ada `.env`, backup, credential, atau perubahan data tak disengaja ikut terunggah.
+2. Jalankan test, Pint, `composer audit`, dan `npm run build` di lokal. Test bersifat mandiri (tanpa `.env` dan tanpa hasil build) — lihat bagian Pemeriksaan lokal di `README.md`.
+3. Unggah kode dan hasil build ke Hostinger; jangan mengunggah `.env` lokal.
+4. Buat `.env` di server dari `.env.example`: `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` domain HTTPS final, `APP_LOCALE=id`, koneksi database Hostinger yang baru, lalu `php artisan key:generate` sekali untuk `APP_KEY` baru (bukan dari hosting lama).
+5. Jalankan hanya migration forward setelah koneksi database dan backup terverifikasi:
 
-   ```powershell
+   ```bash
    php artisan migrate --force
    ```
 
-   Jangan jalankan `migrate:fresh`, `migrate:refresh`, `db:wipe`, `DROP DATABASE`, atau `TRUNCATE`.
-6. Jangan menjalankan seeder admin atau seeder harga ke database produksi tanpa meninjau dampaknya terlebih dahulu.
-7. Bersihkan cache konfigurasi/view bila metode hosting memerlukannya. Jangan membuat atau mengganti `APP_KEY`.
-8. Pastikan scheduler berjalan setiap menit agar hold booking kedaluwarsa diproses sesuai jadwal.
-9. Smoke-test homepage, harga, formulir booking, penyimpanan file, dashboard admin, pembayaran, kalender, dan log.
-10. Uji ulang URL Wasmer existing dan HTTPS; periksa log server.
+   Jangan jalankan `migrate:fresh`, `migrate:refresh`, `db:wipe`, `DROP DATABASE`, atau `TRUNCATE` pada database berisi data.
+6. Buat akun admin baru lewat seeder dengan `ADMIN_*` di environment, lalu hapus `ADMIN_PASSWORD` dari `.env`. Jangan menjalankan seeder harga/armada ke database berisi data tanpa meninjau dampaknya.
+7. Jalankan `php artisan storage:link` bila tautan file publik belum ada, lalu bersihkan/refresh cache konfigurasi dan view (`php artisan optimize:clear`).
+8. Aktifkan cron `schedule:run` setiap menit dan pastikan benar-benar berjalan.
+9. Smoke-test: beranda, armada dan filter harga, detail kendaraan, formulir booking sampai tercatat, **Lacak Booking** dengan nomor booking + WhatsApp, login admin mendarat di Ringkasan, dashboard, pembayaran, kalender armada, upload foto, dan log server.
+10. Aktifkan Web Push dari dashboard admin (perangkat mendaftar ulang karena `APP_KEY`/VAPID baru) dan kirim notifikasi uji sebelum menyatakan Push aktif.
+11. Setelah hosting permanen stabil, matikan preview/hosting sementara agar pelanggan tidak membuka alamat lama.
 
 ## Rollback
 
 Jangan mengandalkan `migrate:rollback` bila migration sudah menyimpan konten operasional. FAQ, persyaratan, dan jadwal yang dibuat admin merupakan data. Pilih forward-fix; pulihkan backup hanya melalui prosedur yang telah diuji dan setelah persetujuan pemilik data.
-
-Dokumen ini bukan bukti bahwa deployment sudah terjadi. Deployment baru boleh dilakukan setelah semua prasyarat di atas dapat diverifikasi.

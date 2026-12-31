@@ -17,7 +17,7 @@
         @forelse($customers as $customer)
             <tr>
                 <td data-label="Nama">{{ $customer->name }}</td>
-                <td data-label="WhatsApp">{{ $customer->whatsapp }}</td>
+                <td data-label="WhatsApp"><a class="text-link" href="https://wa.me/{{ \App\Models\Customer::normalizeWhatsapp($customer->whatsapp) }}" target="_blank" rel="noopener">{{ $customer->whatsapp }}</a></td>
                 <td data-label="Email">{{ $customer->email ?? '-' }}</td>
                 <td data-label="Booking">{{ $customer->bookings_count }}</td>
                 <td data-label="Dokumen">
@@ -51,7 +51,7 @@
             @foreach($derivedCustomers as $derived)
                 <tr>
                     <td data-label="Nama">{{ $derived->customer_name }}</td>
-                    <td data-label="WhatsApp">{{ $derived->customer_whatsapp }}</td>
+                    <td data-label="WhatsApp"><a class="text-link" href="https://wa.me/{{ \App\Models\Customer::normalizeWhatsapp($derived->customer_whatsapp) }}" target="_blank" rel="noopener">{{ $derived->customer_whatsapp }}</a></td>
                     <td data-label="Booking">{{ $derived->bookings_count }}</td>
                     <td data-label="Tindakan"><div class="admin-row-actions"><a href="{{ route('admin.customers.create', ['booking_id' => $derived->id]) }}">Simpan sebagai Data Pelanggan</a></div></td>
                 </tr>

@@ -2,10 +2,10 @@
 
 ## Data dan akses
 
-- [ ] Aplikasi Wasmer existing dan URL tetap `https://sahabat-perjalanan.wasmer.app/`.
+- [ ] Hosting permanen Hostinger atas nama client dan domain finalnya; hosting lama (Wasmer) tidak dipakai lagi.
 - [ ] Database produksi telah diidentifikasi dan koneksi diverifikasi.
 - [ ] Backup database dan `storage/app/public` serta `storage/app/private` berhasil dan restore sudah diuji.
-- [ ] `APP_KEY`, akun admin, kredensial, data booking, harga, nomor WhatsApp, dan gambar existing dipertahankan.
+- [ ] Semua kredensial baru di Hostinger: `APP_KEY` dibuat baru di server (bukan salinan dari Wasmer lama), database dan password-nya baru, akun admin dengan password baru, dan pasangan VAPID baru bila Push diaktifkan.
 - [ ] `APP_DEBUG=false`, HTTPS, dan akses environment secret diverifikasi di hosting.
 - [ ] Tidak ada `.env`, key, credential, database dump, atau file bukti pembayaran dalam artifact deploy.
 
@@ -18,7 +18,7 @@
 - [ ] Tidak ada perintah `migrate:fresh`, `migrate:refresh`, `db:wipe`, `DROP`, atau `TRUNCATE`.
 - [ ] Scheduler pemroses hold booking dikonfigurasi dan terpantau.
 - [ ] Penyimpanan publik/private memiliki persistent storage dan izin akses yang benar.
-- [ ] Smoke-test booking, pembayaran, admin, availability, kalender, maintenance, FAQ, persyaratan, dan upload.
+- [ ] Smoke-test booking, Lacak Booking, pembayaran, login admin ke Ringkasan, availability, kalender, maintenance, FAQ, persyaratan, dan upload.
 
 ## Data bisnis
 
@@ -37,4 +37,4 @@
 
 ## Status saat ini
 
-Deployment belum dilakukan karena backup database produksi dan akses Wasmer belum tervalidasi. Checklist di atas belum dapat ditandai selesai hanya berdasarkan test lokal.
+Deployment ke Hostinger belum dilakukan; checklist di atas belum dapat ditandai selesai hanya berdasarkan test lokal.

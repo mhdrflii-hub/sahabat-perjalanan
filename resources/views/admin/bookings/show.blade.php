@@ -18,7 +18,7 @@
                 <p>Tanggal <strong>{{ $booking->pickup_date->format('d/m/Y') }} – {{ $booking->return_date->format('d/m/Y') }}</strong></p>
                 <p>Pengambilan <strong>{{ $booking->pickup_location }}</strong></p>
                 <p>Pengembalian <strong>{{ $booking->return_location }}</strong></p>
-                <p>Total snapshot <strong>Rp{{ number_format($booking->total_price, 0, ',', '.') }}</strong></p>
+                <p>Total tarif saat booking <strong>Rp{{ number_format($booking->total_price, 0, ',', '.') }}</strong></p>
                 <p>Status booking <strong>{{ $booking->effectiveStatus()->label() }}</strong></p>
                 @if ($booking->driver)<p>Driver <strong>{{ $booking->driver->name }}</strong></p>@endif
                 @if ($booking->expires_at)<p>Batas hold <strong>{{ $booking->expires_at->format('d/m/Y H:i') }}</strong></p>@endif
@@ -26,7 +26,7 @@
             <section class="admin-detail-card">
                 <h2>Data pelanggan yang diberikan</h2>
                 <p>Nama <strong>{{ $booking->customer_name }}</strong></p>
-                <p>WhatsApp <strong>{{ $booking->customer_whatsapp }}</strong></p>
+                <p>WhatsApp <strong><a href="https://wa.me/{{ \App\Models\Customer::normalizeWhatsapp($booking->customer_whatsapp) }}" target="_blank" rel="noopener">{{ $booking->customer_whatsapp }}</a></strong></p>
                 <p>Email <strong>{{ $booking->customer_email ?: 'Tidak diberikan' }}</strong></p>
                 <p>Catatan pelanggan <strong>{{ $booking->customer_notes ?: 'Tidak ada' }}</strong></p>
                 <p>Instagram <strong>@if($booking->customer_instagram)<a href="https://instagram.com/{{ $booking->customer_instagram }}" target="_blank" rel="noopener">{{ '@'.$booking->customer_instagram }}</a>@else Tidak diberikan @endif</strong></p>
@@ -48,12 +48,16 @@
             <section class="admin-detail-card admin-action-card">
                 <h2>Perbarui status booking</h2>
                 @if ($booking->effectiveStatus() === \App\Enums\BookingStatus::PendingReview)
+                    @if ($booking->car->is_active)
                     <form method="post" action="{{ route('admin.bookings.status', $booking) }}" class="admin-filters" onsubmit="return confirm(@js('Terima order ' . $booking->reference . ' untuk ' . $booking->customer_name . '?'))">
                         @csrf
                         @method('PUT')
                         <input type="hidden" name="status" value="confirmed">
                         <button class="button button-gold" type="submit">Terima Order</button>
                     </form>
+                    @else
+                    <p class="form-error" role="alert">Kendaraan {{ $booking->car->name }} sedang nonaktif, jadi order ini tidak dapat diterima. Aktifkan kembali kendaraan di menu Armada bila memang sudah tersedia, atau tolak/batalkan order ini.</p>
+                    @endif
                     <form method="post" action="{{ route('admin.bookings.status', $booking) }}" class="admin-filters" onsubmit="return confirm(@js('Tolak order ' . $booking->reference . ' untuk ' . $booking->customer_name . '?'))">
                         @csrf
                         @method('PUT')
@@ -130,10 +134,10 @@
         @endif
 
         <section class="admin-detail-card">
-            <h2>Snapshot harga saat booking</h2>
+            <h2>Rincian tarif saat booking</h2>
             <p>Durasi <strong>{{ $booking->pricing_snapshot['duration_days'] ?? '-' }} hari</strong></p>
             @foreach ($booking->pricing_snapshot['tariffs'] ?? [] as $tariff)
-                <p>{{ ucfirst($tariff['unit']) }} × {{ $tariff['quantity'] }} <strong>Rp{{ number_format($tariff['unit_price'], 0, ',', '.') }}</strong></p>
+                <p>{{ ['daily' => 'Harian', 'weekly' => 'Mingguan', 'monthly' => 'Bulanan'][$tariff['unit'] ?? ''] ?? 'Tarif' }} × {{ $tariff['quantity'] }} <strong>Rp{{ number_format($tariff['unit_price'], 0, ',', '.') }}</strong></p>
             @endforeach
         </section>
 

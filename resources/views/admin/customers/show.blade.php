@@ -5,7 +5,7 @@
 @if(session('status'))<p class="success-message">{{ session('status') }}</p>@endif
 @if($errors->any())<div class="form-error"><ul>@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
 <dl class="admin-detail-list">
-    <div><dt>Nomor WhatsApp</dt><dd>{{ $customer->whatsapp }}</dd></div>
+    <div><dt>Nomor WhatsApp</dt><dd><a href="https://wa.me/{{ \App\Models\Customer::normalizeWhatsapp($customer->whatsapp) }}" target="_blank" rel="noopener">{{ $customer->whatsapp }}</a></dd></div>
     <div><dt>Email</dt><dd>{{ $customer->email ?? '-' }}</dd></div>
     <div><dt>Alamat</dt><dd>{{ $customer->address ?? '-' }}</dd></div>
     <div><dt>Catatan admin</dt><dd>{{ $customer->admin_notes ?? '-' }}</dd></div>

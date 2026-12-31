@@ -58,6 +58,7 @@ class BookingService
             if ($existing === null) {
                 throw $exception;
             }
+            $this->ensureSameData($existing, $data);
             $result = ['booking' => $existing, 'tracking_token' => null, 'duplicate' => true];
         }
 
@@ -85,6 +86,11 @@ class BookingService
             if (is_string($idempotencyKey) && $idempotencyKey !== '') {
                 $existing = Booking::query()->where('idempotency_key', $idempotencyKey)->lockForUpdate()->first();
                 if ($existing !== null) {
+                    // Kunci sama tetapi isian berubah (mis. tombol Back lalu
+                    // data diganti) bukan pengulangan: jangan diam-diam
+                    // mengembalikan booking lama.
+                    $this->ensureSameData($existing, $data);
+
                     return ['booking' => $existing, 'tracking_token' => null, 'duplicate' => true];
                 }
             }
@@ -178,5 +184,79 @@ class BookingService
                 'duplicate' => false,
             ];
         }, attempts: 3);
+    }
+
+    /**
+     * Sidik jari isian booking (tanpa kunci idempotensi) untuk membedakan
+     * pengiriman ulang yang sama persis dari isian yang sudah diubah.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public static function dataFingerprint(array $data): string
+    {
+        $fields = [
+            'car_id', 'service_type', 'pickup_date', 'return_date',
+            'pickup_location', 'return_location', 'customer_name',
+            'customer_whatsapp', 'customer_email', 'customer_notes',
+            'customer_instagram', 'customer_tiktok', 'emergency_contact_name',
+            'emergency_contact_relation', 'emergency_contact_phone',
+        ];
+        $canonical = [];
+        foreach ($fields as $field) {
+            $value = $data[$field] ?? null;
+            if (is_string($value)) {
+                $value = trim($value);
+                $value = $value === '' ? null : $value;
+            }
+            if (in_array($field, ['pickup_date', 'return_date'], true) && is_string($value)) {
+                try {
+                    $value = Carbon::parse($value)->toDateString();
+                } catch (Throwable) {
+                    // Biarkan apa adanya; validasi tanggal menangani format salah.
+                }
+            }
+            if ($field === 'car_id' && $value !== null) {
+                $value = (int) $value;
+            }
+            if (in_array($field, ['customer_whatsapp', 'emergency_contact_phone'], true) && is_string($value)) {
+                $value = Customer::normalizeWhatsapp($value);
+            }
+            if (in_array($field, ['customer_instagram', 'customer_tiktok'], true) && is_string($value)) {
+                $value = Customer::normalizeSocialUsername($value);
+            }
+            $canonical[$field] = $value;
+        }
+
+        return hash('sha256', (string) json_encode($canonical));
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public function ensureSameData(Booking $existing, array $data): void
+    {
+        $existingData = [
+            'car_id' => $existing->car_id,
+            'service_type' => $existing->service_type,
+            'pickup_date' => $existing->pickup_date->toDateString(),
+            'return_date' => $existing->return_date->toDateString(),
+            'pickup_location' => $existing->pickup_location,
+            'return_location' => $existing->return_location,
+            'customer_name' => $existing->customer_name,
+            'customer_whatsapp' => $existing->customer_whatsapp,
+            'customer_email' => $existing->customer_email,
+            'customer_notes' => $existing->customer_notes,
+            'customer_instagram' => $existing->customer_instagram,
+            'customer_tiktok' => $existing->customer_tiktok,
+            'emergency_contact_name' => $existing->emergency_contact_name,
+            'emergency_contact_relation' => $existing->emergency_contact_relation,
+            'emergency_contact_phone' => $existing->emergency_contact_phone,
+        ];
+
+        if (! hash_equals(self::dataFingerprint($existingData), self::dataFingerprint($data))) {
+            throw ValidationException::withMessages([
+                'idempotency_key' => 'Form ini sudah dipakai untuk booking '.$existing->reference.' dengan data yang berbeda, jadi perubahan Anda belum terkirim. Periksa kembali isian di bawah ini, lalu kirim lagi sebagai booking baru bila memang ingin membuat booking lain.',
+            ]);
+        }
     }
 }
