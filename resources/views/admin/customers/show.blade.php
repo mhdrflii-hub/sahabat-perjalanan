@@ -29,7 +29,7 @@
                 <td data-label="Nomor">{{ $booking->reference }}</td>
                 <td data-label="Mobil">{{ $booking->car?->name ?? '-' }}</td>
                 <td data-label="Tanggal">{{ $booking->pickup_date->format('d/m/Y') }}</td>
-                <td data-label="Status">{{ $booking->status->label() }}</td>
+                <td data-label="Status">{{ $booking->effectiveStatus()->label() }}</td>
                 <td data-label="Tindakan"><div class="admin-row-actions"><a href="{{ route('admin.bookings.show', $booking) }}">Detail Booking</a></div></td>
             </tr>
         @empty

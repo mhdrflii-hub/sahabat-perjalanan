@@ -44,11 +44,10 @@ if (bookingEstimateForm) {
     let estimateTimeout;
     let estimateRequest;
 
-    const formatCurrency = (amount) => new Intl.NumberFormat('id-ID', {
-        style: 'currency',
-        currency: 'IDR',
+    // Format konsisten dengan tampilan server: Rp800.000 (tanpa spasi).
+    const formatCurrency = (amount) => `Rp${new Intl.NumberFormat('id-ID', {
         maximumFractionDigits: 0,
-    }).format(amount);
+    }).format(amount)}`;
 
     const formatDate = (date) => new Intl.DateTimeFormat('id-ID', {
         day: '2-digit',
@@ -135,6 +134,8 @@ if (bookingEstimateForm) {
             estimateDetails.hidden = true;
             estimateError.hidden = true;
             whatsappLink.hidden = true;
+            // Jangan tampilkan total lama selama hitung ulang.
+            showStickyEstimate('Menghitung estimasi biaya...');
 
             try {
                 const response = await fetch(`${bookingEstimateForm.dataset.estimateUrl}?${query}`, {
@@ -181,6 +182,19 @@ if (bookingEstimateForm) {
 
     [serviceTypeInput, pickupEstimateInput, returnEstimateInput].forEach((input) => {
         input.addEventListener('change', updateEstimate);
+    });
+
+    // Estimasi langsung dihitung saat form dimuat (mis. tanggal terisi dari
+    // pengajuan sebelumnya), bukan menunggu perubahan tanggal.
+    updateEstimate();
+
+    // Cegah klik ganda: tombol kirim nonaktif setelah klik pertama yang valid.
+    bookingEstimateForm.addEventListener('submit', () => {
+        const submitButton = bookingEstimateForm.querySelector('button[type="submit"]');
+        if (submitButton) {
+            submitButton.disabled = true;
+            submitButton.textContent = 'Mengirim...';
+        }
     });
 }
 

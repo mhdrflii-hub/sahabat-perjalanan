@@ -26,7 +26,7 @@
                                 <td data-label="Pelanggan">{{ $booking->customer_name }}</td>
                                 <td data-label="Kendaraan">{{ $booking->car->name }}</td>
                                 <td data-label="Periode">{{ $booking->pickup_date->format('d/m/Y') }} – {{ $booking->return_date->format('d/m/Y') }}</td>
-                                <td data-label="Status">{{ $booking->status->label() }}</td>
+                                <td data-label="Status">{{ $booking->effectiveStatus()->label() }}</td>
                             </tr>
                         @empty
                             <tr><td colspan="5">Belum ada riwayat penugasan.</td></tr>

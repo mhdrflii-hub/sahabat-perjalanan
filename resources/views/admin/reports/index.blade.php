@@ -59,7 +59,7 @@
                                 <td data-label="Kendaraan">{{ $booking->car->name }}</td>
                                 <td data-label="Pelanggan">{{ $booking->customer_name }}</td>
                                 <td data-label="Total snapshot">Rp{{ number_format($booking->total_price, 0, ',', '.') }}</td>
-                                <td data-label="Status">{{ $booking->status->label() }}</td>
+                                <td data-label="Status">{{ $booking->effectiveStatus()->label() }}</td>
                             </tr>
                         @empty
                             <tr><td colspan="6">Belum ada data booking pada periode ini.</td></tr>

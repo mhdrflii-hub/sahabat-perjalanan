@@ -19,6 +19,9 @@
                 <div><p class="eyebrow">PILIHAN KENDARAAN</p><h2>Daftar tarif kendaraan</h2></div>
                 <p>Rincian harga harian, mingguan, dan bulanan untuk setiap layanan tersedia di halaman detail kendaraan.</p>
             </div>
+            @if ($errors->any())
+                <div class="form-error" role="alert"><p>Filter tidak dapat diterapkan:</p><ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>
+            @endif
             <form method="get" action="{{ route('vehicles.index') }}" class="fleet-filters">
                 <input type="search" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Cari nama kendaraan" aria-label="Cari nama kendaraan">
                 <select name="category_id" aria-label="Kategori kendaraan">
@@ -27,13 +30,16 @@
                         <option value="{{ $category->id }}" @selected(($filters['category_id'] ?? '') == $category->id)>{{ $category->name }}</option>
                     @endforeach
                 </select>
-                <input type="number" name="max_price" min="0" value="{{ $filters['max_price'] ?? '' }}" placeholder="Harga harian maksimal" aria-label="Harga harian maksimal">
+                <input type="number" name="max_price" min="1" value="{{ $filters['max_price'] ?? '' }}" placeholder="Harga harian maksimal" aria-label="Harga harian maksimal">
                 <select name="sort" aria-label="Urutkan harga">
                     <option value="">Urutan bawaan</option>
                     <option value="price_asc" @selected(($filters['sort'] ?? '') === 'price_asc')>Harga termurah</option>
                     <option value="price_desc" @selected(($filters['sort'] ?? '') === 'price_desc')>Harga termahal</option>
                 </select>
                 <button class="button button-dark" type="submit">Terapkan</button>
+                @if (array_filter($filters ?? []))
+                    <a class="button button-outline-dark" href="{{ route('vehicles.index') }}">Reset filter</a>
+                @endif
             </form>
             <div class="vehicle-grid">
                 @forelse ($cars as $car)

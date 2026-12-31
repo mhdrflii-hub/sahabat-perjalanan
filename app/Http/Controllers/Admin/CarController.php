@@ -246,49 +246,88 @@ class CarController extends Controller
         }
     }
 
-    /** Tulis ulang gambar via GD agar metadata EXIF (termasuk lokasi) tidak ikut tersimpan. */
+    /**
+     * Tulis ulang gambar via GD agar metadata EXIF (termasuk lokasi) tidak
+     * ikut tersimpan. Fail-closed: bila GD tidak tersedia atau gambar gagal
+     * didekode/ditulis ulang, upload ditolak — file asli ber-GPS tidak
+     * pernah disimpan.
+     */
     private function stripExif(UploadedFile $image): void
     {
+        $fail = fn (): never => throw \Illuminate\Validation\ValidationException::withMessages([
+            'images' => 'Foto kendaraan gagal diproses untuk menghapus metadata lokasi. Coba foto lain atau hubungi admin sistem.',
+        ]);
+
         if (! extension_loaded('gd')) {
-            return;
+            $fail();
         }
+
         $path = $image->getRealPath();
         $mime = $image->getMimeType();
+
+        if (! is_string($path) || $path === '') {
+            $fail();
+        }
+
         $resource = match ($mime) {
             'image/jpeg' => @imagecreatefromjpeg($path),
             'image/png' => @imagecreatefrompng($path),
             'image/webp' => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($path) : false,
             default => false,
         };
+
         if ($resource === false) {
-            return;
+            $fail();
         }
+
         if ($mime === 'image/jpeg' && function_exists('exif_read_data')) {
             $exif = @exif_read_data($path);
-            $angle = match ((int) ($exif['Orientation'] ?? 1)) {
+            $orientation = (int) ($exif['Orientation'] ?? 1);
+
+            // Koreksi orientasi termasuk mirror (2, 4, 5, 7).
+            $flip = match ($orientation) {
+                2, 5, 7 => IMG_FLIP_HORIZONTAL,
+                4 => IMG_FLIP_VERTICAL,
+                default => null,
+            };
+            $angle = match ($orientation) {
                 3 => 180,
-                6 => -90,
-                8 => 90,
+                5, 6 => -90,
+                7, 8 => 90,
                 default => 0,
             };
+
             if ($angle !== 0) {
-                $rotated = imagerotate($resource, $angle, 0);
-                if ($rotated !== false) {
+                $rotated = @imagerotate($resource, $angle, 0);
+                if ($rotated === false) {
                     imagedestroy($resource);
-                    $resource = $rotated;
+                    $fail();
                 }
+                imagedestroy($resource);
+                $resource = $rotated;
+            }
+
+            if ($flip !== null && ! @imageflip($resource, $flip)) {
+                imagedestroy($resource);
+                $fail();
             }
         }
+
         if (in_array($mime, ['image/png', 'image/webp'], true)) {
             imagealphablending($resource, false);
             imagesavealpha($resource, true);
         }
-        match ($mime) {
-            'image/jpeg' => imagejpeg($resource, $path, 90),
-            'image/png' => imagepng($resource, $path),
-            'image/webp' => function_exists('imagewebp') ? imagewebp($resource, $path, 90) : false,
+
+        $written = match ($mime) {
+            'image/jpeg' => @imagejpeg($resource, $path, 90),
+            'image/png' => @imagepng($resource, $path),
+            'image/webp' => function_exists('imagewebp') ? @imagewebp($resource, $path, 90) : false,
             default => false,
         };
         imagedestroy($resource);
+
+        if (! $written) {
+            $fail();
+        }
     }
 }

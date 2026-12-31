@@ -19,7 +19,7 @@
                 <p>Pengambilan <strong>{{ $booking->pickup_location }}</strong></p>
                 <p>Pengembalian <strong>{{ $booking->return_location }}</strong></p>
                 <p>Total snapshot <strong>Rp{{ number_format($booking->total_price, 0, ',', '.') }}</strong></p>
-                <p>Status booking <strong>{{ $booking->status->label() }}</strong></p>
+                <p>Status booking <strong>{{ $booking->effectiveStatus()->label() }}</strong></p>
                 @if ($booking->driver)<p>Driver <strong>{{ $booking->driver->name }}</strong></p>@endif
                 @if ($booking->expires_at)<p>Batas hold <strong>{{ $booking->expires_at->format('d/m/Y H:i') }}</strong></p>@endif
             </section>
@@ -44,10 +44,10 @@
             $verifiedPayment = $booking->payments->first(fn ($payment) => $payment->status === \App\Enums\PaymentStatus::Verified);
         @endphp
 
-        @if (in_array($booking->status, [\App\Enums\BookingStatus::PendingReview, \App\Enums\BookingStatus::Confirmed, \App\Enums\BookingStatus::Ongoing], true))
+        @if (in_array($booking->effectiveStatus(), [\App\Enums\BookingStatus::PendingReview, \App\Enums\BookingStatus::Confirmed, \App\Enums\BookingStatus::Ongoing], true))
             <section class="admin-detail-card admin-action-card">
                 <h2>Perbarui status booking</h2>
-                @if ($booking->status === \App\Enums\BookingStatus::PendingReview)
+                @if ($booking->effectiveStatus() === \App\Enums\BookingStatus::PendingReview)
                     <form method="post" action="{{ route('admin.bookings.status', $booking) }}" class="admin-filters" onsubmit="return confirm(@js('Terima order ' . $booking->reference . ' untuk ' . $booking->customer_name . '?'))">
                         @csrf
                         @method('PUT')
@@ -67,7 +67,7 @@
                         <input type="hidden" name="status" value="cancelled">
                         <button class="button" type="submit">Batalkan</button>
                     </form>
-                @elseif ($booking->status === \App\Enums\BookingStatus::Confirmed)
+                @elseif ($booking->effectiveStatus() === \App\Enums\BookingStatus::Confirmed)
                     <form method="post" action="{{ route('admin.bookings.status', $booking) }}" class="admin-filters" onsubmit="return confirm(@js('Mulai sewa ' . $booking->reference . ' untuk ' . $booking->customer_name . '?'))">
                         @csrf
                         @method('PUT')
@@ -80,7 +80,7 @@
                         <input type="hidden" name="status" value="cancelled">
                         <button class="button" type="submit">Batalkan</button>
                     </form>
-                @elseif ($booking->status === \App\Enums\BookingStatus::Ongoing)
+                @elseif ($booking->effectiveStatus() === \App\Enums\BookingStatus::Ongoing)
                     <form method="post" action="{{ route('admin.bookings.status', $booking) }}" class="admin-filters" onsubmit="return confirm(@js('Selesaikan sewa ' . $booking->reference . ' untuk ' . $booking->customer_name . '?'))">
                         @csrf
                         @method('PUT')

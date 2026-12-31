@@ -38,7 +38,7 @@ class VehicleController extends Controller
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:80'],
             'category_id' => ['nullable', 'integer', 'exists:categories,id'],
-            'max_price' => ['nullable', 'integer', 'min:0'],
+            'max_price' => ['nullable', 'integer', 'min:1'],
             'service' => ['nullable', Rule::in(['self_drive', 'with_driver'])],
             'sort' => ['nullable', Rule::in(['price_asc', 'price_desc'])],
         ]);
@@ -62,10 +62,12 @@ class VehicleController extends Controller
         if (isset($filters['max_price'])) {
             $query->whereHas('pricing', fn ($pricing) => $pricing
                 ->whereNotNull($priceField)
+                ->where($priceField, '>', 0)
                 ->where($priceField, '<=', $filters['max_price']));
         } elseif (($filters['service'] ?? null) === 'with_driver') {
             $query->whereHas('pricing', fn ($pricing) => $pricing
-                ->whereNotNull($priceField));
+                ->whereNotNull($priceField)
+                ->where($priceField, '>', 0));
         }
 
         if (! empty($filters['sort'])) {

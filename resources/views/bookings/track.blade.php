@@ -17,11 +17,11 @@
         <form method="POST" action="{{ route('booking.track.lookup') }}" class="mt-6 grid gap-4 sm:grid-cols-2">
             @csrf
             <div>
-                <label for="reference" class="font-bold text-slate-800">Nomor booking</label>
+                <label for="reference" class="font-bold text-slate-800">Nomor booking *</label>
                 <input id="reference" name="reference" value="{{ old('reference') }}" required maxlength="50" placeholder="Contoh: SP-20261231-001" class="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100">
             </div>
             <div>
-                <label for="whatsapp" class="font-bold text-slate-800">Nomor WhatsApp</label>
+                <label for="whatsapp" class="font-bold text-slate-800">Nomor WhatsApp *</label>
                 <input id="whatsapp" name="whatsapp" value="{{ old('whatsapp') }}"  type="tel" required maxlength="30" placeholder="Contoh: 08xxxxxxxxxx" class="mt-2 w-full rounded-xl border border-slate-300 px-4 py-3 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100">
             </div>
             <button class="rounded-xl bg-deep-navy px-5 py-3 font-black text-white hover:bg-midnight-navy sm:col-span-2">Lacak Booking</button>

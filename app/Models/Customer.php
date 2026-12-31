@@ -45,10 +45,22 @@ class Customer extends Model
     }
 
     /** @return array<int, string> */
+    public static function whatsappVariantsFor(?string $phone): array
+    {
+        $normalized = self::normalizeWhatsapp($phone);
+        $local = str_starts_with($normalized, '62') ? '0'.substr($normalized, 2) : $normalized;
+
+        return array_values(array_filter(array_unique([
+            trim((string) $phone),
+            $normalized,
+            '+'.$normalized,
+            $local,
+        ]), fn (string $variant): bool => $variant !== ''));
+    }
+
+    /** @return array<int, string> */
     public function whatsappVariants(): array
     {
-        $normalized = self::normalizeWhatsapp($this->whatsapp);
-        $local = str_starts_with($normalized, '62') ? '0'.substr($normalized, 2) : $normalized;
-        return array_values(array_unique([$this->whatsapp, $normalized, '+'.$normalized, $local]));
+        return self::whatsappVariantsFor($this->whatsapp);
     }
 }

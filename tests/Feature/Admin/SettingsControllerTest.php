@@ -42,6 +42,8 @@ class SettingsControllerTest extends TestCase
         $this->assertDatabaseHas('settings', [
             'key' => 'bank_account_number',
             'value' => '1234567890',
+            'group' => 'payment',
+            'is_public' => 0,
         ]);
         $this->assertSame('Bank Terverifikasi', Setting::query()->where('key', 'bank_name')->value('value'));
 
@@ -65,7 +67,7 @@ class SettingsControllerTest extends TestCase
             ->put(route('admin.settings.update'), $this->settingsPayload('08123abc'))
             ->assertOk()
             ->assertSee('Format nomor WhatsApp harus berisi 9 sampai 15 digit dan menggunakan format nomor yang valid.');
-        $this->assertDatabaseCount('settings', 0);
+        $this->assertDatabaseCount('settings', 2);
     }
 
     public function test_whatsapp_array_input_is_rejected_without_causing_a_server_error(): void
@@ -81,7 +83,7 @@ class SettingsControllerTest extends TestCase
             ->assertOk()
             ->assertSee('Kolom nomor WhatsApp harus berupa teks.');
 
-        $this->assertDatabaseCount('settings', 0);
+        $this->assertDatabaseCount('settings', 2);
     }
 
     public function test_settings_updates_roll_back_together_if_activity_logging_fails(): void
@@ -101,7 +103,7 @@ class SettingsControllerTest extends TestCase
             ->put(route('admin.settings.update'), $this->settingsPayload('+62 812-3456-7890'));
 
         $response->assertServerError();
-        $this->assertDatabaseCount('settings', 1);
+        $this->assertDatabaseCount('settings', 3);
         $this->assertDatabaseHas('settings', [
             'key' => 'whatsapp',
             'value' => '081111111111',

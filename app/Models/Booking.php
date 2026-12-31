@@ -40,8 +40,12 @@ class Booking extends Model
     /** Status tampil: hold yang lewat expires_at dianggap kedaluwarsa walau scheduler belum jalan. */
     public function effectiveStatus(): BookingStatus
     {
-        if (in_array($this->status, [BookingStatus::PendingReview, BookingStatus::AwaitingPayment], true)
-            && $this->expires_at !== null && ! $this->expires_at->isFuture()) {
+        if (in_array($this->status, [
+            BookingStatus::PendingReview,
+            BookingStatus::AwaitingPayment,
+            BookingStatus::PaymentVerification,
+        ], true)
+            && ($this->expires_at === null || ! $this->expires_at->isFuture())) {
             return BookingStatus::Expired;
         }
 

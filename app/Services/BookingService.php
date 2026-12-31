@@ -72,17 +72,12 @@ class BookingService
                 ]);
             }
 
-            $customer = Customer::query()->get()
-                ->first(fn (Customer $c) => Customer::normalizeWhatsapp($c->whatsapp) === Customer::normalizeWhatsapp($data['customer_whatsapp']));
-            if ($customer !== null) {
-                $customer->update(array_filter([
-                    'instagram' => $data['customer_instagram'] ?? null,
-                    'tiktok' => $data['customer_tiktok'] ?? null,
-                    'emergency_contact_name' => $data['emergency_contact_name'] ?? null,
-                    'emergency_contact_relation' => $data['emergency_contact_relation'] ?? null,
-                    'emergency_contact_phone' => $data['emergency_contact_phone'] ?? null,
-                ], fn ($v) => $v !== null && $v !== ''));
-            }
+            // Booking publik hanya menaut ke pelanggan tersimpan yang cocok.
+            // Data pelanggan TIDAK diperbarui dari booking publik sebelum admin
+            // memverifikasi; pembaruan hanya lewat Data Pelanggan admin.
+            $customer = Customer::query()
+                ->whereIn('whatsapp', Customer::whatsappVariantsFor($data['customer_whatsapp']))
+                ->first();
 
             $pricing = $car->pricing;
             if ($pricing === null) {

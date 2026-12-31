@@ -70,7 +70,7 @@ h1, h2 { font-family: 'Plus Jakarta Sans', Inter, sans-serif; letter-spacing: -.
 .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 35px; margin-bottom: 30px; }
 .section-heading h2, .feature-grid h2 { margin: 0; font-size: clamp(28px, 4vw, 38px); }
 .section-heading > p { max-width: 380px; margin: 0; color: #657280; font-size: 13px; line-height: 1.7; }
-.fleet-filters { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr auto; gap: 9px; margin-bottom: 22px; }
+.fleet-filters { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr auto auto; gap: 9px; margin-bottom: 22px; }
 .fleet-filters input, .fleet-filters select { min-width: 0; min-height: 43px; padding: 9px 10px; border: 1px solid #d8dee3; color: #344555; background: #fff; font-size: 11px; }
 .contact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 .contact-card { padding: 30px; border: 1px solid #e5e9ec; }
@@ -1589,3 +1589,9 @@ body:has(.admin-page) .floating-whatsapp { display: none !important; }
     .public-site .booking-estimate-sticky a { flex: 0 0 auto; color: #117447; text-decoration: underline; }
     .public-site .booking-form { padding-bottom: 24px; }
 }
+
+/* Audit putaran keempat: tombol 404 kontras jelas (a{color:inherit} mengalahkan utilitas) */
+.public-site .error-primary-button { color: #ffffff; background: #101c2c; }
+.public-site .error-primary-button:hover { color: #ffffff; background: #08172b; }
+.public-site .error-secondary-button { color: #08172b; background: #ffffff; }
+.public-site .booking-form input, .public-site .booking-form select, .public-site .booking-form textarea { scroll-margin-bottom: 150px; }

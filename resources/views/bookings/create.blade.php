@@ -28,10 +28,6 @@
                 <div class="form-row"><div><label for="pickup_location">Lokasi pengambilan *</label><input id="pickup_location" name="pickup_location" value="{{ old('pickup_location') }}" maxlength="255" required></div>
                 <div><label for="return_location">Lokasi pengembalian *</label><input id="return_location" name="return_location" value="{{ old('return_location') }}" maxlength="255" required></div></div>
             </div>
-            <div class="booking-estimate-sticky" data-estimate-sticky aria-live="polite" hidden>
-                <span data-estimate-sticky-text></span>
-                <a data-estimate-sticky-whatsapp href="{{ $businessWhatsappUrl }}" target="_blank" rel="noopener" hidden>Hubungi Admin</a>
-            </div>
             <div class="booking-section"><p class="eyebrow">02 · DATA PENYEWA</p>
                 <label for="customer_name">Nama lengkap *</label><input id="customer_name" name="customer_name" value="{{ old('customer_name') }}" maxlength="255" required autocomplete="name">
                 <label for="customer_whatsapp">Nomor WhatsApp *</label><input id="customer_whatsapp" name="customer_whatsapp" value="{{ old('customer_whatsapp') }}" maxlength="25" required autocomplete="tel" placeholder="Contoh: 0812 3456 7890">
@@ -49,6 +45,10 @@
                 <label for="emergency_contact_phone">Nomor WhatsApp/HP kontak darurat *</label><input id="emergency_contact_phone" name="emergency_contact_phone" value="{{ old('emergency_contact_phone') }}" maxlength="25" required autocomplete="tel" placeholder="Contoh: 0812 3456 7890">
                 <label for="customer_notes">Catatan tambahan (opsional)</label><textarea id="customer_notes" name="customer_notes" maxlength="2000" rows="3">{{ old('customer_notes') }}</textarea>
             </div>
+            <div class="booking-estimate-sticky" data-estimate-sticky aria-live="polite" hidden>
+                <span data-estimate-sticky-text></span>
+                <a data-estimate-sticky-whatsapp href="{{ $businessWhatsappUrl }}" target="_blank" rel="noopener" hidden>Hubungi Admin</a>
+            </div>
             <div class="requirements-card booking-requirements" id="self-drive-requirements">
                 <p class="eyebrow">PERSYARATAN LEPAS KUNCI</p>
                 <ul>
@@ -58,7 +58,7 @@
                         <li>Konfirmasikan persyaratan lepas kunci langsung kepada Admin sebelum mengajukan booking.</li>
                     @endforelse
                 </ul>
-                <label class="checkbox-label"><input type="checkbox" name="requirements_confirmed" value="1" @checked(old('requirements_confirmed'))><span>Saya telah membaca dan dapat memenuhi persyaratan lepas kunci.</span></label>
+                <label class="checkbox-label"><input type="checkbox" name="requirements_confirmed" value="1" @checked(old('requirements_confirmed'))><span>Saya telah membaca dan dapat memenuhi persyaratan lepas kunci. *</span></label>
             </div>
             <p class="data-note">Tanggal dihitung sebagai hari kalender: tanggal yang sama = 1 hari; selisih tanggal = jumlah hari sewa. Paket mingguan dihitung 7 hari dan bulanan 30 hari.</p>
             <button type="submit" class="button button-gold">Kirim untuk ditinjau admin</button>

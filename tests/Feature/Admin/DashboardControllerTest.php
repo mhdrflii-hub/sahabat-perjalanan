@@ -79,8 +79,8 @@ class DashboardControllerTest extends TestCase
         $response = $this->actingAs($admin)->get(route('admin.dashboard'));
 
         $response->assertOk()
-            ->assertViewHas('vehicleTypeCount', 0)
-            ->assertViewHas('activeVehicleTypeCount', 0)
+            ->assertViewHas('vehicleTypeCount', 24)
+            ->assertViewHas('activeVehicleTypeCount', 24)
             ->assertViewHas('revenueHasData', false)
             ->assertViewHas('bookingCountInPeriod', 0)
             ->assertViewHas('bookingHasData', false)

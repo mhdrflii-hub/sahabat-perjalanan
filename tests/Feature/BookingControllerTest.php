@@ -596,8 +596,11 @@ class BookingControllerTest extends TestCase
         ]))->assertSessionHasNoErrors();
         $booking = Booking::query()->firstOrFail();
         $this->assertSame($customer->id, $booking->customer_id);
-        $this->assertSame('baru.uji', $customer->fresh()->instagram);
-        $this->assertSame('6281398765432', $customer->fresh()->emergency_contact_phone);
+        // Booking publik hanya menaut; data pelanggan tersimpan tidak ditimpa
+        // sebelum admin memverifikasi.
+        $this->assertNull($customer->fresh()->instagram);
+        $this->assertSame('Lama', $customer->fresh()->emergency_contact_name);
+        $this->assertSame('6281200000000', $customer->fresh()->emergency_contact_phone);
     }
 
     public function test_expired_hold_label_without_scheduler(): void
@@ -607,6 +610,15 @@ class BookingControllerTest extends TestCase
         $booking = app(BookingService::class)->create($this->bookingData($car))['booking'];
         $booking->update(['expires_at' => now()->subMinute()]);
         $this->assertSame('Kedaluwarsa', $booking->fresh()->customerStatusLabel());
+        $booking->update([
+            'status' => \App\Enums\BookingStatus::PaymentVerification,
+            'expires_at' => null,
+        ]);
+        $this->assertSame('Kedaluwarsa', $booking->fresh()->customerStatusLabel());
+        $this->assertSame(
+            \App\Enums\BookingStatus::Expired,
+            $booking->fresh()->effectiveStatus(),
+        );
     }
 
     private function bookingData(Car $car, array $overrides = []): array

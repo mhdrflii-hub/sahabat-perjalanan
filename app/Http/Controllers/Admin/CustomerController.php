@@ -65,12 +65,21 @@ class CustomerController extends Controller
 
     public function create(Request $request): View
     {
+        // Data pribadi tidak dibawa lewat URL: link hanya membawa booking_id,
+        // server mengambil data penyewa dari booking itu.
+        $booking = $request->filled('booking_id')
+            ? Booking::query()->find($request->integer('booking_id'))
+            : null;
+
         return view('admin.customers.create', ['customer' => new Customer([
-            'name' => $request->query('name'), 'whatsapp' => $request->query('whatsapp'),
-            'instagram' => $request->query('instagram'), 'tiktok' => $request->query('tiktok'),
-            'emergency_contact_name' => $request->query('emergency_contact_name'),
-            'emergency_contact_relation' => $request->query('emergency_contact_relation'),
-            'emergency_contact_phone' => $request->query('emergency_contact_phone'),
+            'name' => $booking?->customer_name,
+            'whatsapp' => $booking?->customer_whatsapp,
+            'email' => $booking?->customer_email,
+            'instagram' => $booking?->customer_instagram,
+            'tiktok' => $booking?->customer_tiktok,
+            'emergency_contact_name' => $booking?->emergency_contact_name,
+            'emergency_contact_relation' => $booking?->emergency_contact_relation,
+            'emergency_contact_phone' => $booking?->emergency_contact_phone,
         ])]);
     }
 

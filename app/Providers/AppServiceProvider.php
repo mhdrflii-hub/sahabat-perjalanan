@@ -41,6 +41,8 @@ class AppServiceProvider extends ServiceProvider
 
             $settings['whatsapp'] = ($settings['whatsapp'] ?? null) ?: config('business.whatsapp');
             $settings['business_address'] = ($settings['business_address'] ?? null) ?: config('business.address');
+            $settings['business_email'] = ($settings['business_email'] ?? null) ?: config('business.email');
+            $settings['business_hours'] = ($settings['business_hours'] ?? null) ?: config('business.hours');
             $whatsapp = preg_replace('/\D+/', '', $settings['whatsapp']);
             if (is_string($whatsapp) && str_starts_with($whatsapp, '0')) {
                 $whatsapp = '62'.substr($whatsapp, 1);

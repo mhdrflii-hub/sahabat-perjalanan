@@ -14,13 +14,13 @@ use Illuminate\Support\Facades\DB;
 class SettingsController extends Controller
 {
     private const array FIELDS = [
-        'whatsapp' => ['label' => 'WhatsApp resmi', 'group' => 'contact', 'rules' => ['nullable', 'string', 'max:25']],
-        'business_address' => ['label' => 'Alamat operasional', 'group' => 'contact', 'rules' => ['nullable', 'string', 'max:255']],
-        'business_email' => ['label' => 'Email bisnis', 'group' => 'contact', 'rules' => ['nullable', 'email', 'max:255']],
-        'business_hours' => ['label' => 'Jam operasional', 'group' => 'contact', 'rules' => ['nullable', 'string', 'max:255']],
-        'bank_name' => ['label' => 'Nama bank', 'group' => 'payment', 'rules' => ['nullable', 'string', 'max:100']],
-        'bank_account_number' => ['label' => 'Nomor rekening', 'group' => 'payment', 'rules' => ['nullable', 'string', 'max:50']],
-        'bank_account_holder' => ['label' => 'Nama pemilik rekening', 'group' => 'payment', 'rules' => ['nullable', 'string', 'max:100']],
+        'whatsapp' => ['public' => true, 'label' => 'WhatsApp resmi', 'group' => 'contact', 'rules' => ['nullable', 'string', 'max:25']],
+        'business_address' => ['public' => true, 'label' => 'Alamat operasional', 'group' => 'contact', 'rules' => ['nullable', 'string', 'max:255']],
+        'business_email' => ['public' => true, 'label' => 'Email bisnis', 'group' => 'contact', 'rules' => ['nullable', 'email', 'max:255']],
+        'business_hours' => ['public' => true, 'label' => 'Jam operasional', 'group' => 'contact', 'rules' => ['nullable', 'string', 'max:255']],
+        'bank_name' => ['public' => false, 'label' => 'Nama bank', 'group' => 'payment', 'rules' => ['nullable', 'string', 'max:100']],
+        'bank_account_number' => ['public' => false, 'label' => 'Nomor rekening', 'group' => 'payment', 'rules' => ['nullable', 'string', 'max:50']],
+        'bank_account_holder' => ['public' => false, 'label' => 'Nama pemilik rekening', 'group' => 'payment', 'rules' => ['nullable', 'string', 'max:100']],
     ];
 
     public function index(): View
@@ -76,7 +76,7 @@ class SettingsController extends Controller
                     [
                         'value' => $newValue,
                         'group' => $field['group'],
-                        'is_public' => true,
+                        'is_public' => $field['public'],
                     ],
                 );
             }

@@ -57,7 +57,7 @@ class DashboardController extends Controller
                 ->count(),
             'pendingBookingCount' => Booking::query()
                 ->where('status', BookingStatus::PendingReview)
-                ->where(fn ($q) => $q->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+                ->whereNotNull('expires_at')->where('expires_at', '>', now())
                 ->count(),
             'pendingPaymentCount' => Payment::query()->where('status', PaymentStatus::Pending)->count(),
             'verifiedRevenue' => Payment::query()->where('status', PaymentStatus::Verified)->whereHas('booking', fn ($q) => $q->where('status', '!=', BookingStatus::Cancelled))->sum('amount'),
