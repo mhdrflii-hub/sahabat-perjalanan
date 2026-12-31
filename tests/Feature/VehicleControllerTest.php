@@ -147,6 +147,22 @@ class VehicleControllerTest extends TestCase
             ->assertDontSee('Rp500.000');
     }
 
+    public function test_public_category_filter_only_shows_categories_with_active_cars(): void
+    {
+        $this->seed(CarSeeder::class);
+        $activeCategory = Category::query()->create(['name' => 'Kategori Aktif Uji', 'slug' => 'kategori-aktif-uji']);
+        Category::query()->create(['name' => 'Tes Konfirmasi Hapus', 'slug' => 'tes-konfirmasi-hapus']);
+        $inactiveCategory = Category::query()->create(['name' => 'Kategori Nonaktif Uji', 'slug' => 'kategori-nonaktif-uji']);
+        Car::query()->where('slug', 'avanza-grand-at')->update(['category_id' => $activeCategory->id]);
+        Car::query()->where('slug', 'yaris-at')->update(['category_id' => $inactiveCategory->id, 'is_active' => false]);
+
+        $this->get(route('vehicles.index'))
+            ->assertOk()
+            ->assertSee('Kategori Aktif Uji')
+            ->assertDontSee('Tes Konfirmasi Hapus')
+            ->assertDontSee('Kategori Nonaktif Uji');
+    }
+
     public function test_vehicle_detail_renders_available_category_and_specifications(): void
     {
         $this->seed(CarSeeder::class);

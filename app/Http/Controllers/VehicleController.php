@@ -90,7 +90,10 @@ class VehicleController extends Controller
             'cars' => $cars,
             'availableBookingServices' => $availableBookingServices,
             'filters' => $filters,
-            'categories' => Category::query()->orderBy('name')->get(),
+            'categories' => Category::query()
+                ->whereHas('cars', fn ($cars) => $cars->where('is_active', true))
+                ->orderBy('name')
+                ->get(),
         ]);
     }
 
